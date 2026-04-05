@@ -1,0 +1,19 @@
+---
+title: "sources"
+format: html
+editor: visual
+---
+
+## Sources
+
+https://huggingface.co/datasets/cameronangliss/vgc-battle-logs
+
+D. R. Hunter. MM algorithms for generalized Bradley-Terry models. The Annals of Statistics, 32:386–408, 2004.
+
+Huang, T.-K., Weng, R., and Lin, C.-J. (2006). Generalized Bradley-Terry models and multi- class probability estimates. Journal of Machine Learning Research, 7:85–115.
+
+https://www.stats.ox.ac.uk/\~doucet/caron_doucet_bayesianbradleyterry.pdf
+
+https://ojs.aaai.org/index.php/AAAI/article/view/30020/31794
+
+https://pubmed.ncbi.nlm.nih.gov/21395441/
