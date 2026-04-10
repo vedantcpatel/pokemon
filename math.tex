@@ -1,0 +1,134 @@
+\documentclass{article}
+\usepackage{graphicx}
+
+\title{Math}
+\author{Vedant Patel, Jacob You}
+\date{2026}
+\usepackage{amssymb}
+\usepackage{amsmath}
+
+\begin{document}
+
+\title{Math}
+\maketitle
+
+\section{Initial Approach}
+
+\paragraph{Base Bradley-Terry model}
+\text{} Start with standard pairwise comparison. The probability $i$ beats $j$: 
+$$
+Pr(i > j) = \frac{p_i}{p_i + p_j}
+$$
+
+\paragraph{Additive Bradley-Terry model}
+$S$: number of Pokémon.
+$K$: number of matches.
+$x_{ks} \in \{-1, 0, 1\}$: 
+$$x_{ks} = \begin{cases}
+1 & \text{if Pokémon } s \text{ is on Team A in match } k \\
+-1 & \text{if Pokémon } s \text{ is on Team B} \\
+0 & \text{otherwise} 
+\end{cases}$$
+%
+Additive skill model: $$\Delta_k = \sum_{s=1}^{S} x_{ks} w_s$$
+Probability Team A wins: $$P(y_k = 1) = \sigma(\Delta_k) = \frac{1}{1 + e^{-\Delta_k}}$$
+
+\section{Naive Interaction Approach}
+
+\paragraph{Full-Rank Interaction Model} General second-order extension: 
+$$\Delta_k = \sum_{s} x_{ks} w_s + \sum_{i < j} z_{k,ij} \alpha_{ij}$$
+%
+Where: $$z_{k,ij} = \begin{cases}
+1 & i, j \text{ both on Team A} \\
+-1 & i, j \text{ both on Team B} \\
+0 & \text{otherwise}
+\end{cases}$$
+%
+Number of parameters: 
+$$\frac{S(S-1)}{2}$$
+For $S = 233$, this is $\ge 27,000$ parameters. Computationally infeasible.
+
+\paragraph{Rank Limitation}
+To control dimensionality: 
+$$\alpha_{ij} = u_i^\top u_j$$
+Where: $u_i \in \mathbb{R}^d$, $d \ll S$.
+This implies: $$A = [\alpha_{ij}] = UU^\top$$
+Where: $$U = \begin{pmatrix} u_1^\top \\ u_2^\top \\ \vdots \\ u_S^\top \end{pmatrix} \in \mathbb{R}^{S \times d}$$
+Low-rank approximation of the full interaction matrix.
+
+\section{Adding in Interaction}
+
+\paragraph{Modifying Interaction Term}
+For Team A in match $k$: Let $A_k$ be indices of Pokémon on Team A.
+Interaction contribution: $$\sum_{i < j \in A_k} u_i^\top u_j$$
+Consider: $$\left\| \sum_{i \in A_k} u_i \right\|^2$$
+Expand: $$\sum_{i \in A_k} \|u_i\|^2 + 2 \sum_{i < j \in A_k} u_i^\top u_j$$
+$$\sum_{i < j \in A_k} u_i^\top u_j = \frac{1}{2} \left( \left\| \sum_{i \in A_k} u_i \right\|^2 - \sum_{i \in A_k} \|u_i\|^2 \right)$$
+%
+For Team A, define: $$\phi(A_k) = \frac{1}{2} \left( \left\| \sum_{i \in A_k} u_i \right\|^2 - \sum_{i \in A_k} \|u_i\|^2 \right)$$
+Similarly for Team B.
+Total strength difference: $$\Delta_k = \sum_{s} x_{ks} w_s + \phi(A_k) - \phi(B_k)$$
+
+\section{Final Model}
+
+\paragraph{Equation}
+$$P(y_k = 1) = \sigma(x_k^\top w + \phi(A_k) - \phi(B_k))$$
+Where: $$\phi(A_k) = \frac{1}{2} \left( \left\| \sum_{i \in A_k} u_i \right\|^2 - \sum_{i \in A_k} \|u_i\|^2 \right)$$
+
+\paragraph{Log-Likelihood}
+Let: $$\theta_k = \Delta_k$$
+Log-likelihood: $$\ell(w, U) = \sum_{k=1}^{K} [y_k \log \sigma(\theta_k) + (1 - y_k) \log(1 - \sigma(\theta_k))]$$
+
+\paragraph{Ridge}
+To avoid overfitting: $$\mathcal{L}(w, U) = -\ell(w, U) + \lambda_w \|w\|^2 + \lambda_u \sum_{i=1}^{S} \|u_i\|^2$$
+
+\section{Optimization}
+
+\paragraph{Gradient Descent}
+For match $k$: 
+$$\frac{\partial \ell}{\partial w} = \sum_{k} (y_k - \sigma(\theta_k)) x_k$$
+For $u_i$: 
+Let: $$s_k = y_k - \sigma(\theta_k)$$
+If $i \in A_k$: $$\frac{\partial \theta_k}{\partial u_i} = \sum_{j \in A_k, j \neq i} u_j$$
+If $i \in B_k$: $$-\sum_{j \in B_k, j \neq i} u_j$$
+Else zero.
+Thus: $$\frac{\partial \ell}{\partial u_i} = \sum_{k} s_k \frac{\partial \theta_k}{\partial u_i} - 2\lambda_u u_i$$
+%
+Problem is non-convex (because of quadratic $U$ terms)
+Practical approach:
+\begin{enumerate}
+    \item Initialize with additive BT ($U=0$).
+    \item Use stochastic gradient descent.
+    \item Possibly alternate: Fix $U$, optimize $w$ or vice versa.
+\end{enumerate}
+
+Nonconvexity is expected but manageable.
+
+
+\end{document}
+
+
+
+
+
+
+\paragraph{Reparameterization}
+Redefine
+$$
+p_i = e^{\beta_i}
+$$
+So
+$$
+Pr(i > j) = \frac{e^{\beta_i}}{e^{\beta_i} + e^{\beta_j}} = \frac{1}{1 + e^{\beta_i - \beta_j}} = logit^{-1}(\beta_i - \beta_j)
+$$
+
+\paragraph{Bernoulli}
+The probability match $k$ results
+
+\paragraph{asdf}
+$x_{k_s}$ is an indicator for a Pokemon being present in a battle.\\
+$w_s$ is an individual Pokemon skill-score.\\
+$\Delta_k$ is the skill difference between teams in battle k
+$$
+\Delta_k = \sum_{s=1}^S x_{k_s}w_s
+$$
