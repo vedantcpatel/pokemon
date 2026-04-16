@@ -1,0 +1,315 @@
+---
+title: "Pokémon Bradley-Terry Model"
+author: "Vedant Patel and Jacob You"
+format: 
+  html:
+    embed-resources: true
+---
+
+## Creating Bradley-Terry Model:
+
+#### Loading parsed Bradley-Terry input
+
+```{r}
+#| label: load-pkgs-data
+
+library(tidyverse)
+
+#----------------------------------------------------------
+# 1. Load BT input data and build Y (outcome) and X (design)
+#----------------------------------------------------------
+
+raw_data = read_csv("data/bt_input.csv")
+
+# Y: match outcomes (1 = Team A wins, 0 = Team B wins)
+Y_vector = raw_data |>
+  pull(winner) |>
+  as.numeric()
+
+# X: net species indicators (rows = matches, cols = species)
+X_matrix = raw_data |>
+  select(-winner) |>
+  as.matrix()
+
+K = nrow(X_matrix)
+S = ncol(X_matrix)
+species_names = colnames(X_matrix)
+
+cat(sprintf("Successfully loaded data:\n"))
+cat(sprintf("- Total Battles (K): %d\n", K))
+cat(sprintf("- Total Species Columns (S): %d\n", S))
+cat(sprintf("- Design Matrix (X) dimensions: %d rows x %d columns\n\n", K, S))
+```
+
+#### Iterating through Bradley-Terry MM Algorithm
+
+```{r}
+#| label: bt
+
+#----------------------------------------------------------
+# 2. Log-likelihood for monitoring
+#    ℓ(w) = Σ_i [ y_i * η_i - log(1 + exp(η_i)) ], η_i = (Xw)_i
+#----------------------------------------------------------
+
+bt_loglik = function(w, X, y) {
+  eta = as.vector(X %*% w)
+  sum(y * eta - log1p(exp(eta)))
+}
+
+#----------------------------------------------------------
+# 3. MM algorithm with ridge:
+#----------------------------------------------------------
+
+bt_mm_fit_ridge = function(Y, X, max_iter = 500, tol = 1e-6,
+                            lambda = 1e-3, verbose = TRUE) {
+  K = nrow(X)
+  S = ncol(X)
+  
+  if (verbose) {
+    cat("Precomputing B̃ = (1/4) X'X + λ I and its Cholesky factor...\n")
+    cat(sprintf("Using λ = %.1e\n", lambda))
+  }
+  
+  # B̃ = (1/4) X'X + λ I
+  B = 0.25 * crossprod(X) + lambda * diag(S)
+  cholB = chol(B)   # positive definite
+  
+  # Initialize w = 0
+  w = rep(0, S)
+  
+  ll_prev = bt_loglik(w, X, Y)
+  if (verbose) cat(sprintf("Iter %3d: loglik = %.6f\n", 0, ll_prev))
+  
+  for (iter in 1:max_iter) {
+    # Step 1: η = Xw, μ = logistic(η)
+    eta = as.vector(X %*% w)
+    mu  = plogis(eta)
+    
+    # Step 2: gradient g = X'(Y - μ)
+    g = crossprod(X, Y - mu)
+    
+    # Step 3: solve B̃ d = g (via Cholesky: B̃ = R'R)
+    z = forwardsolve(t(cholB), g)
+    d = backsolve(cholB, z)
+    
+    # Step 4: update parameters
+    w_new = as.vector(w + d)
+    
+    # Step 5: convergence check
+    max_change = max(abs(w_new - w))
+    ll_new = bt_loglik(w_new, X, Y)
+    
+    if (verbose) {
+      cat(sprintf(
+        "Iter %3d: loglik = %.6f  ||Δw||_inf = %.3e\n",
+        iter, ll_new, max_change
+      ))
+    }
+    
+    if (max_change < tol) {
+      if (verbose) cat(sprintf("Converged after %d iterations.\n\n", iter))
+      return(list(
+        w      = w_new,
+        loglik = ll_new,
+        iter   = iter,
+        lambda = lambda
+      ))
+    }
+    
+    w = w_new
+    ll_prev = ll_new
+  }
+  
+  warning("Did not reach tolerance within max_iter; returning last iterate.")
+  list(
+    w      = w,
+    loglik = bt_loglik(w, X, Y),
+    iter   = max_iter,
+    lambda = lambda
+  )
+}
+
+#----------------------------------------------------------
+# 4. Run the MM + ridge algorithm
+#----------------------------------------------------------
+
+set.seed(323)
+
+mm_fit = bt_mm_fit_ridge(
+  Y        = Y_vector,
+  X        = X_matrix,
+  max_iter = 500,
+  tol      = 1e-5,
+  lambda   = 1e-3,
+  verbose  = TRUE
+)
+
+final_w = mm_fit$w
+
+#----------------------------------------------------------
+# 5. Compute per-species usage + RAW WIN RATE
+#
+#    raw_win_rate = (# matches where species appears AND its team wins)
+#                   / (# matches where species appears)
+#----------------------------------------------------------
+
+X_df = as_tibble(X_matrix)
+
+species_stats_df = purrr::map_dfr(seq_along(species_names), function(j) {
+  col = X_df[[j]]
+  
+  idx_present = which(col != 0)   # matches where species appears
+  n_present   = length(idx_present)
+  
+  # raw wins: on A & A wins, OR on B & B wins
+  n_wins = if (n_present > 0) {
+    sum((col ==  1 & Y_vector == 1) |   # on A, A wins
+        (col == -1 & Y_vector == 0))    # on B, B wins
+  } else 0
+  
+  tibble(
+    Species        = species_names[j],
+    n_matches_used = n_present,
+    raw_win_rate   = if (n_present > 0) n_wins / n_present else NA_real_
+  )
+})
+
+#----------------------------------------------------------
+# 6. Build final tibble with strengths + raw win rate
+#----------------------------------------------------------
+
+mm_results = tibble(
+  Species     = species_names,
+  Log_Skill_w = as.vector(final_w)
+)
+
+# Turn into BT-style positive strengths + relative scale
+finite_log_skill = mm_results$Log_Skill_w[is.finite(mm_results$Log_Skill_w)]
+min_w = if (length(finite_log_skill) > 0) min(finite_log_skill) else 0
+
+mm_results = mm_results |>
+  mutate(
+    Skill_Score_p    = exp(Log_Skill_w),
+    Relative_Skill_p = exp(Log_Skill_w - min_w),
+    Log_Skill_w      = if_else(is.finite(Log_Skill_w), Log_Skill_w, NA_real_)
+  ) |>
+  left_join(species_stats_df, by = "Species")
+
+```
+
+### Displaying Results
+
+```{r}
+#| label: top-20-bar
+
+mm_results_clean = mm_results |>
+  mutate(
+    Species_clean = str_remove(Species, "^net_")
+  )
+
+# Top 20 by BT log-strength
+top20_skill = mm_results_clean |>
+  arrange(desc(Log_Skill_w)) |>
+  slice_head(n = 20)
+
+# Top 20 by empirical raw win rate
+top20_raw = mm_results_clean |>
+  arrange(desc(raw_win_rate)) |>
+  slice_head(n = 20)
+
+# Mean log and standard skills
+mean_lskill <- mean(mm_results$Log_Skill_w, na.rm = TRUE)
+mean_skill <- mean(mm_results$Skill_Score_p, na.rm = TRUE)
+
+# Centering two skills
+top20_skill_centered <- top20_skill |>
+  mutate(
+    Species_clean     = fct_reorder(Species_clean, Log_Skill_w),
+    Log_Skill_centered = Log_Skill_w - mean_lskill,
+    Skill_centered = Skill_Score_p - mean_skill
+  )
+
+top20_skill_centered |>
+  ggplot(aes(x = Species_clean, y = Log_Skill_centered)) +
+  geom_col() +
+  coord_flip() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    x = "Species",
+    y = "BT log-strength (centered at mean)",
+    title = "Top 20 Pokémon by Bradley–Terry log-strength (centered)"
+  ) +
+  theme_minimal()
+
+top20_skill_centered |>
+  ggplot(aes(x = Species_clean, y = Skill_centered)) +
+  geom_col() +
+  coord_flip() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    x = "Species",
+    y = "BT strength (centered at mean)",
+    title = "Top 20 Pokémon by Bradley–Terry strength (centered)"
+  ) +
+  theme_minimal()
+
+avg_win <- mean(mm_results$raw_win_rate, na.rm = TRUE)
+
+top20_raw_diff <- top20_raw |>
+  mutate(
+    Species_clean = fct_reorder(Species_clean, raw_win_rate),
+    winrate_diff  = raw_win_rate - avg_win
+  )
+
+top20_raw_diff |>
+  ggplot(aes(x = Species_clean, y = winrate_diff)) +
+  geom_col() +
+  coord_flip() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    x = "Species",
+    y = "Raw win rate minus overall average",
+    title = "Top 20 Pokémon by win rate above format average"
+  ) +
+  theme_minimal()
+
+```
+
+We first ranked species by their estimated Bradley–Terry log-skill $\hat{w}_s$​. Table 1 shows the top 20 Pokémon according to the model. We also ranked species purely by their empirical “raw” win rate (fraction of matches where that species’ team won), shown in Table Y. Comparing these two lists lets us see which Pokémon look strong after adjusting for team composition versus which simply appear on winning teams frequently.
+
+```{r}
+#| label: skill-comparison
+
+mm_results_clean |>
+  ggplot(aes(x = n_matches_used, y = Log_Skill_w)) +
+  geom_point(alpha = 0.5) +
+  scale_x_log10() +
+  labs(
+    x = "Number of matches used (log scale)",
+    y = "BT log-strength",
+    title = "Bradley–Terry log-strength vs usage"
+  ) +
+  theme_minimal()
+
+mm_results_clean |>
+  ggplot(aes(x = raw_win_rate, y = Log_Skill_w)) +
+  geom_point(alpha = 0.5) +
+  scale_x_log10() +
+  labs(
+    x = "Raw win rate",
+    y = "BT log-strength",
+    title = "Empirical raw win rate vs Bradley–Terry log-strength"
+  ) +
+  theme_minimal()
+
+mm_results_clean |>
+  ggplot(aes(x = Log_Skill_w)) +
+  geom_histogram(bins = 30) +
+  labs(
+    x = "BT log-strength",
+    y = "Number of species",
+    title = "Distribution of estimated Pokémon strengths"
+  ) +
+  theme_minimal()
+
+```

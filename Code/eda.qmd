@@ -1,0 +1,971 @@
+---
+title: "Pokémon VGC Exploratory Data Analysis"
+author: "Vedant Patel and Jacob You"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: false
+  pdf:
+    toc: true
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+editor: visual
+---
+
+## Purpose
+
+This report provides a descriptive baseline for the new project. The goal is to understand the empirical structure of the metagame before fitting a Bradley--Terry model or comparing Bradley--Terry to other additive team-strength models.
+
+The report focuses on four main questions:
+
+1.  How concentrated is Pokémon usage?
+2.  How are win rates distributed across species?
+3.  How do type, type combinations, and mono/dual typing relate to usage and performance?
+4.  Which Pokémon look overused, underused, overperforming, or underperforming before any adjusted model is fit.
+
+```{r}
+#| label: setup
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(scales)
+  library(jsonlite)
+  library(knitr)
+})
+
+theme_set(theme_minimal(base_size = 12))
+
+matches_path <- "data/vgc_matches.csv"
+bt_input_path <- "data/bt_input.csv"
+type_lookup_path <- "data/pokemon_type_lookup.csv"
+
+out_dir <- "outputs/eda"
+plot_dir <- file.path(out_dir, "plots")
+type_plot_dir <- file.path(plot_dir, "type_profiles")
+
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(type_plot_dir, recursive = TRUE, showWarnings = FALSE)
+
+min_species_appearances_for_stable_winrate <- 100
+```
+
+```{r}
+#| label: helpers
+clean_species_name <- function(x) {
+  x |>
+    stringr::str_remove("^net_") |>
+    stringr::str_squish()
+}
+
+showdown_to_api_name <- function(species) {
+  species <- clean_species_name(species)
+
+  special_map <- c(
+    "Type: Null" = "type-null",
+    "Mr. Mime" = "mr-mime",
+    "Mr. Rime" = "mr-rime",
+    "Mime Jr." = "mime-jr",
+    "Farfetch'd" = "farfetchd",
+    "Sirfetch'd" = "sirfetchd",
+    "Nidoran♀" = "nidoran-f",
+    "Nidoran♂" = "nidoran-m",
+    "Wo-Chien" = "wo-chien",
+    "Chien-Pao" = "chien-pao",
+    "Ting-Lu" = "ting-lu",
+    "Chi-Yu" = "chi-yu",
+    "Great Tusk" = "great-tusk",
+    "Scream Tail" = "scream-tail",
+    "Brute Bonnet" = "brute-bonnet",
+    "Flutter Mane" = "flutter-mane",
+    "Slither Wing" = "slither-wing",
+    "Sandy Shocks" = "sandy-shocks",
+    "Iron Treads" = "iron-treads",
+    "Iron Bundle" = "iron-bundle",
+    "Iron Hands" = "iron-hands",
+    "Iron Jugulis" = "iron-jugulis",
+    "Iron Moth" = "iron-moth",
+    "Iron Thorns" = "iron-thorns",
+    "Roaring Moon" = "roaring-moon",
+    "Iron Valiant" = "iron-valiant",
+    "Walking Wake" = "walking-wake",
+    "Iron Leaves" = "iron-leaves",
+    "Gouging Fire" = "gouging-fire",
+    "Raging Bolt" = "raging-bolt",
+    "Iron Boulder" = "iron-boulder",
+    "Iron Crown" = "iron-crown",
+    "Calyrex-Shadow" = "calyrex-shadow-rider",
+    "Calyrex-Ice" = "calyrex-ice-rider",
+    "Urshifu-Rapid-Strike" = "urshifu-rapid-strike",
+    "Urshifu-Single-Strike" = "urshifu-single-strike",
+    "Indeedee-F" = "indeedee-female",
+    "Indeedee-M" = "indeedee-male",
+    "Basculegion-F" = "basculegion-female",
+    "Basculegion-M" = "basculegion-male",
+    "Oinkologne-F" = "oinkologne-female",
+    "Oinkologne-M" = "oinkologne-male",
+    "Meowstic-F" = "meowstic-female",
+    "Meowstic-M" = "meowstic-male",
+    "Palafin-Hero" = "palafin-hero",
+    "Eiscue-Noice" = "eiscue-noice",
+    "Dudunsparce-Three-Segment" = "dudunsparce-three-segment",
+    "Maushold-Four" = "maushold-family-of-four",
+    "Maushold-Three" = "maushold-family-of-three",
+    "Tatsugiri" = "tatsugiri-curly",
+    "Tatsugiri-Droopy" = "tatsugiri-droopy",
+    "Tatsugiri-Stretchy" = "tatsugiri-stretchy",
+    "Tauros-Paldea-Aqua" = "tauros-paldea-aqua-breed",
+    "Tauros-Paldea-Blaze" = "tauros-paldea-blaze-breed",
+    "Tauros-Paldea-Combat" = "tauros-paldea-combat-breed",
+    "Ogerpon-Wellspring" = "ogerpon-wellspring-mask",
+    "Ogerpon-Hearthflame" = "ogerpon-hearthflame-mask",
+    "Ogerpon-Cornerstone" = "ogerpon-cornerstone-mask",
+    "Ogerpon-Teal" = "ogerpon",
+    "Terapagos-Terastal" = "terapagos-terastal",
+    "Terapagos-Stellar" = "terapagos-stellar",
+    "Landorus-Therian" = "landorus-therian",
+    "Landorus-Incarnate" = "landorus-incarnate",
+    "Tornadus-Therian" = "tornadus-therian",
+    "Tornadus-Incarnate" = "tornadus-incarnate",
+    "Thundurus-Therian" = "thundurus-therian",
+    "Thundurus-Incarnate" = "thundurus-incarnate",
+    "Enamorus-Therian" = "enamorus-therian",
+    "Enamorus-Incarnate" = "enamorus-incarnate",
+    "Rotom-Heat" = "rotom-heat",
+    "Rotom-Wash" = "rotom-wash",
+    "Rotom-Frost" = "rotom-frost",
+    "Rotom-Fan" = "rotom-fan",
+    "Rotom-Mow" = "rotom-mow",
+    "Ninetales-Alola" = "ninetales-alola",
+    "Sandslash-Alola" = "sandslash-alola",
+    "Typhlosion-Hisui" = "typhlosion-hisui",
+    "Samurott-Hisui" = "samurott-hisui",
+    "Lilligant-Hisui" = "lilligant-hisui",
+    "Zoroark-Hisui" = "zoroark-hisui",
+    "Braviary-Hisui" = "braviary-hisui",
+    "Avalugg-Hisui" = "avalugg-hisui",
+    "Arcanine-Hisui" = "arcanine-hisui",
+    "Sneasler" = "sneasler",
+    "Overqwil" = "overqwil",
+    "Basculin-White-Striped" = "basculin-white-striped",
+    "Squawkabilly-Blue" = "squawkabilly-blue-plumage",
+    "Squawkabilly-White" = "squawkabilly-white-plumage",
+    "Squawkabilly-Yellow" = "squawkabilly-yellow-plumage",
+    "Squawkabilly-Green" = "squawkabilly-green-plumage",
+    "Lycanroc-Dusk" = "lycanroc-dusk",
+    "Lycanroc-Midnight" = "lycanroc-midnight",
+    "Lycanroc" = "lycanroc-midday",
+    "Polteageist-Antique" = "polteageist-antique",
+    "Sinistea-Antique" = "sinistea-antique",
+    "Poltchageist-Artisan" = "poltchageist-artisan",
+    "Sinistcha-Masterpiece" = "sinistcha-masterpiece",
+    "Wishiwashi-School" = "wishiwashi-school",
+    "Giratina-Origin" = "giratina-origin",
+    "Shaymin-Sky" = "shaymin-sky"
+  )
+
+  api_name <- unname(special_map[species])
+
+  missing_idx <- is.na(api_name)
+  if (any(missing_idx)) {
+    api_name[missing_idx] <- species[missing_idx] |>
+      stringr::str_to_lower() |>
+      stringr::str_replace_all("'", "") |>
+      stringr::str_replace_all("\\.", "") |>
+      stringr::str_replace_all(":", "") |>
+      stringr::str_replace_all("%", "") |>
+      stringr::str_replace_all("♀", "-f") |>
+      stringr::str_replace_all("♂", "-m") |>
+      stringr::str_replace_all("[[:space:]]+", "-")
+  }
+
+  api_name
+}
+
+fetch_types_from_pokeapi <- function(species, api_name) {
+  url <- paste0("https://pokeapi.co/api/v2/pokemon/", api_name)
+
+  result <- tryCatch(
+    jsonlite::fromJSON(url),
+    error = function(e) NULL
+  )
+
+  if (is.null(result) || is.null(result$types)) {
+    return(tibble(
+      Species = species,
+      api_name = api_name,
+      type1 = NA_character_,
+      type2 = NA_character_
+    ))
+  }
+
+  type_tbl <- tibble(
+    slot = result$types$slot,
+    type = result$types$type$name
+  ) |>
+    arrange(slot)
+
+  type1 <- if (nrow(type_tbl) >= 1) type_tbl$type[1] else NA_character_
+  type2 <- if (nrow(type_tbl) >= 2) type_tbl$type[2] else NA_character_
+
+  tibble(
+    Species = species,
+    api_name = api_name,
+    type1 = type1,
+    type2 = type2
+  )
+}
+
+build_type_lookup <- function(species_vec, lookup_path) {
+  target_species <- tibble(
+    Species = sort(unique(clean_species_name(species_vec)))
+  ) |>
+    mutate(api_name = showdown_to_api_name(Species))
+
+  if (file.exists(lookup_path)) {
+    lookup <- readr::read_csv(lookup_path, show_col_types = FALSE)
+
+    if (!"api_name" %in% names(lookup)) {
+      lookup <- lookup |>
+        mutate(api_name = showdown_to_api_name(Species))
+    }
+
+    if (!"type2" %in% names(lookup)) {
+      lookup <- lookup |>
+        mutate(type2 = NA_character_)
+    }
+
+    lookup <- lookup |>
+      mutate(
+        Species = clean_species_name(Species),
+        type2 = dplyr::na_if(type2, "")
+      )
+  } else {
+    lookup <- tibble(
+      Species = character(),
+      api_name = character(),
+      type1 = character(),
+      type2 = character()
+    )
+  }
+
+  missing_species <- target_species |>
+    anti_join(lookup |> select(Species), by = "Species")
+
+  if (nrow(missing_species) > 0) {
+    fetched <- purrr::map2_dfr(
+      missing_species$Species,
+      missing_species$api_name,
+      function(sp, api_nm) {
+        Sys.sleep(0.15)
+        fetch_types_from_pokeapi(sp, api_nm)
+      }
+    )
+
+    lookup <- bind_rows(lookup, fetched) |>
+      distinct(Species, .keep_all = TRUE) |>
+      arrange(Species)
+
+    readr::write_csv(lookup, lookup_path)
+  }
+
+  lookup
+}
+
+pick_label_points <- function(df, n_each = 4) {
+  bind_rows(
+    df |> slice_max(order_by = n_team_appearances, n = n_each, with_ties = FALSE),
+    df |>
+      filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
+      slice_max(order_by = raw_win_rate, n = n_each, with_ties = FALSE),
+    df |>
+      filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
+      slice_min(order_by = raw_win_rate, n = n_each, with_ties = FALSE)
+  ) |>
+    distinct(Species_clean, .keep_all = TRUE)
+}
+
+save_plot <- function(plot_obj, filename, width = 10, height = 6, dpi = 320) {
+  ggplot2::ggsave(
+    filename = filename,
+    plot = plot_obj,
+    width = width,
+    height = height,
+    dpi = dpi,
+    bg = "white"
+  )
+}
+```
+
+```{r}
+#| label: data-build
+if (!file.exists(matches_path)) {
+  stop(
+    "Could not find ", matches_path, ".\\n",
+    "This report expects the parsed match file produced by parse_vgc_matches.py."
+  )
+}
+
+matches <- readr::read_csv(matches_path, show_col_types = FALSE) |>
+  mutate(match_id = row_number())
+
+required_cols <- c("teamA", "teamB", "winner_class")
+missing_cols <- setdiff(required_cols, names(matches))
+if (length(missing_cols) > 0) {
+  stop("Missing required columns in vgc_matches.csv: ", paste(missing_cols, collapse = ", "))
+}
+
+team_a_long <- matches |>
+  transmute(
+    match_id,
+    side = "A",
+    won = winner_class == 1,
+    Species = teamA
+  ) |>
+  tidyr::separate_rows(Species, sep = ";") |>
+  mutate(Species = clean_species_name(Species)) |>
+  filter(!is.na(Species), Species != "") |>
+  distinct(match_id, side, Species, .keep_all = TRUE)
+
+team_b_long <- matches |>
+  transmute(
+    match_id,
+    side = "B",
+    won = winner_class == 0,
+    Species = teamB
+  ) |>
+  tidyr::separate_rows(Species, sep = ";") |>
+  mutate(Species = clean_species_name(Species)) |>
+  filter(!is.na(Species), Species != "") |>
+  distinct(match_id, side, Species, .keep_all = TRUE)
+
+team_long <- bind_rows(team_a_long, team_b_long)
+
+n_matches <- n_distinct(matches$match_id)
+n_teams <- 2 * n_matches
+
+species_stats <- team_long |>
+  group_by(Species) |>
+  summarise(
+    n_team_appearances = n(),
+    n_matches_present = n_distinct(match_id),
+    wins = sum(won, na.rm = TRUE),
+    losses = n_team_appearances - wins,
+    raw_win_rate = wins / n_team_appearances,
+    usage_rate = n_team_appearances / n_teams,
+    .groups = "drop"
+  ) |>
+  arrange(desc(usage_rate)) |>
+  mutate(
+    Species_clean = Species,
+    log10_usage_rate = log10(usage_rate)
+  )
+
+type_lookup <- build_type_lookup(species_stats$Species, type_lookup_path) |>
+  mutate(
+    type1 = if_else(is.na(type1), NA_character_, stringr::str_to_title(type1)),
+    type2 = if_else(is.na(type2), NA_character_, stringr::str_to_title(type2))
+  )
+
+species_with_types <- species_stats |>
+  left_join(type_lookup |> select(Species, type1, type2), by = "Species") |>
+  mutate(
+    is_dual_type = !is.na(type2),
+    type_structure = if_else(is_dual_type, "Dual-type", "Monotype"),
+    primary_type = type1,
+    type_combo = dplyr::case_when(
+      !is.na(type1) & !is.na(type2) ~ purrr::map2_chr(type1, type2, ~ paste(sort(c(.x, .y)), collapse = "/")),
+      !is.na(type1) ~ type1,
+      TRUE ~ "Unknown"
+    )
+  )
+
+unmatched_species <- species_with_types |>
+  filter(is.na(type1)) |>
+  arrange(desc(n_team_appearances))
+
+species_type_long <- species_with_types |>
+  select(Species, Species_clean, n_team_appearances, n_matches_present, wins, losses,
+         raw_win_rate, usage_rate, log10_usage_rate, type1, type2, type_structure) |>
+  pivot_longer(
+    cols = c(type1, type2),
+    names_to = "type_slot",
+    values_to = "Type",
+    values_drop_na = TRUE
+  )
+
+type_summary <- species_type_long |>
+  group_by(Type) |>
+  summarise(
+    n_species = n_distinct(Species),
+    total_team_appearances = sum(n_team_appearances, na.rm = TRUE),
+    any_type_usage_rate = total_team_appearances / n_teams,
+    weighted_win_rate = weighted.mean(raw_win_rate, w = n_team_appearances, na.rm = TRUE),
+    mean_species_win_rate = mean(raw_win_rate, na.rm = TRUE),
+    median_species_win_rate = median(raw_win_rate, na.rm = TRUE),
+    mean_species_usage_rate = mean(usage_rate, na.rm = TRUE),
+    median_species_usage_rate = median(usage_rate, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+type_top_used <- species_type_long |>
+  group_by(Type) |>
+  slice_max(order_by = n_team_appearances, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  transmute(
+    Type,
+    top_used_species = Species_clean,
+    top_used_usage_rate = usage_rate
+  )
+
+type_top_win <- species_type_long |>
+  filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
+  group_by(Type) |>
+  slice_max(order_by = raw_win_rate, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  transmute(
+    Type,
+    top_winrate_species = Species_clean,
+    top_winrate = raw_win_rate
+  )
+
+type_summary <- type_summary |>
+  left_join(type_top_used, by = "Type") |>
+  left_join(type_top_win, by = "Type") |>
+  arrange(desc(total_team_appearances))
+
+primary_type_summary <- species_with_types |>
+  filter(!is.na(primary_type)) |>
+  group_by(primary_type) |>
+  summarise(
+    n_species = n(),
+    total_team_appearances = sum(n_team_appearances, na.rm = TRUE),
+    primary_type_usage_rate = total_team_appearances / n_teams,
+    weighted_win_rate = weighted.mean(raw_win_rate, w = n_team_appearances, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(total_team_appearances))
+
+type_combo_summary <- species_with_types |>
+  filter(type_combo != "Unknown") |>
+  group_by(type_combo) |>
+  summarise(
+    n_species = n(),
+    total_team_appearances = sum(n_team_appearances, na.rm = TRUE),
+    combo_usage_rate = total_team_appearances / n_teams,
+    weighted_win_rate = weighted.mean(raw_win_rate, w = n_team_appearances, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(total_team_appearances))
+
+usage_fit <- lm(raw_win_rate ~ log10_usage_rate, data = species_with_types)
+
+species_with_types <- species_with_types |>
+  mutate(
+    predicted_win_rate_from_usage = as.numeric(stats::predict(usage_fit, newdata = species_with_types)),
+    usage_win_residual = raw_win_rate - predicted_win_rate_from_usage
+  )
+
+usage_vs_winrate_residuals <- species_with_types |>
+  arrange(desc(usage_win_residual))
+
+usage_mean <- mean(species_with_types$usage_rate, na.rm = TRUE)
+win_mean <- mean(species_with_types$raw_win_rate, na.rm = TRUE)
+
+species_with_types <- species_with_types |>
+  mutate(
+    usage_win_quadrant = case_when(
+      usage_rate >= usage_mean & raw_win_rate >= win_mean ~ "Popular + winning",
+      usage_rate >= usage_mean & raw_win_rate < win_mean ~ "Popular + below-average win rate",
+      usage_rate < usage_mean & raw_win_rate >= win_mean ~ "Niche + winning",
+      TRUE ~ "Niche + below-average win rate"
+    )
+  )
+
+label_df <- species_with_types |>
+  filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
+  arrange(desc(abs(usage_win_residual))) |>
+  slice_head(n = 15)
+
+readr::write_csv(species_with_types, file.path(out_dir, "species_stats.csv"))
+readr::write_csv(type_summary, file.path(out_dir, "type_summary.csv"))
+readr::write_csv(primary_type_summary, file.path(out_dir, "primary_type_summary.csv"))
+readr::write_csv(type_combo_summary, file.path(out_dir, "type_combo_summary.csv"))
+readr::write_csv(usage_vs_winrate_residuals, file.path(out_dir, "usage_vs_winrate_residuals.csv"))
+readr::write_csv(unmatched_species, file.path(out_dir, "unmatched_species_for_type_lookup.csv"))
+```
+
+## Sample overview
+
+```{r}
+overview_tbl <- tibble(
+  Metric = c(
+    "Parsed matches",
+    "Total teams",
+    "Unique observed species",
+    "Species with missing type information"),
+  Value = c(
+    comma(n_matches),
+    comma(n_teams),
+    comma(nrow(species_with_types)),
+    comma(nrow(unmatched_species))
+    )
+)
+
+kable(overview_tbl, col.names = c("Quantity", "Value"))
+```
+
+## Species usage and raw win-rate baseline
+
+This section gives the non-model baseline for individual Pokémon. Usage rate is the fraction of teams containing a species. Raw win rate is the fraction of those team appearances that resulted in a win.
+
+### Usage-rate distribution
+
+```{r}
+p_usage_dist <- species_with_types |>
+  ggplot(aes(x = usage_rate)) +
+  geom_histogram(bins = 35) +
+  scale_x_log10(labels = label_percent(accuracy = 0.1)) +
+  labs(
+    title = "Distribution of Pokémon usage rates",
+    subtitle = "Usage rate = share of teams in the parsed sample containing that species",
+    x = "Usage rate (log scale)",
+    y = "Number of species"
+  )
+
+p_usage_dist
+save_plot(p_usage_dist, file.path(plot_dir, "01_usage_rate_distribution.png"))
+```
+
+```{r}
+most_used_tbl <- species_with_types |>
+  arrange(desc(usage_rate)) |>
+  transmute(
+    Species = Species_clean,
+    `Primary type` = primary_type,
+    `Team appearances` = n_team_appearances,
+    `Usage rate` = percent(usage_rate, accuracy = 0.01),
+    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1)
+  ) |>
+  slice_head(n = 15)
+
+kable(most_used_tbl, align = c("l", "l", "r", "r", "r"), caption = "Most used species in the sample")
+```
+
+### Raw win-rate distribution
+
+```{r}
+p_win_dist <- species_with_types |>
+  ggplot(aes(x = raw_win_rate)) +
+  geom_histogram(bins = 35) +
+  scale_x_continuous(labels = label_percent(accuracy = 1)) +
+  labs(
+    title = "Distribution of raw species win rates",
+    x = "Raw win rate",
+    y = "Number of species"
+  )
+
+p_win_dist
+save_plot(p_win_dist, file.path(plot_dir, "02_raw_win_rate_distribution.png"))
+```
+
+```{r}
+strongest_raw_tbl <- species_with_types |>
+  filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
+  arrange(desc(raw_win_rate)) |>
+  transmute(
+    Species = Species_clean,
+    `Primary type` = primary_type,
+    `Team appearances` = n_team_appearances,
+    `Usage rate` = percent(usage_rate, accuracy = 0.01),
+    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1)
+  ) |>
+  slice_head(n = 15)
+
+kable(strongest_raw_tbl, align = c("l", "l", "r", "r", "r"), caption = "Highest raw win-rate species among reasonably common Pokémon")
+```
+
+### Usage rate versus raw win rate
+
+This is especially relevant for the later modeling section. Popular Pokémon often have good win rates, but not always. A Bradley--Terry or additive model should help separate true contribution from simple popularity and team context.
+
+```{r}
+p_usage_vs_win <- species_with_types |>
+  ggplot(aes(x = usage_rate, y = raw_win_rate)) +
+  geom_point(aes(size = n_team_appearances, colour = primary_type), alpha = 0.70) +
+  geom_smooth(method = "lm", se = FALSE, linewidth = 0.7, colour = "black") +
+  ggrepel::geom_text_repel(
+    data = label_df,
+    aes(label = Species_clean),
+    size = 3,
+    show.legend = FALSE,
+    nudge_y = 0.002,
+    seed = 123,
+    box.padding = 0.25,
+    point.padding = 0.2,
+    min.segment.length = 0,
+    max.overlaps = Inf
+  ) +
+  scale_x_log10(labels = label_percent(accuracy = 0.1)) +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  guides(size = "none") +
+  labs(
+    title = "Usage rate versus raw win rate",
+    subtitle = "Labels mark the deviations from usage-to-win trend",
+    x = "Usage rate (log scale)",
+    y = "Raw win rate",
+    colour = "Primary type"
+  )
+
+p_usage_vs_win
+save_plot(p_usage_vs_win, file.path(plot_dir, "03_usage_vs_raw_win_rate.png"))
+```
+
+```{r}
+p_quadrants <- species_with_types |>
+  ggplot(aes(x = usage_rate, y = raw_win_rate, colour = usage_win_quadrant)) +
+  geom_point(aes(size = n_team_appearances), alpha = 0.75) +
+  geom_vline(xintercept = usage_mean, linetype = "dashed") +
+  geom_hline(yintercept = win_mean, linetype = "dashed") +
+  scale_x_log10(labels = label_percent(accuracy = 0.1)) +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  guides(size = "none") +
+  labs(
+    title = "Species grouped by popularity and performance",
+    subtitle = "Quadrants are defined using the sample means of usage and win rate",
+    x = "Usage rate (log scale)",
+    y = "Raw win rate",
+    colour = "Quadrant"
+  )
+
+p_quadrants
+save_plot(p_quadrants, file.path(plot_dir, "04_usage_vs_raw_win_rate_quadrants.png"))
+```
+
+### Usage-adjusted residual EDA
+
+A simple linear fit of raw win rate on log usage gives a rough first-pass adjustment. This is useful for flagging species that look stronger or weaker than their popularity would suggest.
+
+```{r}
+p_resid <- species_with_types |>
+  ggplot(aes(x = usage_win_residual)) +
+  geom_histogram(bins = 35) +
+  labs(
+    title = "Residual win rate after regressing on log usage",
+    x = "Usage-adjusted raw win-rate residual",
+    y = "Number of species"
+  )
+
+p_resid
+save_plot(p_resid, file.path(plot_dir, "05_usage_adjusted_residual_distribution.png"))
+```
+
+```{r}
+resid_pos_tbl <- usage_vs_winrate_residuals |>
+  filter(n_team_appearances >= 10) |>
+  transmute(
+    Species = Species_clean,
+    `Primary type` = primary_type,
+    `Usage rate` = percent(usage_rate, accuracy = 0.01),
+    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1),
+    `Residual` = round(usage_win_residual, 4),
+    `Team appearances` = n_team_appearances
+  ) |>
+  slice_head(n = 12)
+
+resid_neg_tbl <- usage_vs_winrate_residuals |>
+  arrange(usage_win_residual) |>
+  filter(n_team_appearances >= 10) |>
+  transmute(
+    Species = Species_clean,
+    `Primary type` = primary_type,
+    `Usage rate` = percent(usage_rate, accuracy = 0.01),
+    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1),
+    `Residual` = round(usage_win_residual, 4),
+    `Team appearances` = n_team_appearances
+  ) |>
+  slice_head(n = 12)
+
+kable(resid_pos_tbl, caption = "Largest positive usage-adjusted residuals (team appearances >= 10)")
+kable(resid_neg_tbl, caption = "Largest negative usage-adjusted residuals (team appearances >= 10)")
+```
+
+## Type distribution and type-level EDA
+
+This section studies the spread of Pokémon types in the metagame. Because dual-type species contribute to both of their types, inclusive type totals can add up to more than 100% of teams.
+
+### Type spread in the sample
+
+```{r}
+p_type_total <- type_summary |>
+  mutate(Type = forcats::fct_reorder(Type, total_team_appearances)) |>
+  ggplot(aes(x = Type, y = total_team_appearances)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Type distribution by total team appearances",
+    x = "Type",
+    y = "Total team appearances"
+  )
+
+p_type_total
+save_plot(p_type_total, file.path(plot_dir, "06_type_total_team_appearances.png"))
+```
+
+```{r}
+p_type_species <- type_summary |>
+  mutate(Type = forcats::fct_reorder(Type, n_species)) |>
+  ggplot(aes(x = Type, y = n_species)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Number of observed species in each type",
+    x = "Type",
+    y = "Unique species"
+  )
+
+p_type_species
+save_plot(p_type_species, file.path(plot_dir, "07_type_unique_species_count.png"))
+```
+
+```{r}
+type_summary_tbl <- type_summary |>
+  transmute(
+    Type,
+    `Observed species` = n_species,
+    `Any-type usage rate` = percent(any_type_usage_rate, accuracy = 0.1),
+    `Weighted win rate` = percent(weighted_win_rate, accuracy = 0.1),
+    `Top used species` = top_used_species,
+    `Top used usage` = percent(top_used_usage_rate, accuracy = 0.01),
+    `Top stable raw-win species` = top_winrate_species,
+    `Top stable raw win` = percent(top_winrate, accuracy = 0.1)
+  )
+
+kable(type_summary_tbl, caption = "Type-level summary table")
+```
+
+### Which types are winning?
+
+```{r}
+p_type_win <- type_summary |>
+  mutate(Type = forcats::fct_reorder(Type, weighted_win_rate)) |>
+  ggplot(aes(x = Type, y = weighted_win_rate)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  labs(
+    title = "Appearance-weighted win rate by type",
+    x = "Type",
+    y = "Appearance-weighted raw win rate"
+  )
+
+p_type_win
+save_plot(p_type_win, file.path(plot_dir, "08_type_weighted_win_rate.png"))
+```
+
+```{r}
+p_type_pop_vs_win <- type_summary |>
+  ggplot(aes(x = any_type_usage_rate, y = weighted_win_rate, label = Type)) +
+  geom_point(size = 3) +
+  ggrepel::geom_text_repel(
+    nudge_y = 0.002,
+    size = 3,
+    seed = 123,
+    box.padding = 0.25,
+    point.padding = 0.2,
+    min.segment.length = 0,
+    max.overlaps = Inf
+  ) +
+  scale_x_continuous(labels = label_percent(accuracy = 0.1)) +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  labs(
+    title = "Type popularity versus type performance",
+    subtitle = "This helps identify whether dominant types are also efficient types",
+    x = "Any-type usage rate",
+    y = "Appearance-weighted raw win rate"
+  )
+
+p_type_pop_vs_win
+save_plot(p_type_pop_vs_win, file.path(plot_dir, "09_type_usage_vs_type_win_rate.png"))
+```
+
+### Distribution of species outcomes within each type
+
+These boxplots are useful because some types are carried by one or two dominant species, while others are broad and balanced.
+
+```{r}
+p_win_by_type <- species_type_long |>
+  ggplot(aes(x = forcats::fct_reorder(Type, raw_win_rate, .fun = median), y = raw_win_rate)) +
+  geom_boxplot(outlier.alpha = 0.25) +
+  coord_flip() +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  labs(
+    title = "Species win-rate distribution within each type",
+    subtitle = "Dual-type species appear in both of their types",
+    x = "Type",
+    y = "Species raw win rate"
+  )
+
+p_win_by_type
+save_plot(p_win_by_type, file.path(plot_dir, "10_species_win_rate_by_type_boxplot.png"))
+```
+
+```{r}
+p_usage_by_type <- species_type_long |>
+  ggplot(aes(x = forcats::fct_reorder(Type, usage_rate, .fun = median), y = usage_rate)) +
+  geom_boxplot(outlier.alpha = 0.25) +
+  coord_flip() +
+  scale_y_log10(labels = label_percent(accuracy = 0.1)) +
+  labs(
+    title = "Species usage distribution within each type",
+    subtitle = "Useful for seeing whether a type is concentrated in a few meta staples",
+    x = "Type",
+    y = "Species usage rate (log scale)"
+  )
+
+p_usage_by_type
+save_plot(p_usage_by_type, file.path(plot_dir, "11_species_usage_by_type_boxplot.png"))
+```
+
+## Type combinations and mono/dual-type structure
+
+Type combinations matter because additive team models may partly be capturing role structure, offensive coverage, defensive synergy, or common archetypes that correlate strongly with certain dual typings.
+
+### Most common type combinations
+
+```{r}
+p_type_combo <- type_combo_summary |>
+  slice_max(order_by = total_team_appearances, n = 20, with_ties = FALSE) |>
+  mutate(type_combo = forcats::fct_reorder(type_combo, total_team_appearances)) |>
+  ggplot(aes(x = type_combo, y = total_team_appearances)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Most common type combinations",
+    x = "Type combination",
+    y = "Total team appearances"
+  )
+
+p_type_combo
+save_plot(p_type_combo, file.path(plot_dir, "12_top_type_combinations.png"))
+```
+
+```{r}
+type_combo_tbl <- type_combo_summary |>
+  transmute(
+    `Type combination` = type_combo,
+    `Observed species` = n_species,
+    `Usage rate` = percent(combo_usage_rate, accuracy = 0.01),
+    `Weighted win rate` = percent(weighted_win_rate, accuracy = 0.1)
+  ) |>
+  slice_head(n = 20)
+
+kable(type_combo_tbl, caption = "Top 20 type combinations by total team appearances")
+```
+
+### Monotype versus dual-type
+
+```{r}
+p_monodual_win <- species_with_types |>
+  ggplot(aes(x = type_structure, y = raw_win_rate)) +
+  geom_boxplot(outlier.alpha = 0.25) +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  labs(
+    title = "Monotype versus dual-type species win rates",
+    x = "Type structure",
+    y = "Raw win rate"
+  )
+
+p_monodual_win
+save_plot(p_monodual_win, file.path(plot_dir, "13_monotype_vs_dualtype_win_rate.png"))
+```
+
+```{r}
+p_monodual_usage <- species_with_types |>
+  ggplot(aes(x = type_structure, y = usage_rate)) +
+  geom_boxplot(outlier.alpha = 0.25) +
+  scale_y_log10(labels = label_percent(accuracy = 0.1)) +
+  labs(
+    title = "Monotype versus dual-type species usage rates",
+    x = "Type structure",
+    y = "Usage rate (log scale)"
+  )
+
+p_monodual_usage
+save_plot(p_monodual_usage, file.path(plot_dir, "14_monotype_vs_dualtype_usage.png"))
+```
+
+```{r}
+monodual_tbl <- species_with_types |>
+  group_by(type_structure) |>
+  summarise(
+    `Observed species` = n(),
+    `Mean usage rate` = percent(mean(usage_rate, na.rm = TRUE), accuracy = 0.01),
+    `Median usage rate` = percent(median(usage_rate, na.rm = TRUE), accuracy = 0.01),
+    `Mean raw win rate` = percent(mean(raw_win_rate, na.rm = TRUE), accuracy = 0.1),
+    `Median raw win rate` = percent(median(raw_win_rate, na.rm = TRUE), accuracy = 0.1),
+    .groups = "drop"
+  )
+
+kable(monodual_tbl, caption = "Summary comparison of monotype and dual-type species")
+```
+
+## Per-type Pokémon profiles
+
+We now compare usage and win rate of different species in each type. The labels highlight especially common species and the strongest/weakest stable-sample species within that type.
+
+```{r}
+#| label: per-type-profiles
+#| results: asis
+types_to_plot <- species_type_long |>
+  distinct(Type) |>
+  filter(!is.na(Type)) |>
+  arrange(Type) |>
+  pull(Type)
+
+for (tp in types_to_plot) {
+  df_tp <- species_type_long |>
+    filter(Type == tp) |>
+    distinct(Species, .keep_all = TRUE)
+
+  if (nrow(df_tp) < 2) next
+
+  label_tp <- pick_label_points(df_tp, n_each = 3)
+
+  p_tp <- df_tp |>
+    ggplot(aes(x = usage_rate, y = raw_win_rate)) +
+    geom_point(aes(size = n_team_appearances), alpha = 0.75) +
+    geom_smooth(method = "lm", se = FALSE, linewidth = 0.7, colour = "black") +
+    ggrepel::geom_text_repel(
+      data = label_tp,
+      aes(label = Species_clean),
+      size = 3,
+      nudge_y = 0.002,
+      show.legend = FALSE,
+      seed = 123,
+      box.padding = 0.25,
+      point.padding = 0.2,
+      min.segment.length = 0,
+      max.overlaps = Inf
+    ) +
+    scale_x_log10(labels = label_percent(accuracy = 0.1)) +
+    scale_y_continuous(labels = label_percent(accuracy = 1)) +
+    guides(size = "none") +
+    labs(
+      title = paste0(tp, "-type profile: usage versus raw win rate"),
+      x = "Usage rate (log scale)",
+      y = "Raw win rate"
+    )
+
+  tp_file <- paste0(stringr::str_to_lower(tp), "_usage_vs_winrate.png")
+  tp_file <- stringr::str_replace_all(tp_file, "[^a-z0-9_\\-\\.]", "_")
+  save_plot(p_tp, file.path(type_plot_dir, tp_file), width = 8, height = 5.5)
+
+  cat("\n\n### ", tp, "\n\n", sep = "")
+  print(p_tp)
+}
+```
