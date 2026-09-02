@@ -37,9 +37,12 @@ def build_species_table() -> pd.DataFrame:
     for sid, d in g.pokedex.items():
         bs = d.get("baseStats", {})
         types = d.get("types", [])
+        base = d.get("baseSpecies") or d.get("name")
+        if _to_id(str(base)) == sid:          # base forms carry their own name
+            base = d.get("name")
         rows.append({
             "species_id": sid, "species": d.get("name"), "dex_num": d.get("num"),
-            "base_species": d.get("baseSpecies", d.get("name")),
+            "base_species": base,
             "type1": types[0] if types else None, "type2": types[1] if len(types) > 1 else None,
             **{f"base_{k}": bs.get(k) for k in STATS},
             "bst": sum(bs.get(k, 0) for k in STATS),
@@ -81,6 +84,7 @@ def export_reference_csvs(out_dir: Optional[Path] = None) -> Dict[str, Path]:
     out = Path(out_dir) if out_dir else REF_DIR
     out.mkdir(parents=True, exist_ok=True)
     sp = build_species_table(); mv = build_moves_table()
+    sp = sp[sp.dex_num > 0]                    # drop CAP / Pokestar placeholders
     sp.to_csv(out / "species.csv", index=False)
     mv.to_csv(out / "moves.csv", index=False)
     (out / "type_chart.json").write_text(json.dumps(_gen9().type_chart, indent=1))
