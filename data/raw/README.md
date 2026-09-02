@@ -18,11 +18,10 @@ Total: 936,352 battles, ~6.8 GB. Every file is one JSON object
 Ways to fill this folder:
 
 * `python scripts/download_data.py` — downloads from Hugging Face (needs `pip install huggingface_hub`).
-* `powershell scripts/import_downloads.ps1` — moves already-downloaded copies out of `%USERPROFILE%\Downloads` and stages them with git LFS.
+* `powershell scripts/import_downloads.ps1` — moves already-downloaded copies out of `%USERPROFILE%\Downloads`.
 
-`*.json` in this folder is tracked with **git LFS** (see `.gitattributes`). Note GitHub's
-free LFS quota is 1 GB of storage/bandwidth per month; pushing the whole dataset needs
-LFS data packs on the remote, otherwise keep the big files local and use the download script.
+The `*.json` files here are **git-ignored** (6.8 GB is far over GitHub's LFS quota); every
+collaborator fetches them with the download script. Only this README is committed.
 
 Provenance: scraped from https://replay.pokemonshowdown.com by
 https://github.com/cameronangliss/vgc-bench/blob/main/vgc_bench/scrape_logs.py, keeping only

@@ -12,6 +12,9 @@ __pycache__/
 .venv/
 venv/
 
+# Raw logs (6.8 GB, from Hugging Face): fetch with scripts/download_data.py
+data/raw/*.json
+
 # Derived data: reproducible from data/raw via `python -m vgcparse extract`
 data/processed/
 

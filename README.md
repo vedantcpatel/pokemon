@@ -11,7 +11,7 @@ small subset (team compositions + winner), the NN side uses the full feature set
 ## Layout
 
 ```
-data/raw/          Showdown battle logs from HF cameronangliss/vgc-battle-logs-sv (git LFS; see data/raw/README.md)
+data/raw/          Showdown battle logs from HF cameronangliss/vgc-battle-logs-sv (git-ignored; scripts/download_data.py)
 data/processed/    Parquet tables written by `python -m vgcparse extract` (git-ignored, reproducible)
 data/legacy/       CSVs from the first version of the project (vgc_matches.csv, bt_input.csv, type lookup)
 src/vgcparse/      Python package: log tokenizer, team-sheet parser, battle parser, extraction CLI, loaders

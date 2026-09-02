@@ -1,4 +1,4 @@
-# Move the Hugging Face log files from the Downloads folder into data/raw and stage them.
+# Move the Hugging Face log files from the Downloads folder into data/raw (they stay untracked).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File scripts\import_downloads.ps1
 $repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $src  = Join-Path $env:USERPROFILE "Downloads"
@@ -16,9 +16,7 @@ foreach ($f in $files) {
     Move-Item -Force $f.FullName $target
 }
 Set-Location $repo
-git lfs install --local | Out-Null
-git add data/raw/*.json
-git status --short data/raw
+Get-ChildItem $dst -Filter "*.json" | Select-Object Name, @{n="MB";e={[math]::Round($_.Length/1MB)}}
 Write-Host ""
-Write-Host "Staged. Commit with:  git commit -m 'added raw battle logs'"
-Write-Host "Then extract with:    python -m vgcparse extract data/raw/*.json --out data/processed --workers 4"
+Write-Host "Done (files are git-ignored). Extract with:"
+Write-Host "  python -m vgcparse extract data/raw/*.json --out data/processed --workers 4"

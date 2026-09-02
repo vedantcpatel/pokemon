@@ -1,6 +1,5 @@
-# Large data files go through Git LFS.
-# Raw Showdown battle logs (Hugging Face cameronangliss/vgc-battle-logs-sv) live in data/raw/.
-data/raw/*.json filter=lfs diff=lfs merge=lfs -text
+# Raw Showdown battle logs (data/raw/*.json, 6.8 GB) are NOT committed: fetch them with
+# scripts/download_data.py. They are git-ignored.
 # Legacy pipeline CSVs and EDA summary CSVs were committed via LFS in the first version of the project.
 *.csv filter=lfs diff=lfs merge=lfs -text
 # Small test fixtures are plain text so tests work without LFS.
