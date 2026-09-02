@@ -17,7 +17,8 @@ data/raw/*.json
 
 # Derived data: reproducible from data/raw via `python -m vgcparse extract` / `python -m vgcdata bt`
 data/processed/
-data/bt/
+data/bt/*
+!data/bt/README.md
 
 # OS noise
 .DS_Store

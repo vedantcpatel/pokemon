@@ -13,14 +13,22 @@ small subset (team compositions + winner), the NN side uses the full feature set
 ```
 data/raw/          Showdown battle logs from HF cameronangliss/vgc-battle-logs-sv (git-ignored; scripts/download_data.py)
 data/processed/    Parquet tables written by `python -m vgcparse extract` (git-ignored, reproducible)
+data/bt/           Bradley–Terry design matrices written by `python -m vgcdata bt` (git-ignored, reproducible)
+data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
 data/legacy/       CSVs from the first version of the project (vgc_matches.csv, bt_input.csv, type lookup)
-src/vgcparse/      Python package: log tokenizer, team-sheet parser, battle parser, extraction CLI, loaders
+src/vgcparse/      Log parser: tokenizer, team-sheet parser, battle parser, extraction CLI, loaders (records only what logs say)
+src/vgcdata/       Derived data: reference tables, role classification, shared cleaning + splits, BT dataset builder
+bt/                Bradley–Terry project (Vedant): bt.qmd, NOTES.md (data format, baseline numbers, avenues)
+nn/                Neural-network project (Jacob)
+analysis/          Shared EDA (eda.qmd)
 scripts/           download_data.py, import_downloads.ps1, extract_all.ps1, legacy/ (old pipeline scripts)
-tests/             pytest suite + small real-battle fixtures
-analysis/          Quarto notebooks: eda.qmd (usage / win-rate EDA), bt.qmd (Bradley–Terry MM fit)
+tests/             pytest suite (parser + derived data) with small real-battle fixtures
 outputs/eda/       Plots and summary CSVs rendered from analysis/eda.qmd
 paper/             writing/, math/ (model notes, LaTeX), sources/ (reference PDFs)
 ```
+
+Two packages, kept separate on purpose: `vgcparse` turns logs into tables and never interprets them;
+`vgcdata` adds interpretation (roles, cleaning rules, model inputs) that can change without re-parsing.
 
 ## Quick start
 
@@ -35,6 +43,9 @@ python -m vgcparse count   "data/raw/*.json"                       # battles per
 python -m vgcparse show    data/raw/logs_gen9vgc2023regd.json --table pokemon
 python -m vgcparse extract "data/raw/*.json" --out data/processed --workers 4   # ~5 ms/battle/core
 python -m vgcparse summary data/processed
+
+python -m vgcdata bt --unit species --team sheet --out data/bt/species_sheet     # BT inputs per regulation
+python -m vgcdata roles --formats gen9vgc2024regg                                 # role labels sanity table
 ```
 
 Then in Python or R:
@@ -76,6 +87,12 @@ Nicknames, shininess and actual tera use are only observed for Pokémon that wer
 Regulation I (2026), Bo1 and Bo3 ladders plus tournament rooms, all with Open Team Sheets, scraped
 from the Showdown replay database for the VGC-Bench paper (Angliss et al., AAMAS 2026).
 Rated ladder games carry each player's Elo; tournament/unrated games do not.
+
+## Shared cleaning rules
+
+`vgcdata.clean.clean_battles` drops games with game-changing extra rules (Inverse Mod, Scalemons…),
+ties and timeouts; keeps forfeits flagged. `assign_splits` gives time-ordered train/valid/test splits
+per format that never separate games of one Bo3 series. Both projects use these so the samples match.
 
 ## Legacy pipeline (v1)
 
