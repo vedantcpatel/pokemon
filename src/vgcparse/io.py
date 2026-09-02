@@ -25,6 +25,10 @@ def iter_battles(path: Union[str, Path], limit: Optional[int] = None,
     after that many battles (handy for tests and quick looks).
     """
     path = Path(path)
+    if is_lfs_pointer(path):
+        raise FileNotFoundError(
+            f"{path} is a git-LFS pointer, not the data file. Run `git lfs pull` "
+            f"or scripts/download_data.py to fetch it.")
     use_stream = (ijson is not None) if stream is None else stream
     n = 0
     if use_stream and ijson is not None:
@@ -42,6 +46,18 @@ def iter_battles(path: Union[str, Path], limit: Optional[int] = None,
             n += 1
             if limit is not None and n >= limit:
                 return
+
+
+def is_lfs_pointer(path: Union[str, Path]) -> bool:
+    """True if ``path`` is a git-LFS pointer file (the data was not pulled)."""
+    p = Path(path)
+    try:
+        if p.stat().st_size > 1024:
+            return False
+        with p.open("rb") as f:
+            return f.read(40).startswith(b"version https://git-lfs")
+    except OSError:
+        return False
 
 
 def _unpack(battle_id: str, value) -> Tuple[str, Optional[int], str]:

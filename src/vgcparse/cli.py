@@ -25,7 +25,14 @@ def _expand(paths):
             out.extend(Path(x) for x in sorted(glob.glob(s)))
         elif Path(s).exists():
             out.append(Path(s))
-    return out
+    from .io import is_lfs_pointer
+    kept = []
+    for p in out:
+        if is_lfs_pointer(p):
+            print(f"skipping {p}: git-LFS pointer only (run `git lfs pull`)", file=sys.stderr)
+        else:
+            kept.append(p)
+    return kept
 
 
 def main(argv=None) -> int:
