@@ -15,8 +15,9 @@ venv/
 # Raw logs (6.8 GB, from Hugging Face): fetch with scripts/download_data.py
 data/raw/*.json
 
-# Derived data: reproducible from data/raw via `python -m vgcparse extract`
+# Derived data: reproducible from data/raw via `python -m vgcparse extract` / `python -m vgcdata bt`
 data/processed/
+data/bt/
 
 # OS noise
 .DS_Store
