@@ -30,9 +30,9 @@ import csv
 from collections import Counter
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-IN_FILE = BASE_DIR / "vgc_matches.csv"
-OUT_FILE = BASE_DIR / "bt_input.csv"
+REPO_DIR = Path(__file__).resolve().parents[2]
+IN_FILE = REPO_DIR / "data" / "legacy" / "vgc_matches.csv"
+OUT_FILE = REPO_DIR / "data" / "legacy" / "bt_input.csv"
 
 # minimum number of matches a species must appear in
 MIN_MATCHES_PER_SPECIES = 100

@@ -39,11 +39,11 @@ suppressPackageStartupMessages({
 
 theme_set(theme_minimal(base_size = 12))
 
-matches_path <- "data/vgc_matches.csv"
-bt_input_path <- "data/bt_input.csv"
-type_lookup_path <- "data/pokemon_type_lookup.csv"
+matches_path <- "../data/legacy/vgc_matches.csv"
+bt_input_path <- "../data/legacy/bt_input.csv"
+type_lookup_path <- "../data/legacy/pokemon_type_lookup.csv"
 
-out_dir <- "outputs/eda"
+out_dir <- "../outputs/eda"
 plot_dir <- file.path(out_dir, "plots")
 type_plot_dir <- file.path(plot_dir, "type_profiles")
 

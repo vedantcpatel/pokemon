@@ -19,7 +19,7 @@ library(tidyverse)
 # 1. Load BT input data and build Y (outcome) and X (design)
 #----------------------------------------------------------
 
-raw_data = read_csv("data/bt_input.csv")
+raw_data = read_csv("../data/legacy/bt_input.csv")
 
 # Y: match outcomes (1 = Team A wins, 0 = Team B wins)
 Y_vector = raw_data |>

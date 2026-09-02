@@ -2,7 +2,7 @@
 """
 Parse Pokémon Showdown VGC logs into a clean match-level dataset.
 
-Input (fixed):  data/logs-gen9vgc2025regibo3.json  (dict: battle_id -> [timestamp, log parts...])
+Input (fixed):  data/raw/logs_gen9vgc2025regibo3.json  (dict: battle_id -> [timestamp, log parts...])
 Output (fixed): vgc_matches.csv with columns:
     teamA           (semicolon-separated species brought by p1)
     teamB           (semicolon-separated species brought by p2)
@@ -15,9 +15,9 @@ from typing import Any, Dict, List, Optional
 from pathlib import Path
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent
-IN_FILE = BASE_DIR / "logs-gen9vgc2025regibo3.json"
-OUT_FILE = BASE_DIR / "vgc_matches.csv"
+REPO_DIR = Path(__file__).resolve().parents[2]
+IN_FILE = REPO_DIR / "data" / "raw" / "logs_gen9vgc2025regibo3.json"
+OUT_FILE = REPO_DIR / "data" / "legacy" / "vgc_matches.csv"
 
 def extract_battle_lines(battle_data: Any) -> List[str]:
     """
