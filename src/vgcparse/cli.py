@@ -14,6 +14,20 @@ import sys
 from pathlib import Path
 
 
+def _expand(paths):
+    """Expand ``*`` globs ourselves so the CLI behaves the same in PowerShell/cmd
+    (which do not expand wildcards) and in bash."""
+    import glob
+    out = []
+    for p in paths:
+        s = str(p)
+        if any(ch in s for ch in "*?["):
+            out.extend(Path(x) for x in sorted(glob.glob(s)))
+        elif Path(s).exists():
+            out.append(Path(s))
+    return out
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcparse", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -40,7 +54,7 @@ def main(argv=None) -> int:
 
     if a.cmd == "extract":
         from .extract import extract_many
-        srcs = [s for s in a.sources if s.exists()]
+        srcs = _expand(a.sources)
         if not srcs:
             print("no input files found", file=sys.stderr)
             return 2
@@ -52,7 +66,7 @@ def main(argv=None) -> int:
     if a.cmd == "count":
         from .io import count_battles
         total = 0
-        for s in a.sources:
+        for s in _expand(a.sources):
             n = count_battles(s)
             total += n
             print(f"{n:>9,}  {s}")
