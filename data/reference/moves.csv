@@ -1,0 +1,955 @@
+move_id,move,type,category,base_power,accuracy,priority,pp,target,is_contact,is_sound,is_protect_family,self_boosts,secondary_boosts,secondary_status,sets_weather,sets_terrain,pseudo_weather,side_condition,volatile_status,status,drain,recoil,heal,multihit,self_switch,is_z_or_max
+10000000voltthunderbolt,"10,000,000 Volt Thunderbolt",Electric,Special,195,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+absorb,Absorb,Grass,Special,20,100,0,25,normal,False,False,False,,,,,,,,,,1.0,,,,False,False
+accelerock,Accelerock,Rock,Physical,40,100,1,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+acid,Acid,Poison,Special,40,100,0,30,allAdjacentFoes,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+acidarmor,Acid Armor,Poison,Status,0,101,0,20,self,False,False,False,"{""def"": 2}",,,,,,,,,,,,,False,False
+aciddownpour,Acid Downpour,Poison,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+acidspray,Acid Spray,Poison,Special,40,100,0,20,normal,False,False,False,,"{""spd"": -2}",,,,,,,,,,,,False,False
+acrobatics,Acrobatics,Flying,Physical,55,100,0,15,any,True,False,False,,,,,,,,,,,,,,False,False
+acupressure,Acupressure,Normal,Status,0,101,0,30,adjacentAllyOrSelf,False,False,False,,,,,,,,,,,,,,False,False
+aerialace,Aerial Ace,Flying,Physical,60,101,0,20,any,True,False,False,,,,,,,,,,,,,,False,False
+aeroblast,Aeroblast,Flying,Special,100,95,0,5,any,False,False,False,,,,,,,,,,,,,,False,False
+afteryou,After You,Normal,Status,0,101,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+agility,Agility,Psychic,Status,0,101,0,30,self,False,False,False,"{""spe"": 2}",,,,,,,,,,,,,False,False
+aircutter,Air Cutter,Flying,Special,60,95,0,25,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+airslash,Air Slash,Flying,Special,75,95,0,15,any,False,False,False,,,,,,,,,,,,,,False,False
+alloutpummeling,All-Out Pummeling,Fighting,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+alluringvoice,Alluring Voice,Fairy,Special,80,100,0,10,normal,False,True,False,,,,,,,,,,,,,,False,False
+allyswitch,Ally Switch,Psychic,Status,0,101,2,15,self,False,False,False,,,,,,,,,,,,,,False,False
+amnesia,Amnesia,Psychic,Status,0,101,0,20,self,False,False,False,"{""spd"": 2}",,,,,,,,,,,,,False,False
+anchorshot,Anchor Shot,Steel,Physical,80,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+ancientpower,Ancient Power,Rock,Special,60,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+appleacid,Apple Acid,Grass,Special,80,100,0,10,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+aquacutter,Aqua Cutter,Water,Physical,70,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+aquajet,Aqua Jet,Water,Physical,40,100,1,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+aquaring,Aqua Ring,Water,Status,0,101,0,20,self,False,False,False,,,,,,,,aquaring,,,,,,False,False
+aquastep,Aqua Step,Water,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+aquatail,Aqua Tail,Water,Physical,90,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+armorcannon,Armor Cannon,Fire,Special,120,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+armthrust,Arm Thrust,Fighting,Physical,15,100,0,20,normal,True,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+aromatherapy,Aromatherapy,Grass,Status,0,101,0,5,allyTeam,False,False,False,,,,,,,,,,,,,,False,False
+aromaticmist,Aromatic Mist,Fairy,Status,0,101,0,20,adjacentAlly,False,False,False,"{""spd"": 1}",,,,,,,,,,,,,False,False
+assist,Assist,Normal,Status,0,101,0,20,self,False,False,False,,,,,,,,,,,,,,False,False
+assurance,Assurance,Dark,Physical,60,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+astonish,Astonish,Ghost,Physical,30,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+astralbarrage,Astral Barrage,Ghost,Special,120,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+attackorder,Attack Order,Bug,Physical,90,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+attract,Attract,Normal,Status,0,100,0,15,normal,False,False,False,,,,,,,,attract,,,,,,False,False
+aurasphere,Aura Sphere,Fighting,Special,80,101,0,20,any,False,False,False,,,,,,,,,,,,,,False,False
+aurawheel,Aura Wheel,Electric,Physical,110,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+aurorabeam,Aurora Beam,Ice,Special,65,100,0,20,normal,False,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+auroraveil,Aurora Veil,Ice,Status,0,101,0,20,allySide,False,False,False,,,,,,,auroraveil,,,,,,,False,False
+autotomize,Autotomize,Steel,Status,0,101,0,15,self,False,False,False,"{""spe"": 2}",,,,,,,,,,,,,False,False
+avalanche,Avalanche,Ice,Physical,60,100,-4,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+axekick,Axe Kick,Fighting,Physical,120,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+babydolleyes,Baby-Doll Eyes,Fairy,Status,0,100,1,30,normal,False,False,False,"{""atk"": -1}",,,,,,,,,,,,,False,False
+baddybad,Baddy Bad,Dark,Special,80,95,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+banefulbunker,Baneful Bunker,Poison,Status,0,101,4,10,self,False,False,True,,,,,,,,banefulbunker,,,,,,False,False
+barbbarrage,Barb Barrage,Poison,Physical,60,100,0,10,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+barrage,Barrage,Normal,Physical,15,85,0,20,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+barrier,Barrier,Psychic,Status,0,101,0,20,self,False,False,False,"{""def"": 2}",,,,,,,,,,,,,False,False
+batonpass,Baton Pass,Normal,Status,0,101,0,40,self,False,False,False,,,,,,,,,,,,,,True,False
+beakblast,Beak Blast,Flying,Physical,100,100,-3,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+beatup,Beat Up,Dark,Physical,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+behemothbash,Behemoth Bash,Steel,Physical,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+behemothblade,Behemoth Blade,Steel,Physical,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+belch,Belch,Poison,Special,120,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+bellydrum,Belly Drum,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+bestow,Bestow,Normal,Status,0,101,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+bide,Bide,Normal,Physical,0,101,1,10,self,True,False,False,,,,,,,,bide,,,,,,False,False
+bind,Bind,Normal,Physical,15,85,0,20,normal,True,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+bite,Bite,Dark,Physical,60,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+bitterblade,Bitter Blade,Fire,Physical,90,100,0,10,normal,True,False,False,,,,,,,,,,1.0,,,,False,False
+bittermalice,Bitter Malice,Ghost,Special,75,100,0,10,normal,False,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+blackholeeclipse,Black Hole Eclipse,Dark,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+blastburn,Blast Burn,Fire,Special,150,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+blazekick,Blaze Kick,Fire,Physical,85,90,0,10,normal,True,False,False,,,brn,,,,,,,,,,,False,False
+blazingtorque,Blazing Torque,Fire,Physical,80,100,0,10,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+bleakwindstorm,Bleakwind Storm,Flying,Special,100,80,0,10,allAdjacentFoes,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+blizzard,Blizzard,Ice,Special,110,70,0,5,allAdjacentFoes,False,False,False,,,frz,,,,,,,,,,,False,False
+block,Block,Normal,Status,0,101,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+bloodmoon,Blood Moon,Normal,Special,140,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+bloomdoom,Bloom Doom,Grass,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+blueflare,Blue Flare,Fire,Special,130,85,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+bodypress,Body Press,Fighting,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+bodyslam,Body Slam,Normal,Physical,85,100,0,15,normal,True,False,False,,,par,,,,,,,,,,,False,False
+boltbeak,Bolt Beak,Electric,Physical,85,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+boltstrike,Bolt Strike,Electric,Physical,130,85,0,5,normal,True,False,False,,,par,,,,,,,,,,,False,False
+boneclub,Bone Club,Ground,Physical,65,85,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+bonemerang,Bonemerang,Ground,Physical,50,90,0,10,normal,False,False,False,,,,,,,,,,,,,2,False,False
+bonerush,Bone Rush,Ground,Physical,25,90,0,10,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+boomburst,Boomburst,Normal,Special,140,100,0,10,allAdjacent,False,True,False,,,,,,,,,,,,,,False,False
+bounce,Bounce,Flying,Physical,85,85,0,5,any,True,False,False,,,par,,,,,,,,,,,False,False
+bouncybubble,Bouncy Bubble,Water,Special,60,100,0,20,normal,False,False,False,,,,,,,,,,1.0,,,,False,False
+branchpoke,Branch Poke,Grass,Physical,40,100,0,40,normal,True,False,False,,,,,,,,,,,,,,False,False
+bravebird,Brave Bird,Flying,Physical,120,100,0,15,any,True,False,False,,,,,,,,,,,33.0,,,False,False
+breakingswipe,Breaking Swipe,Dragon,Physical,60,100,0,15,allAdjacentFoes,True,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+breakneckblitz,Breakneck Blitz,Normal,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+brickbreak,Brick Break,Fighting,Physical,75,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+brine,Brine,Water,Special,65,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+brutalswing,Brutal Swing,Dark,Physical,60,100,0,20,allAdjacent,True,False,False,,,,,,,,,,,,,,False,False
+bubble,Bubble,Water,Special,40,100,0,30,allAdjacentFoes,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+bubblebeam,Bubble Beam,Water,Special,65,100,0,20,normal,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+bugbite,Bug Bite,Bug,Physical,60,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+bugbuzz,Bug Buzz,Bug,Special,90,100,0,10,normal,False,True,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+bulkup,Bulk Up,Fighting,Status,0,101,0,20,self,False,False,False,"{""atk"": 1, ""def"": 1}",,,,,,,,,,,,,False,False
+bulldoze,Bulldoze,Ground,Physical,60,100,0,20,allAdjacent,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+bulletpunch,Bullet Punch,Steel,Physical,40,100,1,30,normal,True,False,False,,,,,,,,,,,,,,False,False
+bulletseed,Bullet Seed,Grass,Physical,25,100,0,30,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+burningbulwark,Burning Bulwark,Fire,Status,0,101,4,10,self,False,False,True,,,,,,,,burningbulwark,,,,,,False,False
+burningjealousy,Burning Jealousy,Fire,Special,70,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+burnup,Burn Up,Fire,Special,130,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+buzzybuzz,Buzzy Buzz,Electric,Special,60,100,0,20,normal,False,False,False,,,par,,,,,,,,,,,False,False
+calmmind,Calm Mind,Psychic,Status,0,101,0,20,self,False,False,False,"{""spa"": 1, ""spd"": 1}",,,,,,,,,,,,,False,False
+camouflage,Camouflage,Normal,Status,0,101,0,20,self,False,False,False,,,,,,,,,,,,,,False,False
+captivate,Captivate,Normal,Status,0,100,0,20,allAdjacentFoes,False,False,False,"{""spa"": -2}",,,,,,,,,,,,,False,False
+catastropika,Catastropika,Electric,Physical,210,101,0,1,normal,True,False,False,,,,,,,,,,,,,,False,True
+ceaselessedge,Ceaseless Edge,Dark,Physical,65,90,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+celebrate,Celebrate,Normal,Status,0,101,0,40,self,False,False,False,,,,,,,,,,,,,,False,False
+charge,Charge,Electric,Status,0,101,0,20,self,False,False,False,"{""spd"": 1}",,,,,,,charge,,,,,,False,False
+chargebeam,Charge Beam,Electric,Special,50,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+charm,Charm,Fairy,Status,0,100,0,20,normal,False,False,False,"{""atk"": -2}",,,,,,,,,,,,,False,False
+chatter,Chatter,Flying,Special,65,100,0,20,any,False,True,False,,,,,,,,,,,,,,False,False
+chillingwater,Chilling Water,Water,Special,50,100,0,20,normal,False,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+chillyreception,Chilly Reception,Ice,Status,0,101,0,10,all,False,False,False,,,,snowscape,,,,,,,,,,True,False
+chipaway,Chip Away,Normal,Physical,70,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+chloroblast,Chloroblast,Grass,Special,150,95,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+circlethrow,Circle Throw,Fighting,Physical,60,90,-6,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+clamp,Clamp,Water,Physical,35,85,0,15,normal,True,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+clangingscales,Clanging Scales,Dragon,Special,110,100,0,5,allAdjacentFoes,False,True,False,,,,,,,,,,,,,,False,False
+clangoroussoul,Clangorous Soul,Dragon,Status,0,100,0,5,self,False,True,False,"{""atk"": 1, ""def"": 1, ""spa"": 1, ""spd"": 1, ""spe"": 1}",,,,,,,,,,,,,False,False
+clangoroussoulblaze,Clangorous Soulblaze,Dragon,Special,185,101,0,1,allAdjacentFoes,False,True,False,,,,,,,,,,,,,,False,True
+clearsmog,Clear Smog,Poison,Special,50,101,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+closecombat,Close Combat,Fighting,Physical,120,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+coaching,Coaching,Fighting,Status,0,101,0,10,adjacentAlly,False,False,False,"{""atk"": 1, ""def"": 1}",,,,,,,,,,,,,False,False
+coil,Coil,Poison,Status,0,101,0,20,self,False,False,False,"{""accuracy"": 1, ""atk"": 1, ""def"": 1}",,,,,,,,,,,,,False,False
+collisioncourse,Collision Course,Fighting,Physical,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+combattorque,Combat Torque,Fighting,Physical,100,100,0,10,normal,False,False,False,,,par,,,,,,,,,,,False,False
+cometpunch,Comet Punch,Normal,Physical,18,85,0,15,normal,True,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+comeuppance,Comeuppance,Dark,Physical,0,100,0,10,scripted,True,False,False,,,,,,,,,,,,,,False,False
+confide,Confide,Normal,Status,0,101,0,20,normal,False,True,False,"{""spa"": -1}",,,,,,,,,,,,,False,False
+confuseray,Confuse Ray,Ghost,Status,0,100,0,10,normal,False,False,False,,,,,,,,confusion,,,,,,False,False
+confusion,Confusion,Psychic,Special,50,100,0,25,normal,False,False,False,,,,,,,,,,,,,,False,False
+constrict,Constrict,Normal,Physical,10,100,0,35,normal,True,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+continentalcrush,Continental Crush,Rock,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+conversion,Conversion,Normal,Status,0,101,0,30,self,False,False,False,,,,,,,,,,,,,,False,False
+conversion2,Conversion 2,Normal,Status,0,101,0,30,normal,False,False,False,,,,,,,,,,,,,,False,False
+copycat,Copycat,Normal,Status,0,101,0,20,self,False,False,False,,,,,,,,,,,,,,False,False
+coreenforcer,Core Enforcer,Dragon,Special,100,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+corkscrewcrash,Corkscrew Crash,Steel,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+corrosivegas,Corrosive Gas,Poison,Status,0,100,0,40,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+cosmicpower,Cosmic Power,Psychic,Status,0,101,0,20,self,False,False,False,"{""def"": 1, ""spd"": 1}",,,,,,,,,,,,,False,False
+cottonguard,Cotton Guard,Grass,Status,0,101,0,10,self,False,False,False,"{""def"": 3}",,,,,,,,,,,,,False,False
+cottonspore,Cotton Spore,Grass,Status,0,100,0,40,allAdjacentFoes,False,False,False,"{""spe"": -2}",,,,,,,,,,,,,False,False
+counter,Counter,Fighting,Physical,0,100,-5,20,scripted,True,False,False,,,,,,,,,,,,,,False,False
+courtchange,Court Change,Normal,Status,0,100,0,10,all,False,False,False,,,,,,,,,,,,,,False,False
+covet,Covet,Normal,Physical,60,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+crabhammer,Crabhammer,Water,Physical,100,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+craftyshield,Crafty Shield,Fairy,Status,0,101,3,10,allySide,False,False,False,,,,,,,craftyshield,,,,,,,False,False
+crosschop,Cross Chop,Fighting,Physical,100,80,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+crosspoison,Cross Poison,Poison,Physical,70,100,0,20,normal,True,False,False,,,psn,,,,,,,,,,,False,False
+crunch,Crunch,Dark,Physical,80,100,0,15,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+crushclaw,Crush Claw,Normal,Physical,75,95,0,10,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+crushgrip,Crush Grip,Normal,Physical,0,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+curse,Curse,Ghost,Status,0,101,0,10,normal,False,False,False,,,,,,,,curse,,,,,,False,False
+cut,Cut,Normal,Physical,50,95,0,30,normal,True,False,False,,,,,,,,,,,,,,False,False
+darkestlariat,Darkest Lariat,Dark,Physical,85,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+darkpulse,Dark Pulse,Dark,Special,80,100,0,15,any,False,False,False,,,,,,,,,,,,,,False,False
+darkvoid,Dark Void,Dark,Status,0,50,0,10,allAdjacentFoes,False,False,False,,,,,,,,,slp,,,,,False,False
+dazzlinggleam,Dazzling Gleam,Fairy,Special,80,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+decorate,Decorate,Fairy,Status,0,101,0,15,normal,False,False,False,"{""atk"": 2, ""spa"": 2}",,,,,,,,,,,,,False,False
+defendorder,Defend Order,Bug,Status,0,101,0,10,self,False,False,False,"{""def"": 1, ""spd"": 1}",,,,,,,,,,,,,False,False
+defensecurl,Defense Curl,Normal,Status,0,101,0,40,self,False,False,False,"{""def"": 1}",,,,,,,defensecurl,,,,,,False,False
+defog,Defog,Flying,Status,0,101,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+destinybond,Destiny Bond,Ghost,Status,0,101,0,5,self,False,False,False,,,,,,,,destinybond,,,,,,False,False
+detect,Detect,Fighting,Status,0,101,4,5,self,False,False,True,,,,,,,,protect,,,,,,False,False
+devastatingdrake,Devastating Drake,Dragon,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+diamondstorm,Diamond Storm,Rock,Physical,100,95,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+dig,Dig,Ground,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+direclaw,Dire Claw,Poison,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+disable,Disable,Normal,Status,0,100,0,20,normal,False,False,False,,,,,,,,disable,,,,,,False,False
+disarmingvoice,Disarming Voice,Fairy,Special,40,101,0,15,allAdjacentFoes,False,True,False,,,,,,,,,,,,,,False,False
+discharge,Discharge,Electric,Special,80,100,0,15,allAdjacent,False,False,False,,,par,,,,,,,,,,,False,False
+dive,Dive,Water,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+dizzypunch,Dizzy Punch,Normal,Physical,70,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+doodle,Doodle,Normal,Status,0,100,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,False
+doomdesire,Doom Desire,Steel,Special,140,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+doubleedge,Double-Edge,Normal,Physical,120,100,0,15,normal,True,False,False,,,,,,,,,,,33.0,,,False,False
+doublehit,Double Hit,Normal,Physical,35,90,0,10,normal,True,False,False,,,,,,,,,,,,,2,False,False
+doubleironbash,Double Iron Bash,Steel,Physical,60,100,0,5,normal,True,False,False,,,,,,,,,,,,,2,False,False
+doublekick,Double Kick,Fighting,Physical,30,100,0,30,normal,True,False,False,,,,,,,,,,,,,2,False,False
+doubleshock,Double Shock,Electric,Physical,120,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+doubleslap,Double Slap,Normal,Physical,15,85,0,10,normal,True,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+doubleteam,Double Team,Normal,Status,0,101,0,15,self,False,False,False,"{""evasion"": 1}",,,,,,,,,,,,,False,False
+dracometeor,Draco Meteor,Dragon,Special,130,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+dragonascent,Dragon Ascent,Flying,Physical,120,100,0,5,any,True,False,False,,,,,,,,,,,,,,False,False
+dragonbreath,Dragon Breath,Dragon,Special,60,100,0,20,normal,False,False,False,,,par,,,,,,,,,,,False,False
+dragoncheer,Dragon Cheer,Dragon,Status,0,101,0,15,adjacentAlly,False,False,False,,,,,,,,dragoncheer,,,,,,False,False
+dragonclaw,Dragon Claw,Dragon,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+dragondance,Dragon Dance,Dragon,Status,0,101,0,20,self,False,False,False,"{""atk"": 1, ""spe"": 1}",,,,,,,,,,,,,False,False
+dragondarts,Dragon Darts,Dragon,Physical,50,100,0,10,normal,False,False,False,,,,,,,,,,,,,2,False,False
+dragonenergy,Dragon Energy,Dragon,Special,150,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+dragonhammer,Dragon Hammer,Dragon,Physical,90,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+dragonpulse,Dragon Pulse,Dragon,Special,85,100,0,10,any,False,False,False,,,,,,,,,,,,,,False,False
+dragonrage,Dragon Rage,Dragon,Special,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+dragonrush,Dragon Rush,Dragon,Physical,100,75,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+dragontail,Dragon Tail,Dragon,Physical,60,90,-6,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+drainingkiss,Draining Kiss,Fairy,Special,50,100,0,10,normal,True,False,False,,,,,,,,,,3.0,,,,False,False
+drainpunch,Drain Punch,Fighting,Physical,75,100,0,10,normal,True,False,False,,,,,,,,,,1.0,,,,False,False
+dreameater,Dream Eater,Psychic,Special,100,100,0,15,normal,False,False,False,,,,,,,,,,1.0,,,,False,False
+drillpeck,Drill Peck,Flying,Physical,80,100,0,20,any,True,False,False,,,,,,,,,,,,,,False,False
+drillrun,Drill Run,Ground,Physical,80,95,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+drumbeating,Drum Beating,Grass,Physical,80,100,0,10,normal,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+dualchop,Dual Chop,Dragon,Physical,40,90,0,15,normal,True,False,False,,,,,,,,,,,,,2,False,False
+dualwingbeat,Dual Wingbeat,Flying,Physical,40,90,0,10,normal,True,False,False,,,,,,,,,,,,,2,False,False
+dynamaxcannon,Dynamax Cannon,Dragon,Special,100,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+dynamicpunch,Dynamic Punch,Fighting,Physical,100,50,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+earthpower,Earth Power,Ground,Special,90,100,0,10,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+earthquake,Earthquake,Ground,Physical,100,100,0,10,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+echoedvoice,Echoed Voice,Normal,Special,40,100,0,15,normal,False,True,False,,,,,,,,,,,,,,False,False
+eerieimpulse,Eerie Impulse,Electric,Status,0,100,0,15,normal,False,False,False,"{""spa"": -2}",,,,,,,,,,,,,False,False
+eeriespell,Eerie Spell,Psychic,Special,80,100,0,5,normal,False,True,False,,,,,,,,,,,,,,False,False
+eggbomb,Egg Bomb,Normal,Physical,100,75,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+electricterrain,Electric Terrain,Electric,Status,0,101,0,10,all,False,False,False,,,,,electricterrain,,,,,,,,,False,False
+electrify,Electrify,Electric,Status,0,101,0,20,normal,False,False,False,,,,,,,,electrify,,,,,,False,False
+electroball,Electro Ball,Electric,Special,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+electrodrift,Electro Drift,Electric,Special,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+electroshot,Electro Shot,Electric,Special,130,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+electroweb,Electroweb,Electric,Special,55,95,0,15,allAdjacentFoes,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+embargo,Embargo,Dark,Status,0,100,0,15,normal,False,False,False,,,,,,,,embargo,,,,,,False,False
+ember,Ember,Fire,Special,40,100,0,25,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+encore,Encore,Normal,Status,0,100,0,5,normal,False,False,False,,,,,,,,encore,,,,,,False,False
+endeavor,Endeavor,Normal,Physical,0,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+endure,Endure,Normal,Status,0,101,4,10,self,False,False,True,,,,,,,,endure,,,,,,False,False
+energyball,Energy Ball,Grass,Special,90,100,0,10,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+entrainment,Entrainment,Normal,Status,0,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+eruption,Eruption,Fire,Special,150,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+esperwing,Esper Wing,Psychic,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+eternabeam,Eternabeam,Dragon,Special,160,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+expandingforce,Expanding Force,Psychic,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+explosion,Explosion,Normal,Physical,250,100,0,5,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+extrasensory,Extrasensory,Psychic,Special,80,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+extremeevoboost,Extreme Evoboost,Normal,Status,0,101,0,1,self,False,False,False,"{""atk"": 2, ""def"": 2, ""spa"": 2, ""spd"": 2, ""spe"": 2}",,,,,,,,,,,,,False,True
+extremespeed,Extreme Speed,Normal,Physical,80,100,2,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+facade,Facade,Normal,Physical,70,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+fairylock,Fairy Lock,Fairy,Status,0,101,0,10,all,False,False,False,,,,,,fairylock,,,,,,,,False,False
+fairywind,Fairy Wind,Fairy,Special,40,100,0,30,normal,False,False,False,,,,,,,,,,,,,,False,False
+fakeout,Fake Out,Normal,Physical,40,100,3,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+faketears,Fake Tears,Dark,Status,0,100,0,20,normal,False,False,False,"{""spd"": -2}",,,,,,,,,,,,,False,False
+falsesurrender,False Surrender,Dark,Physical,80,101,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+falseswipe,False Swipe,Normal,Physical,40,100,0,40,normal,True,False,False,,,,,,,,,,,,,,False,False
+featherdance,Feather Dance,Flying,Status,0,100,0,15,normal,False,False,False,"{""atk"": -2}",,,,,,,,,,,,,False,False
+feint,Feint,Normal,Physical,30,100,2,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+feintattack,Feint Attack,Dark,Physical,60,101,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+fellstinger,Fell Stinger,Bug,Physical,50,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+ficklebeam,Fickle Beam,Dragon,Special,80,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+fierydance,Fiery Dance,Fire,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+fierywrath,Fiery Wrath,Dark,Special,90,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+filletaway,Fillet Away,Normal,Status,0,101,0,10,self,False,False,False,"{""atk"": 2, ""spa"": 2, ""spe"": 2}",,,,,,,,,,,,,False,False
+finalgambit,Final Gambit,Fighting,Special,0,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+fireblast,Fire Blast,Fire,Special,110,85,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+firefang,Fire Fang,Fire,Physical,65,95,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+firelash,Fire Lash,Fire,Physical,80,100,0,15,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+firepledge,Fire Pledge,Fire,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+firepunch,Fire Punch,Fire,Physical,75,100,0,15,normal,True,False,False,,,brn,,,,,,,,,,,False,False
+firespin,Fire Spin,Fire,Special,35,85,0,15,normal,False,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+firstimpression,First Impression,Bug,Physical,90,100,2,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+fishiousrend,Fishious Rend,Water,Physical,85,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+fissure,Fissure,Ground,Physical,0,30,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+flail,Flail,Normal,Physical,0,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+flameburst,Flame Burst,Fire,Special,70,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+flamecharge,Flame Charge,Fire,Physical,50,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+flamethrower,Flamethrower,Fire,Special,90,100,0,15,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+flamewheel,Flame Wheel,Fire,Physical,60,100,0,25,normal,True,False,False,,,brn,,,,,,,,,,,False,False
+flareblitz,Flare Blitz,Fire,Physical,120,100,0,15,normal,True,False,False,,,brn,,,,,,,,33.0,,,False,False
+flash,Flash,Normal,Status,0,100,0,20,normal,False,False,False,"{""accuracy"": -1}",,,,,,,,,,,,,False,False
+flashcannon,Flash Cannon,Steel,Special,80,100,0,10,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+flatter,Flatter,Dark,Status,0,100,0,15,normal,False,False,False,"{""spa"": 1}",,,,,,,confusion,,,,,,False,False
+fleurcannon,Fleur Cannon,Fairy,Special,130,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+fling,Fling,Dark,Physical,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+flipturn,Flip Turn,Water,Physical,60,100,0,20,normal,True,False,False,,,,,,,,,,,,,,True,False
+floatyfall,Floaty Fall,Flying,Physical,90,95,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+floralhealing,Floral Healing,Fairy,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+flowershield,Flower Shield,Fairy,Status,0,101,0,10,all,False,False,False,,,,,,,,,,,,,,False,False
+flowertrick,Flower Trick,Grass,Physical,70,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+fly,Fly,Flying,Physical,90,95,0,15,any,True,False,False,,,,,,,,,,,,,,False,False
+flyingpress,Flying Press,Fighting,Physical,100,95,0,10,any,True,False,False,,,,,,,,,,,,,,False,False
+focusblast,Focus Blast,Fighting,Special,120,70,0,5,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+focusenergy,Focus Energy,Normal,Status,0,101,0,30,self,False,False,False,,,,,,,,focusenergy,,,,,,False,False
+focuspunch,Focus Punch,Fighting,Physical,150,100,-3,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+followme,Follow Me,Normal,Status,0,101,2,20,self,False,False,False,,,,,,,,followme,,,,,,False,False
+forcepalm,Force Palm,Fighting,Physical,60,100,0,10,normal,True,False,False,,,par,,,,,,,,,,,False,False
+foresight,Foresight,Normal,Status,0,101,0,40,normal,False,False,False,,,,,,,,foresight,,,,,,False,False
+forestscurse,Forest's Curse,Grass,Status,0,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+foulplay,Foul Play,Dark,Physical,95,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+freezedry,Freeze-Dry,Ice,Special,70,100,0,20,normal,False,False,False,,,frz,,,,,,,,,,,False,False
+freezeshock,Freeze Shock,Ice,Physical,140,90,0,5,normal,False,False,False,,,par,,,,,,,,,,,False,False
+freezingglare,Freezing Glare,Psychic,Special,90,100,0,10,normal,False,False,False,,,frz,,,,,,,,,,,False,False
+freezyfrost,Freezy Frost,Ice,Special,100,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+frenzyplant,Frenzy Plant,Grass,Special,150,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+frostbreath,Frost Breath,Ice,Special,60,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+frustration,Frustration,Normal,Physical,0,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+furyattack,Fury Attack,Normal,Physical,15,85,0,20,normal,True,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+furycutter,Fury Cutter,Bug,Physical,40,95,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+furyswipes,Fury Swipes,Normal,Physical,18,80,0,15,normal,True,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+fusionbolt,Fusion Bolt,Electric,Physical,100,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+fusionflare,Fusion Flare,Fire,Special,100,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+futuresight,Future Sight,Psychic,Special,120,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+gastroacid,Gastro Acid,Poison,Status,0,100,0,10,normal,False,False,False,,,,,,,,gastroacid,,,,,,False,False
+geargrind,Gear Grind,Steel,Physical,50,85,0,15,normal,True,False,False,,,,,,,,,,,,,2,False,False
+gearup,Gear Up,Steel,Status,0,101,0,20,allySide,False,False,False,,,,,,,,,,,,,,False,False
+genesissupernova,Genesis Supernova,Psychic,Special,185,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+geomancy,Geomancy,Fairy,Status,0,101,0,10,self,False,False,False,"{""spa"": 2, ""spd"": 2, ""spe"": 2}",,,,,,,,,,,,,False,False
+gigadrain,Giga Drain,Grass,Special,75,100,0,10,normal,False,False,False,,,,,,,,,,1.0,,,,False,False
+gigaimpact,Giga Impact,Normal,Physical,150,90,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+gigatonhammer,Gigaton Hammer,Steel,Physical,160,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+gigavolthavoc,Gigavolt Havoc,Electric,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+glaciallance,Glacial Lance,Ice,Physical,120,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+glaciate,Glaciate,Ice,Special,65,95,0,10,allAdjacentFoes,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+glaiverush,Glaive Rush,Dragon,Physical,120,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+glare,Glare,Normal,Status,0,100,0,30,normal,False,False,False,,,,,,,,,par,,,,,False,False
+glitzyglow,Glitzy Glow,Psychic,Special,80,95,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+gmaxbefuddle,G-Max Befuddle,Bug,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxcannonade,G-Max Cannonade,Water,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxcentiferno,G-Max Centiferno,Fire,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxchistrike,G-Max Chi Strike,Fighting,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxcuddle,G-Max Cuddle,Normal,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxdepletion,G-Max Depletion,Dragon,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxdrumsolo,G-Max Drum Solo,Grass,Physical,160,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxfinale,G-Max Finale,Fairy,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxfireball,G-Max Fireball,Fire,Physical,160,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxfoamburst,G-Max Foam Burst,Water,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxgoldrush,G-Max Gold Rush,Normal,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxgravitas,G-Max Gravitas,Psychic,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxhydrosnipe,G-Max Hydrosnipe,Water,Physical,160,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxmalodor,G-Max Malodor,Poison,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxmeltdown,G-Max Meltdown,Steel,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxoneblow,G-Max One Blow,Dark,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxrapidflow,G-Max Rapid Flow,Water,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxreplenish,G-Max Replenish,Normal,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxresonance,G-Max Resonance,Ice,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxsandblast,G-Max Sandblast,Ground,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxsmite,G-Max Smite,Fairy,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxsnooze,G-Max Snooze,Dark,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxsteelsurge,G-Max Steelsurge,Steel,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxstonesurge,G-Max Stonesurge,Water,Physical,10,101,0,5,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxstunshock,G-Max Stun Shock,Electric,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxsweetness,G-Max Sweetness,Grass,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxtartness,G-Max Tartness,Grass,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxterror,G-Max Terror,Ghost,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxvinelash,G-Max Vine Lash,Grass,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxvolcalith,G-Max Volcalith,Rock,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxvoltcrash,G-Max Volt Crash,Electric,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxwildfire,G-Max Wildfire,Fire,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+gmaxwindrage,G-Max Wind Rage,Flying,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+grassknot,Grass Knot,Grass,Special,0,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+grasspledge,Grass Pledge,Grass,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+grasswhistle,Grass Whistle,Grass,Status,0,55,0,15,normal,False,True,False,,,,,,,,,slp,,,,,False,False
+grassyglide,Grassy Glide,Grass,Physical,55,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+grassyterrain,Grassy Terrain,Grass,Status,0,101,0,10,all,False,False,False,,,,,grassyterrain,,,,,,,,,False,False
+gravapple,Grav Apple,Grass,Physical,80,100,0,10,normal,False,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+gravity,Gravity,Psychic,Status,0,101,0,5,all,False,False,False,,,,,,gravity,,,,,,,,False,False
+growl,Growl,Normal,Status,0,100,0,40,allAdjacentFoes,False,True,False,"{""atk"": -1}",,,,,,,,,,,,,False,False
+growth,Growth,Normal,Status,0,101,0,20,self,False,False,False,"{""atk"": 1, ""spa"": 1}",,,,,,,,,,,,,False,False
+grudge,Grudge,Ghost,Status,0,101,0,5,self,False,False,False,,,,,,,,grudge,,,,,,False,False
+guardianofalola,Guardian of Alola,Fairy,Special,0,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+guardsplit,Guard Split,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+guardswap,Guard Swap,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+guillotine,Guillotine,Normal,Physical,0,30,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+gunkshot,Gunk Shot,Poison,Physical,120,80,0,5,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+gust,Gust,Flying,Special,40,100,0,35,any,False,False,False,,,,,,,,,,,,,,False,False
+gyroball,Gyro Ball,Steel,Physical,0,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+hail,Hail,Ice,Status,0,101,0,10,all,False,False,False,,,,hail,,,,,,,,,,False,False
+hammerarm,Hammer Arm,Fighting,Physical,100,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+happyhour,Happy Hour,Normal,Status,0,101,0,30,allySide,False,False,False,,,,,,,,,,,,,,False,False
+harden,Harden,Normal,Status,0,101,0,30,self,False,False,False,"{""def"": 1}",,,,,,,,,,,,,False,False
+hardpress,Hard Press,Steel,Physical,0,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+haze,Haze,Ice,Status,0,101,0,30,all,False,False,False,,,,,,,,,,,,,,False,False
+headbutt,Headbutt,Normal,Physical,70,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+headcharge,Head Charge,Normal,Physical,120,100,0,15,normal,True,False,False,,,,,,,,,,,1.0,,,False,False
+headlongrush,Headlong Rush,Ground,Physical,120,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+headsmash,Head Smash,Rock,Physical,150,80,0,5,normal,True,False,False,,,,,,,,,,,1.0,,,False,False
+healbell,Heal Bell,Normal,Status,0,101,0,5,allyTeam,False,True,False,,,,,,,,,,,,,,False,False
+healblock,Heal Block,Psychic,Status,0,100,0,15,allAdjacentFoes,False,False,False,,,,,,,,healblock,,,,,,False,False
+healingwish,Healing Wish,Psychic,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+healorder,Heal Order,Bug,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,1.0,,False,False
+healpulse,Heal Pulse,Psychic,Status,0,101,0,10,any,False,False,False,,,,,,,,,,,,,,False,False
+heartstamp,Heart Stamp,Psychic,Physical,60,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+heartswap,Heart Swap,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+heatcrash,Heat Crash,Fire,Physical,0,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+heatwave,Heat Wave,Fire,Special,95,90,0,10,allAdjacentFoes,False,False,False,,,brn,,,,,,,,,,,False,False
+heavyslam,Heavy Slam,Steel,Physical,0,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+helpinghand,Helping Hand,Normal,Status,0,101,5,20,adjacentAlly,False,False,False,,,,,,,,helpinghand,,,,,,False,False
+hex,Hex,Ghost,Special,65,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpower,Hidden Power,Normal,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerbug,Hidden Power Bug,Bug,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerdark,Hidden Power Dark,Dark,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerdragon,Hidden Power Dragon,Dragon,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerelectric,Hidden Power Electric,Electric,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerfighting,Hidden Power Fighting,Fighting,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerfire,Hidden Power Fire,Fire,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerflying,Hidden Power Flying,Flying,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerghost,Hidden Power Ghost,Ghost,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowergrass,Hidden Power Grass,Grass,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerground,Hidden Power Ground,Ground,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerice,Hidden Power Ice,Ice,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerpoison,Hidden Power Poison,Poison,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerpsychic,Hidden Power Psychic,Psychic,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerrock,Hidden Power Rock,Rock,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowersteel,Hidden Power Steel,Steel,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hiddenpowerwater,Hidden Power Water,Water,Special,60,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+highhorsepower,High Horsepower,Ground,Physical,95,95,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+highjumpkick,High Jump Kick,Fighting,Physical,130,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+holdback,Hold Back,Normal,Physical,40,100,0,40,normal,True,False,False,,,,,,,,,,,,,,False,False
+holdhands,Hold Hands,Normal,Status,0,101,0,40,adjacentAlly,False,False,False,,,,,,,,,,,,,,False,False
+honeclaws,Hone Claws,Dark,Status,0,101,0,15,self,False,False,False,"{""accuracy"": 1, ""atk"": 1}",,,,,,,,,,,,,False,False
+hornattack,Horn Attack,Normal,Physical,65,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+horndrill,Horn Drill,Normal,Physical,0,30,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+hornleech,Horn Leech,Grass,Physical,75,100,0,10,normal,True,False,False,,,,,,,,,,1.0,,,,False,False
+howl,Howl,Normal,Status,0,101,0,40,allies,False,True,False,"{""atk"": 1}",,,,,,,,,,,,,False,False
+hurricane,Hurricane,Flying,Special,110,70,0,10,any,False,False,False,,,,,,,,,,,,,,False,False
+hydrocannon,Hydro Cannon,Water,Special,150,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+hydropump,Hydro Pump,Water,Special,110,80,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+hydrosteam,Hydro Steam,Water,Special,80,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+hydrovortex,Hydro Vortex,Water,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+hyperbeam,Hyper Beam,Normal,Special,150,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+hyperdrill,Hyper Drill,Normal,Physical,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+hyperfang,Hyper Fang,Normal,Physical,80,90,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+hyperspacefury,Hyperspace Fury,Dark,Physical,100,101,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+hyperspacehole,Hyperspace Hole,Psychic,Special,80,101,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+hypervoice,Hyper Voice,Normal,Special,90,100,0,10,allAdjacentFoes,False,True,False,,,,,,,,,,,,,,False,False
+hypnosis,Hypnosis,Psychic,Status,0,60,0,20,normal,False,False,False,,,,,,,,,slp,,,,,False,False
+iceball,Ice Ball,Ice,Physical,30,90,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+icebeam,Ice Beam,Ice,Special,90,100,0,10,normal,False,False,False,,,frz,,,,,,,,,,,False,False
+iceburn,Ice Burn,Ice,Special,140,90,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+icefang,Ice Fang,Ice,Physical,65,95,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+icehammer,Ice Hammer,Ice,Physical,100,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+icepunch,Ice Punch,Ice,Physical,75,100,0,15,normal,True,False,False,,,frz,,,,,,,,,,,False,False
+iceshard,Ice Shard,Ice,Physical,40,100,1,30,normal,False,False,False,,,,,,,,,,,,,,False,False
+icespinner,Ice Spinner,Ice,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+iciclecrash,Icicle Crash,Ice,Physical,85,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+iciclespear,Icicle Spear,Ice,Physical,25,100,0,30,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+icywind,Icy Wind,Ice,Special,55,95,0,15,allAdjacentFoes,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+imprison,Imprison,Psychic,Status,0,101,0,10,self,False,False,False,,,,,,,,imprison,,,,,,False,False
+incinerate,Incinerate,Fire,Special,60,100,0,15,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+infernalparade,Infernal Parade,Ghost,Special,60,100,0,15,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+inferno,Inferno,Fire,Special,100,50,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+infernooverdrive,Inferno Overdrive,Fire,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+infestation,Infestation,Bug,Special,20,100,0,20,normal,True,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+ingrain,Ingrain,Grass,Status,0,101,0,20,self,False,False,False,,,,,,,,ingrain,,,,,,False,False
+instruct,Instruct,Psychic,Status,0,101,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+iondeluge,Ion Deluge,Electric,Status,0,101,1,25,all,False,False,False,,,,,,iondeluge,,,,,,,,False,False
+irondefense,Iron Defense,Steel,Status,0,101,0,15,self,False,False,False,"{""def"": 2}",,,,,,,,,,,,,False,False
+ironhead,Iron Head,Steel,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+irontail,Iron Tail,Steel,Physical,100,75,0,15,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+ivycudgel,Ivy Cudgel,Grass,Physical,100,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+jawlock,Jaw Lock,Dark,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+jetpunch,Jet Punch,Water,Physical,60,100,1,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+judgment,Judgment,Normal,Special,100,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+jumpkick,Jump Kick,Fighting,Physical,100,95,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+junglehealing,Jungle Healing,Grass,Status,0,101,0,10,allies,False,False,False,,,,,,,,,,,,,,False,False
+karatechop,Karate Chop,Fighting,Physical,50,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+kinesis,Kinesis,Psychic,Status,0,80,0,15,normal,False,False,False,"{""accuracy"": -1}",,,,,,,,,,,,,False,False
+kingsshield,King's Shield,Steel,Status,0,101,4,10,self,False,False,True,,,,,,,,kingsshield,,,,,,False,False
+knockoff,Knock Off,Dark,Physical,65,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+kowtowcleave,Kowtow Cleave,Dark,Physical,85,101,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+landswrath,Land's Wrath,Ground,Physical,90,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+laserfocus,Laser Focus,Normal,Status,0,101,0,30,self,False,False,False,,,,,,,,laserfocus,,,,,,False,False
+lashout,Lash Out,Dark,Physical,75,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+lastresort,Last Resort,Normal,Physical,140,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+lastrespects,Last Respects,Ghost,Physical,50,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+lavaplume,Lava Plume,Fire,Special,80,100,0,15,allAdjacent,False,False,False,,,brn,,,,,,,,,,,False,False
+leafage,Leafage,Grass,Physical,40,100,0,40,normal,False,False,False,,,,,,,,,,,,,,False,False
+leafblade,Leaf Blade,Grass,Physical,90,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+leafstorm,Leaf Storm,Grass,Special,130,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+leaftornado,Leaf Tornado,Grass,Special,65,90,0,10,normal,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+leechlife,Leech Life,Bug,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,1.0,,,,False,False
+leechseed,Leech Seed,Grass,Status,0,90,0,10,normal,False,False,False,,,,,,,,leechseed,,,,,,False,False
+leer,Leer,Normal,Status,0,100,0,30,allAdjacentFoes,False,False,False,"{""def"": -1}",,,,,,,,,,,,,False,False
+letssnuggleforever,Let's Snuggle Forever,Fairy,Physical,190,101,0,1,normal,True,False,False,,,,,,,,,,,,,,False,True
+lick,Lick,Ghost,Physical,30,100,0,30,normal,True,False,False,,,par,,,,,,,,,,,False,False
+lifedew,Life Dew,Water,Status,0,101,0,10,allies,False,False,False,,,,,,,,,,,,1.0,,False,False
+lightofruin,Light of Ruin,Fairy,Special,140,90,0,5,normal,False,False,False,,,,,,,,,,,1.0,,,False,False
+lightscreen,Light Screen,Psychic,Status,0,101,0,30,allySide,False,False,False,,,,,,,lightscreen,,,,,,,False,False
+lightthatburnsthesky,Light That Burns the Sky,Psychic,Special,200,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+liquidation,Liquidation,Water,Physical,85,100,0,10,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+lockon,Lock-On,Normal,Status,0,101,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+lovelykiss,Lovely Kiss,Normal,Status,0,75,0,10,normal,False,False,False,,,,,,,,,slp,,,,,False,False
+lowkick,Low Kick,Fighting,Physical,0,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+lowsweep,Low Sweep,Fighting,Physical,65,100,0,20,normal,True,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+luckychant,Lucky Chant,Normal,Status,0,101,0,30,allySide,False,False,False,,,,,,,luckychant,,,,,,,False,False
+luminacrash,Lumina Crash,Psychic,Special,80,100,0,10,normal,False,False,False,,"{""spd"": -2}",,,,,,,,,,,,False,False
+lunarblessing,Lunar Blessing,Psychic,Status,0,101,0,5,allies,False,False,False,,,,,,,,,,,,,,False,False
+lunardance,Lunar Dance,Psychic,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+lunge,Lunge,Bug,Physical,80,100,0,15,normal,True,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+lusterpurge,Luster Purge,Psychic,Special,95,100,0,5,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+machpunch,Mach Punch,Fighting,Physical,40,100,1,30,normal,True,False,False,,,,,,,,,,,,,,False,False
+magicalleaf,Magical Leaf,Grass,Special,60,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+magicaltorque,Magical Torque,Fairy,Physical,100,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+magiccoat,Magic Coat,Psychic,Status,0,101,4,15,self,False,False,False,,,,,,,,magiccoat,,,,,,False,False
+magicpowder,Magic Powder,Psychic,Status,0,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+magicroom,Magic Room,Psychic,Status,0,101,0,10,all,False,False,False,,,,,,magicroom,,,,,,,,False,False
+magmastorm,Magma Storm,Fire,Special,100,75,0,5,normal,False,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+magnetbomb,Magnet Bomb,Steel,Physical,60,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+magneticflux,Magnetic Flux,Electric,Status,0,101,0,20,allySide,False,False,False,,,,,,,,,,,,,,False,False
+magnetrise,Magnet Rise,Electric,Status,0,101,0,10,self,False,False,False,,,,,,,,magnetrise,,,,,,False,False
+magnitude,Magnitude,Ground,Physical,0,100,0,30,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+makeitrain,Make It Rain,Steel,Special,120,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+maliciousmoonsault,Malicious Moonsault,Dark,Physical,180,101,0,1,normal,True,False,False,,,,,,,,,,,,,,False,True
+malignantchain,Malignant Chain,Poison,Special,100,100,0,5,normal,False,False,False,,,tox,,,,,,,,,,,False,False
+matblock,Mat Block,Fighting,Status,0,101,0,10,allySide,False,False,True,,,,,,,matblock,,,,,,,False,False
+matchagotcha,Matcha Gotcha,Grass,Special,80,90,0,15,allAdjacentFoes,False,False,False,,,brn,,,,,,,1.0,,,,False,False
+maxairstream,Max Airstream,Flying,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxdarkness,Max Darkness,Dark,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxflare,Max Flare,Fire,Physical,100,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxflutterby,Max Flutterby,Bug,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxgeyser,Max Geyser,Water,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxguard,Max Guard,Normal,Status,0,101,4,10,self,False,False,True,,,,,,,,maxguard,,,,,,False,True
+maxhailstorm,Max Hailstorm,Ice,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxknuckle,Max Knuckle,Fighting,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxlightning,Max Lightning,Electric,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxmindstorm,Max Mindstorm,Psychic,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxooze,Max Ooze,Poison,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxovergrowth,Max Overgrowth,Grass,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxphantasm,Max Phantasm,Ghost,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxquake,Max Quake,Ground,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxrockfall,Max Rockfall,Rock,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxstarfall,Max Starfall,Fairy,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxsteelspike,Max Steelspike,Steel,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxstrike,Max Strike,Normal,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+maxwyrmwind,Max Wyrmwind,Dragon,Physical,10,101,0,10,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,True
+meanlook,Mean Look,Normal,Status,0,101,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+meditate,Meditate,Psychic,Status,0,101,0,40,self,False,False,False,"{""atk"": 1}",,,,,,,,,,,,,False,False
+mefirst,Me First,Normal,Status,0,101,0,20,adjacentFoe,False,False,False,,,,,,,,,,,,,,False,False
+megadrain,Mega Drain,Grass,Special,40,100,0,15,normal,False,False,False,,,,,,,,,,1.0,,,,False,False
+megahorn,Megahorn,Bug,Physical,120,85,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+megakick,Mega Kick,Normal,Physical,120,75,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+megapunch,Mega Punch,Normal,Physical,80,85,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+memento,Memento,Dark,Status,0,100,0,10,normal,False,False,False,"{""atk"": -2, ""spa"": -2}",,,,,,,,,,,,,False,False
+menacingmoonrazemaelstrom,Menacing Moonraze Maelstrom,Ghost,Special,200,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+metalburst,Metal Burst,Steel,Physical,0,100,0,10,scripted,False,False,False,,,,,,,,,,,,,,False,False
+metalclaw,Metal Claw,Steel,Physical,50,95,0,35,normal,True,False,False,,,,,,,,,,,,,,False,False
+metalsound,Metal Sound,Steel,Status,0,85,0,40,normal,False,True,False,"{""spd"": -2}",,,,,,,,,,,,,False,False
+meteorassault,Meteor Assault,Fighting,Physical,150,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+meteorbeam,Meteor Beam,Rock,Special,120,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+meteormash,Meteor Mash,Steel,Physical,90,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+metronome,Metronome,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+mightycleave,Mighty Cleave,Rock,Physical,95,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+milkdrink,Milk Drink,Normal,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,1.0,,False,False
+mimic,Mimic,Normal,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+mindblown,Mind Blown,Fire,Special,150,100,0,5,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+mindreader,Mind Reader,Normal,Status,0,101,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+minimize,Minimize,Normal,Status,0,101,0,10,self,False,False,False,"{""evasion"": 2}",,,,,,,minimize,,,,,,False,False
+miracleeye,Miracle Eye,Psychic,Status,0,101,0,40,normal,False,False,False,,,,,,,,miracleeye,,,,,,False,False
+mirrorcoat,Mirror Coat,Psychic,Special,0,100,-5,20,scripted,False,False,False,,,,,,,,,,,,,,False,False
+mirrormove,Mirror Move,Flying,Status,0,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+mirrorshot,Mirror Shot,Steel,Special,65,85,0,10,normal,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+mist,Mist,Ice,Status,0,101,0,30,allySide,False,False,False,,,,,,,mist,,,,,,,False,False
+mistball,Mist Ball,Psychic,Special,95,100,0,5,normal,False,False,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+mistyexplosion,Misty Explosion,Fairy,Special,100,100,0,5,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+mistyterrain,Misty Terrain,Fairy,Status,0,101,0,10,all,False,False,False,,,,,mistyterrain,,,,,,,,,False,False
+moonblast,Moonblast,Fairy,Special,95,100,0,15,normal,False,False,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+moongeistbeam,Moongeist Beam,Ghost,Special,100,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+moonlight,Moonlight,Fairy,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,,,False,False
+morningsun,Morning Sun,Normal,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,,,False,False
+mortalspin,Mortal Spin,Poison,Physical,30,100,0,15,allAdjacentFoes,True,False,False,,,psn,,,,,,,,,,,False,False
+mountaingale,Mountain Gale,Ice,Physical,100,85,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+mudbomb,Mud Bomb,Ground,Special,65,85,0,10,normal,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+muddywater,Muddy Water,Water,Special,90,85,0,10,allAdjacentFoes,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+mudshot,Mud Shot,Ground,Special,55,95,0,15,normal,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+mudslap,Mud-Slap,Ground,Special,20,100,0,10,normal,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+mudsport,Mud Sport,Ground,Status,0,101,0,15,all,False,False,False,,,,,,mudsport,,,,,,,,False,False
+multiattack,Multi-Attack,Normal,Physical,120,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+mysticalfire,Mystical Fire,Fire,Special,75,100,0,10,normal,False,False,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+mysticalpower,Mystical Power,Psychic,Special,70,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+nastyplot,Nasty Plot,Dark,Status,0,101,0,20,self,False,False,False,"{""spa"": 2}",,,,,,,,,,,,,False,False
+naturalgift,Natural Gift,Normal,Physical,0,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+naturepower,Nature Power,Normal,Status,0,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+naturesmadness,Nature's Madness,Fairy,Special,0,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+needlearm,Needle Arm,Grass,Physical,60,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+neverendingnightmare,Never-Ending Nightmare,Ghost,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+nightdaze,Night Daze,Dark,Special,85,95,0,10,normal,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+nightmare,Nightmare,Ghost,Status,0,100,0,15,normal,False,False,False,,,,,,,,nightmare,,,,,,False,False
+nightshade,Night Shade,Ghost,Special,0,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+nightslash,Night Slash,Dark,Physical,70,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+nihillight,Nihil Light,Dragon,Special,100,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+nobleroar,Noble Roar,Normal,Status,0,100,0,30,normal,False,True,False,"{""atk"": -1, ""spa"": -1}",,,,,,,,,,,,,False,False
+noretreat,No Retreat,Fighting,Status,0,101,0,5,self,False,False,False,"{""atk"": 1, ""def"": 1, ""spa"": 1, ""spd"": 1, ""spe"": 1}",,,,,,,noretreat,,,,,,False,False
+noxioustorque,Noxious Torque,Poison,Physical,100,100,0,10,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+nuzzle,Nuzzle,Electric,Physical,20,100,0,20,normal,True,False,False,,,par,,,,,,,,,,,False,False
+oblivionwing,Oblivion Wing,Flying,Special,80,100,0,10,any,False,False,False,,,,,,,,,,3.0,,,,False,False
+obstruct,Obstruct,Dark,Status,0,100,4,10,self,False,False,True,,,,,,,,obstruct,,,,,,False,False
+oceanicoperetta,Oceanic Operetta,Water,Special,195,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+octazooka,Octazooka,Water,Special,65,85,0,10,normal,False,False,False,,"{""accuracy"": -1}",,,,,,,,,,,,False,False
+octolock,Octolock,Fighting,Status,0,100,0,15,normal,False,False,False,,,,,,,,octolock,,,,,,False,False
+odorsleuth,Odor Sleuth,Normal,Status,0,101,0,40,normal,False,False,False,,,,,,,,foresight,,,,,,False,False
+ominouswind,Ominous Wind,Ghost,Special,60,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+orderup,Order Up,Dragon,Physical,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+originpulse,Origin Pulse,Water,Special,110,85,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+outrage,Outrage,Dragon,Physical,120,100,0,10,randomNormal,True,False,False,,,,,,,,,,,,,,False,False
+overdrive,Overdrive,Electric,Special,80,100,0,10,allAdjacentFoes,False,True,False,,,,,,,,,,,,,,False,False
+overheat,Overheat,Fire,Special,130,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+painsplit,Pain Split,Normal,Status,0,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+paleowave,Paleo Wave,Rock,Special,85,100,0,15,normal,False,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+paraboliccharge,Parabolic Charge,Electric,Special,65,100,0,20,allAdjacent,False,False,False,,,,,,,,,,1.0,,,,False,False
+partingshot,Parting Shot,Dark,Status,0,100,0,20,normal,False,True,False,,,,,,,,,,,,,,True,False
+payback,Payback,Dark,Physical,50,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+payday,Pay Day,Normal,Physical,40,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+peck,Peck,Flying,Physical,35,100,0,35,any,True,False,False,,,,,,,,,,,,,,False,False
+perishsong,Perish Song,Normal,Status,0,101,0,5,all,False,True,False,,,,,,,,,,,,,,False,False
+petalblizzard,Petal Blizzard,Grass,Physical,90,100,0,15,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+petaldance,Petal Dance,Grass,Special,120,100,0,10,randomNormal,True,False,False,,,,,,,,,,,,,,False,False
+phantomforce,Phantom Force,Ghost,Physical,90,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+photongeyser,Photon Geyser,Psychic,Special,100,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+pikapapow,Pika Papow,Electric,Special,0,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+pinmissile,Pin Missile,Bug,Physical,25,95,0,20,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+plasmafists,Plasma Fists,Electric,Physical,100,100,0,15,normal,True,False,False,,,,,,iondeluge,,,,,,,,False,False
+playnice,Play Nice,Normal,Status,0,101,0,20,normal,False,False,False,"{""atk"": -1}",,,,,,,,,,,,,False,False
+playrough,Play Rough,Fairy,Physical,90,90,0,10,normal,True,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+pluck,Pluck,Flying,Physical,60,100,0,20,any,True,False,False,,,,,,,,,,,,,,False,False
+poisonfang,Poison Fang,Poison,Physical,50,100,0,15,normal,True,False,False,,,tox,,,,,,,,,,,False,False
+poisongas,Poison Gas,Poison,Status,0,90,0,40,allAdjacentFoes,False,False,False,,,,,,,,,psn,,,,,False,False
+poisonjab,Poison Jab,Poison,Physical,80,100,0,20,normal,True,False,False,,,psn,,,,,,,,,,,False,False
+poisonpowder,Poison Powder,Poison,Status,0,75,0,35,normal,False,False,False,,,,,,,,,psn,,,,,False,False
+poisonsting,Poison Sting,Poison,Physical,15,100,0,35,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+poisontail,Poison Tail,Poison,Physical,50,100,0,25,normal,True,False,False,,,psn,,,,,,,,,,,False,False
+polarflare,Polar Flare,Fire,Special,75,100,0,10,allAdjacentFoes,False,False,False,,,frz,,,,,,,,,,,False,False
+pollenpuff,Pollen Puff,Bug,Special,90,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+poltergeist,Poltergeist,Ghost,Physical,110,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+populationbomb,Population Bomb,Normal,Physical,20,90,0,10,normal,True,False,False,,,,,,,,,,,,,10,False,False
+pounce,Pounce,Bug,Physical,50,100,0,20,normal,True,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+pound,Pound,Normal,Physical,40,100,0,35,normal,True,False,False,,,,,,,,,,,,,,False,False
+powder,Powder,Bug,Status,0,100,1,20,normal,False,False,False,,,,,,,,powder,,,,,,False,False
+powdersnow,Powder Snow,Ice,Special,40,100,0,25,allAdjacentFoes,False,False,False,,,frz,,,,,,,,,,,False,False
+powergem,Power Gem,Rock,Special,80,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+powershift,Power Shift,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,powershift,,,,,,False,False
+powersplit,Power Split,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+powerswap,Power Swap,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+powertrick,Power Trick,Psychic,Status,0,101,0,10,self,False,False,False,,,,,,,,powertrick,,,,,,False,False
+powertrip,Power Trip,Dark,Physical,20,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+poweruppunch,Power-Up Punch,Fighting,Physical,40,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+powerwhip,Power Whip,Grass,Physical,120,85,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+precipiceblades,Precipice Blades,Ground,Physical,120,85,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+present,Present,Normal,Physical,0,90,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+prismaticlaser,Prismatic Laser,Psychic,Special,160,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+protect,Protect,Normal,Status,0,101,4,10,self,False,False,True,,,,,,,,protect,,,,,,False,False
+psybeam,Psybeam,Psychic,Special,65,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+psyblade,Psyblade,Psychic,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+psychic,Psychic,Psychic,Special,90,100,0,10,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+psychicfangs,Psychic Fangs,Psychic,Physical,85,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+psychicnoise,Psychic Noise,Psychic,Special,75,100,0,10,normal,False,True,False,,,,,,,,,,,,,,False,False
+psychicterrain,Psychic Terrain,Psychic,Status,0,101,0,10,all,False,False,False,,,,,psychicterrain,,,,,,,,,False,False
+psychoboost,Psycho Boost,Psychic,Special,140,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+psychocut,Psycho Cut,Psychic,Physical,70,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+psychoshift,Psycho Shift,Psychic,Status,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+psychup,Psych Up,Normal,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+psyshieldbash,Psyshield Bash,Psychic,Physical,70,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+psyshock,Psyshock,Psychic,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+psystrike,Psystrike,Psychic,Special,100,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+psywave,Psywave,Psychic,Special,0,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+pulverizingpancake,Pulverizing Pancake,Normal,Physical,210,101,0,1,normal,True,False,False,,,,,,,,,,,,,,False,True
+punishment,Punishment,Dark,Physical,0,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+purify,Purify,Poison,Status,0,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+pursuit,Pursuit,Dark,Physical,40,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+pyroball,Pyro Ball,Fire,Physical,120,90,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+quash,Quash,Dark,Status,0,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+quickattack,Quick Attack,Normal,Physical,40,100,1,30,normal,True,False,False,,,,,,,,,,,,,,False,False
+quickguard,Quick Guard,Fighting,Status,0,101,3,15,allySide,False,False,True,,,,,,,quickguard,,,,,,,False,False
+quiverdance,Quiver Dance,Bug,Status,0,101,0,20,self,False,False,False,"{""spa"": 1, ""spd"": 1, ""spe"": 1}",,,,,,,,,,,,,False,False
+rage,Rage,Normal,Physical,20,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+ragefist,Rage Fist,Ghost,Physical,50,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+ragepowder,Rage Powder,Bug,Status,0,101,2,20,self,False,False,False,,,,,,,,ragepowder,,,,,,False,False
+ragingbull,Raging Bull,Normal,Physical,90,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+ragingfury,Raging Fury,Fire,Physical,120,100,0,10,randomNormal,False,False,False,,,,,,,,,,,,,,False,False
+raindance,Rain Dance,Water,Status,0,101,0,5,all,False,False,False,,,,RainDance,,,,,,,,,,False,False
+rapidspin,Rapid Spin,Normal,Physical,50,100,0,40,normal,True,False,False,,,,,,,,,,,,,,False,False
+razorleaf,Razor Leaf,Grass,Physical,55,95,0,25,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+razorshell,Razor Shell,Water,Physical,75,95,0,10,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+razorwind,Razor Wind,Normal,Special,80,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+recover,Recover,Normal,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,1.0,,False,False
+recycle,Recycle,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+reflect,Reflect,Psychic,Status,0,101,0,20,allySide,False,False,False,,,,,,,reflect,,,,,,,False,False
+reflecttype,Reflect Type,Normal,Status,0,101,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+refresh,Refresh,Normal,Status,0,101,0,20,self,False,False,False,,,,,,,,,,,,,,False,False
+relicsong,Relic Song,Normal,Special,75,100,0,10,allAdjacentFoes,False,True,False,,,slp,,,,,,,,,,,False,False
+rest,Rest,Psychic,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,,,False,False
+retaliate,Retaliate,Normal,Physical,70,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+return,Return,Normal,Physical,0,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+revelationdance,Revelation Dance,Normal,Special,90,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+revenge,Revenge,Fighting,Physical,60,100,-4,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+reversal,Reversal,Fighting,Physical,0,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+revivalblessing,Revival Blessing,Normal,Status,0,101,0,1,self,False,False,False,,,,,,,,,,,,,,True,False
+risingvoltage,Rising Voltage,Electric,Special,70,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+roar,Roar,Normal,Status,0,101,-6,20,normal,False,True,False,,,,,,,,,,,,,,False,False
+roaroftime,Roar of Time,Dragon,Special,150,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+rockblast,Rock Blast,Rock,Physical,25,90,0,10,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+rockclimb,Rock Climb,Normal,Physical,90,85,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+rockpolish,Rock Polish,Rock,Status,0,101,0,20,self,False,False,False,"{""spe"": 2}",,,,,,,,,,,,,False,False
+rockslide,Rock Slide,Rock,Physical,75,90,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+rocksmash,Rock Smash,Fighting,Physical,40,100,0,15,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+rockthrow,Rock Throw,Rock,Physical,50,90,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+rocktomb,Rock Tomb,Rock,Physical,60,95,0,15,normal,False,False,False,,"{""spe"": -1}",,,,,,,,,,,,False,False
+rockwrecker,Rock Wrecker,Rock,Physical,150,90,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+roleplay,Role Play,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+rollingkick,Rolling Kick,Fighting,Physical,60,85,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+rollout,Rollout,Rock,Physical,30,90,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+roost,Roost,Flying,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,1.0,,False,False
+rototiller,Rototiller,Ground,Status,0,101,0,10,all,False,False,False,,,,,,,,,,,,,,False,False
+round,Round,Normal,Special,60,100,0,15,normal,False,True,False,,,,,,,,,,,,,,False,False
+ruination,Ruination,Dark,Special,0,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+sacredfire,Sacred Fire,Fire,Physical,100,95,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+sacredsword,Sacred Sword,Fighting,Physical,90,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+safeguard,Safeguard,Normal,Status,0,101,0,25,allySide,False,False,False,,,,,,,safeguard,,,,,,,False,False
+saltcure,Salt Cure,Rock,Physical,40,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+sandattack,Sand Attack,Ground,Status,0,100,0,15,normal,False,False,False,"{""accuracy"": -1}",,,,,,,,,,,,,False,False
+sandsearstorm,Sandsear Storm,Ground,Special,100,80,0,10,allAdjacentFoes,False,False,False,,,brn,,,,,,,,,,,False,False
+sandstorm,Sandstorm,Rock,Status,0,101,0,10,all,False,False,False,,,,Sandstorm,,,,,,,,,,False,False
+sandtomb,Sand Tomb,Ground,Physical,35,85,0,15,normal,False,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+sappyseed,Sappy Seed,Grass,Physical,100,90,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+savagespinout,Savage Spin-Out,Bug,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+scald,Scald,Water,Special,80,100,0,15,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+scaleshot,Scale Shot,Dragon,Physical,25,90,0,20,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+scaryface,Scary Face,Normal,Status,0,100,0,10,normal,False,False,False,"{""spe"": -2}",,,,,,,,,,,,,False,False
+scorchingsands,Scorching Sands,Ground,Special,70,100,0,10,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+scratch,Scratch,Normal,Physical,40,100,0,35,normal,True,False,False,,,,,,,,,,,,,,False,False
+screech,Screech,Normal,Status,0,85,0,40,normal,False,True,False,"{""def"": -2}",,,,,,,,,,,,,False,False
+searingshot,Searing Shot,Fire,Special,100,100,0,5,allAdjacent,False,False,False,,,brn,,,,,,,,,,,False,False
+searingsunrazesmash,Searing Sunraze Smash,Steel,Physical,200,101,0,1,normal,True,False,False,,,,,,,,,,,,,,False,True
+secretpower,Secret Power,Normal,Physical,70,100,0,20,normal,False,False,False,,,par,,,,,,,,,,,False,False
+secretsword,Secret Sword,Fighting,Special,85,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+seedbomb,Seed Bomb,Grass,Physical,80,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+seedflare,Seed Flare,Grass,Special,120,85,0,5,normal,False,False,False,,"{""spd"": -2}",,,,,,,,,,,,False,False
+seismictoss,Seismic Toss,Fighting,Physical,0,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+selfdestruct,Self-Destruct,Normal,Physical,200,100,0,5,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+shadowball,Shadow Ball,Ghost,Special,80,100,0,15,normal,False,False,False,,"{""spd"": -1}",,,,,,,,,,,,False,False
+shadowbone,Shadow Bone,Ghost,Physical,85,100,0,10,normal,False,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+shadowclaw,Shadow Claw,Ghost,Physical,70,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+shadowforce,Shadow Force,Ghost,Physical,120,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+shadowpunch,Shadow Punch,Ghost,Physical,60,101,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+shadowsneak,Shadow Sneak,Ghost,Physical,40,100,1,30,normal,True,False,False,,,,,,,,,,,,,,False,False
+shadowstrike,Shadow Strike,Ghost,Physical,80,95,0,10,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+sharpen,Sharpen,Normal,Status,0,101,0,30,self,False,False,False,"{""atk"": 1}",,,,,,,,,,,,,False,False
+shatteredpsyche,Shattered Psyche,Psychic,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+shedtail,Shed Tail,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,substitute,,,,,,True,False
+sheercold,Sheer Cold,Ice,Special,0,30,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+shellsidearm,Shell Side Arm,Poison,Special,90,100,0,10,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+shellsmash,Shell Smash,Normal,Status,0,101,0,15,self,False,False,False,"{""atk"": 2, ""def"": -1, ""spa"": 2, ""spd"": -1, ""spe"": 2}",,,,,,,,,,,,,False,False
+shelltrap,Shell Trap,Fire,Special,150,100,-3,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+shelter,Shelter,Steel,Status,0,101,0,10,self,False,False,False,"{""def"": 2}",,,,,,,,,,,,,False,False
+shiftgear,Shift Gear,Steel,Status,0,101,0,10,self,False,False,False,"{""atk"": 1, ""spe"": 2}",,,,,,,,,,,,,False,False
+shockwave,Shock Wave,Electric,Special,60,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+shoreup,Shore Up,Ground,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,,,False,False
+signalbeam,Signal Beam,Bug,Special,75,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+silktrap,Silk Trap,Bug,Status,0,101,4,10,self,False,False,True,,,,,,,,silktrap,,,,,,False,False
+silverwind,Silver Wind,Bug,Special,60,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+simplebeam,Simple Beam,Normal,Status,0,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+sing,Sing,Normal,Status,0,55,0,15,normal,False,True,False,,,,,,,,,slp,,,,,False,False
+sinisterarrowraid,Sinister Arrow Raid,Ghost,Physical,180,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+sizzlyslide,Sizzly Slide,Fire,Physical,60,100,0,20,normal,True,False,False,,,brn,,,,,,,,,,,False,False
+sketch,Sketch,Normal,Status,0,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,False
+skillswap,Skill Swap,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+skittersmack,Skitter Smack,Bug,Physical,70,90,0,10,normal,True,False,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+skullbash,Skull Bash,Normal,Physical,130,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+skyattack,Sky Attack,Flying,Physical,140,90,0,5,any,False,False,False,,,,,,,,,,,,,,False,False
+skydrop,Sky Drop,Flying,Physical,60,100,0,10,any,True,False,False,,,,,,,,,,,,,,False,False
+skyuppercut,Sky Uppercut,Fighting,Physical,85,90,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+slackoff,Slack Off,Normal,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,1.0,,False,False
+slam,Slam,Normal,Physical,80,75,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+slash,Slash,Normal,Physical,70,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+sleeppowder,Sleep Powder,Grass,Status,0,75,0,15,normal,False,False,False,,,,,,,,,slp,,,,,False,False
+sleeptalk,Sleep Talk,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+sludge,Sludge,Poison,Special,65,100,0,20,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+sludgebomb,Sludge Bomb,Poison,Special,90,100,0,10,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+sludgewave,Sludge Wave,Poison,Special,95,100,0,10,allAdjacent,False,False,False,,,psn,,,,,,,,,,,False,False
+smackdown,Smack Down,Rock,Physical,50,100,0,15,normal,False,False,False,,,,,,,,smackdown,,,,,,False,False
+smartstrike,Smart Strike,Steel,Physical,70,101,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+smellingsalts,Smelling Salts,Normal,Physical,70,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+smog,Smog,Poison,Special,30,70,0,20,normal,False,False,False,,,psn,,,,,,,,,,,False,False
+smokescreen,Smokescreen,Normal,Status,0,100,0,20,normal,False,False,False,"{""accuracy"": -1}",,,,,,,,,,,,,False,False
+snaptrap,Snap Trap,Grass,Physical,35,100,0,15,normal,True,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+snarl,Snarl,Dark,Special,55,95,0,15,allAdjacentFoes,False,True,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+snatch,Snatch,Dark,Status,0,101,4,10,self,False,False,False,,,,,,,,snatch,,,,,,False,False
+snipeshot,Snipe Shot,Water,Special,80,100,0,15,normal,False,False,False,,,,,,,,,,,,,,False,False
+snore,Snore,Normal,Special,50,100,0,15,normal,False,True,False,,,,,,,,,,,,,,False,False
+snowscape,Snowscape,Ice,Status,0,101,0,10,all,False,False,False,,,,snowscape,,,,,,,,,,False,False
+soak,Soak,Water,Status,0,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+softboiled,Soft-Boiled,Normal,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,1.0,,False,False
+solarbeam,Solar Beam,Grass,Special,120,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+solarblade,Solar Blade,Grass,Physical,125,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+sonicboom,Sonic Boom,Normal,Special,0,90,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+soulstealing7starstrike,Soul-Stealing 7-Star Strike,Ghost,Physical,195,101,0,1,normal,True,False,False,,,,,,,,,,,,,,False,True
+spacialrend,Spacial Rend,Dragon,Special,100,95,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+spark,Spark,Electric,Physical,65,100,0,20,normal,True,False,False,,,par,,,,,,,,,,,False,False
+sparklingaria,Sparkling Aria,Water,Special,90,100,0,10,allAdjacent,False,True,False,,,,,,,,,,,,,,False,False
+sparklyswirl,Sparkly Swirl,Fairy,Special,120,85,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+spectralthief,Spectral Thief,Ghost,Physical,90,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+speedswap,Speed Swap,Psychic,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+spicyextract,Spicy Extract,Grass,Status,0,101,0,15,normal,False,False,False,"{""atk"": 2, ""def"": -2}",,,,,,,,,,,,,False,False
+spiderweb,Spider Web,Bug,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+spikecannon,Spike Cannon,Normal,Physical,20,100,0,15,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+spikes,Spikes,Ground,Status,0,101,0,20,foeSide,False,False,False,,,,,,,spikes,,,,,,,False,False
+spikyshield,Spiky Shield,Grass,Status,0,101,4,10,self,False,False,True,,,,,,,,spikyshield,,,,,,False,False
+spinout,Spin Out,Steel,Physical,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+spiritbreak,Spirit Break,Fairy,Physical,75,100,0,15,normal,True,False,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+spiritshackle,Spirit Shackle,Ghost,Physical,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+spite,Spite,Ghost,Status,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+spitup,Spit Up,Normal,Special,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+splash,Splash,Normal,Status,0,101,0,40,self,False,False,False,,,,,,,,,,,,,,False,False
+splinteredstormshards,Splintered Stormshards,Rock,Physical,190,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+splishysplash,Splishy Splash,Water,Special,90,100,0,15,allAdjacentFoes,False,False,False,,,par,,,,,,,,,,,False,False
+spore,Spore,Grass,Status,0,100,0,15,normal,False,False,False,,,,,,,,,slp,,,,,False,False
+spotlight,Spotlight,Normal,Status,0,101,3,15,normal,False,False,False,,,,,,,,spotlight,,,,,,False,False
+springtidestorm,Springtide Storm,Fairy,Special,100,80,0,5,allAdjacentFoes,False,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+stealthrock,Stealth Rock,Rock,Status,0,101,0,20,foeSide,False,False,False,,,,,,,stealthrock,,,,,,,False,False
+steameruption,Steam Eruption,Water,Special,110,95,0,5,normal,False,False,False,,,brn,,,,,,,,,,,False,False
+steamroller,Steamroller,Bug,Physical,65,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+steelbeam,Steel Beam,Steel,Special,140,95,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+steelroller,Steel Roller,Steel,Physical,130,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+steelwing,Steel Wing,Steel,Physical,70,90,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+stickyweb,Sticky Web,Bug,Status,0,101,0,20,foeSide,False,False,False,,,,,,,stickyweb,,,,,,,False,False
+stockpile,Stockpile,Normal,Status,0,101,0,20,self,False,False,False,,,,,,,,stockpile,,,,,,False,False
+stokedsparksurfer,Stoked Sparksurfer,Electric,Special,175,101,0,1,normal,False,False,False,,,par,,,,,,,,,,,False,True
+stomp,Stomp,Normal,Physical,65,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+stompingtantrum,Stomping Tantrum,Ground,Physical,75,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+stoneaxe,Stone Axe,Rock,Physical,65,90,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+stoneedge,Stone Edge,Rock,Physical,100,80,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+storedpower,Stored Power,Psychic,Special,20,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+stormthrow,Storm Throw,Fighting,Physical,60,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+strangesteam,Strange Steam,Fairy,Special,90,95,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+strength,Strength,Normal,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+strengthsap,Strength Sap,Grass,Status,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+stringshot,String Shot,Bug,Status,0,95,0,40,allAdjacentFoes,False,False,False,"{""spe"": -2}",,,,,,,,,,,,,False,False
+struggle,Struggle,Normal,Physical,50,101,0,1,randomNormal,True,False,False,,,,,,,,,,,,,,False,False
+strugglebug,Struggle Bug,Bug,Special,50,100,0,20,allAdjacentFoes,False,False,False,,"{""spa"": -1}",,,,,,,,,,,,False,False
+stuffcheeks,Stuff Cheeks,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+stunspore,Stun Spore,Grass,Status,0,75,0,30,normal,False,False,False,,,,,,,,,par,,,,,False,False
+submission,Submission,Fighting,Physical,80,80,0,20,normal,True,False,False,,,,,,,,,,,1.0,,,False,False
+substitute,Substitute,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,substitute,,,,,,False,False
+subzeroslammer,Subzero Slammer,Ice,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+suckerpunch,Sucker Punch,Dark,Physical,70,100,1,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+sunnyday,Sunny Day,Fire,Status,0,101,0,5,all,False,False,False,,,,sunnyday,,,,,,,,,,False,False
+sunsteelstrike,Sunsteel Strike,Steel,Physical,100,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+supercellslam,Supercell Slam,Electric,Physical,100,95,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+superfang,Super Fang,Normal,Physical,0,90,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+superpower,Superpower,Fighting,Physical,120,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+supersonic,Supersonic,Normal,Status,0,55,0,20,normal,False,True,False,,,,,,,,confusion,,,,,,False,False
+supersonicskystrike,Supersonic Skystrike,Flying,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+surf,Surf,Water,Special,90,100,0,15,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+surgingstrikes,Surging Strikes,Water,Physical,25,100,0,5,normal,True,False,False,,,,,,,,,,,,,3,False,False
+swagger,Swagger,Normal,Status,0,85,0,15,normal,False,False,False,"{""atk"": 2}",,,,,,,confusion,,,,,,False,False
+swallow,Swallow,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+sweetkiss,Sweet Kiss,Fairy,Status,0,75,0,10,normal,False,False,False,,,,,,,,confusion,,,,,,False,False
+sweetscent,Sweet Scent,Normal,Status,0,100,0,20,allAdjacentFoes,False,False,False,"{""evasion"": -2}",,,,,,,,,,,,,False,False
+swift,Swift,Normal,Special,60,101,0,20,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+switcheroo,Switcheroo,Dark,Status,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+swordsdance,Swords Dance,Normal,Status,0,101,0,20,self,False,False,False,"{""atk"": 2}",,,,,,,,,,,,,False,False
+synchronoise,Synchronoise,Psychic,Special,120,100,0,10,allAdjacent,False,False,False,,,,,,,,,,,,,,False,False
+synthesis,Synthesis,Grass,Status,0,101,0,5,self,False,False,False,,,,,,,,,,,,,,False,False
+syrupbomb,Syrup Bomb,Grass,Special,60,85,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+tachyoncutter,Tachyon Cutter,Steel,Special,50,101,0,10,normal,False,False,False,,,,,,,,,,,,,2,False,False
+tackle,Tackle,Normal,Physical,40,100,0,35,normal,True,False,False,,,,,,,,,,,,,,False,False
+tailglow,Tail Glow,Bug,Status,0,101,0,20,self,False,False,False,"{""spa"": 3}",,,,,,,,,,,,,False,False
+tailslap,Tail Slap,Normal,Physical,25,85,0,10,normal,True,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+tailwhip,Tail Whip,Normal,Status,0,100,0,30,allAdjacentFoes,False,False,False,"{""def"": -1}",,,,,,,,,,,,,False,False
+tailwind,Tailwind,Flying,Status,0,101,0,15,allySide,False,False,False,,,,,,,tailwind,,,,,,,False,False
+takedown,Take Down,Normal,Physical,90,85,0,20,normal,True,False,False,,,,,,,,,,,1.0,,,False,False
+takeheart,Take Heart,Psychic,Status,0,101,0,15,self,False,False,False,,,,,,,,,,,,,,False,False
+tarshot,Tar Shot,Rock,Status,0,100,0,15,normal,False,False,False,"{""spe"": -1}",,,,,,,tarshot,,,,,,False,False
+taunt,Taunt,Dark,Status,0,100,0,20,normal,False,False,False,,,,,,,,taunt,,,,,,False,False
+tearfullook,Tearful Look,Normal,Status,0,101,0,20,normal,False,False,False,"{""atk"": -1, ""spa"": -1}",,,,,,,,,,,,,False,False
+teatime,Teatime,Normal,Status,0,101,0,10,all,False,False,False,,,,,,,,,,,,,,False,False
+technoblast,Techno Blast,Normal,Special,120,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+tectonicrage,Tectonic Rage,Ground,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+teeterdance,Teeter Dance,Normal,Status,0,100,0,20,allAdjacent,False,False,False,,,,,,,,confusion,,,,,,False,False
+telekinesis,Telekinesis,Psychic,Status,0,101,0,15,normal,False,False,False,,,,,,,,telekinesis,,,,,,False,False
+teleport,Teleport,Psychic,Status,0,101,-6,20,self,False,False,False,,,,,,,,,,,,,,True,False
+temperflare,Temper Flare,Fire,Physical,75,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+terablast,Tera Blast,Normal,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+terastarstorm,Tera Starstorm,Normal,Special,120,100,0,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+terrainpulse,Terrain Pulse,Normal,Special,50,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+thief,Thief,Dark,Physical,60,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+thousandarrows,Thousand Arrows,Ground,Physical,90,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,smackdown,,,,,,False,False
+thousandwaves,Thousand Waves,Ground,Physical,90,100,0,10,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+thrash,Thrash,Normal,Physical,120,100,0,10,randomNormal,True,False,False,,,,,,,,,,,,,,False,False
+throatchop,Throat Chop,Dark,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+thunder,Thunder,Electric,Special,110,70,0,10,normal,False,False,False,,,par,,,,,,,,,,,False,False
+thunderbolt,Thunderbolt,Electric,Special,90,100,0,15,normal,False,False,False,,,par,,,,,,,,,,,False,False
+thundercage,Thunder Cage,Electric,Special,80,90,0,15,normal,False,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+thunderclap,Thunderclap,Electric,Special,70,100,1,5,normal,False,False,False,,,,,,,,,,,,,,False,False
+thunderfang,Thunder Fang,Electric,Physical,65,95,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+thunderouskick,Thunderous Kick,Fighting,Physical,90,100,0,10,normal,True,False,False,,"{""def"": -1}",,,,,,,,,,,,False,False
+thunderpunch,Thunder Punch,Electric,Physical,75,100,0,15,normal,True,False,False,,,par,,,,,,,,,,,False,False
+thundershock,Thunder Shock,Electric,Special,40,100,0,30,normal,False,False,False,,,par,,,,,,,,,,,False,False
+thunderwave,Thunder Wave,Electric,Status,0,90,0,20,normal,False,False,False,,,,,,,,,par,,,,,False,False
+tickle,Tickle,Normal,Status,0,100,0,20,normal,False,False,False,"{""atk"": -1, ""def"": -1}",,,,,,,,,,,,,False,False
+tidyup,Tidy Up,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+topsyturvy,Topsy-Turvy,Dark,Status,0,101,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+torchsong,Torch Song,Fire,Special,80,100,0,10,normal,False,True,False,,,,,,,,,,,,,,False,False
+torment,Torment,Dark,Status,0,100,0,15,normal,False,False,False,,,,,,,,torment,,,,,,False,False
+toxic,Toxic,Poison,Status,0,90,0,10,normal,False,False,False,,,,,,,,,tox,,,,,False,False
+toxicspikes,Toxic Spikes,Poison,Status,0,101,0,20,foeSide,False,False,False,,,,,,,toxicspikes,,,,,,,False,False
+toxicthread,Toxic Thread,Poison,Status,0,100,0,20,normal,False,False,False,"{""spe"": -1}",,,,,,,,psn,,,,,False,False
+trailblaze,Trailblaze,Grass,Physical,50,100,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+transform,Transform,Normal,Status,0,101,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+triattack,Tri Attack,Normal,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+trick,Trick,Psychic,Status,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+trickortreat,Trick-or-Treat,Ghost,Status,0,100,0,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+trickroom,Trick Room,Psychic,Status,0,101,-7,5,all,False,False,False,,,,,,trickroom,,,,,,,,False,False
+triplearrows,Triple Arrows,Fighting,Physical,90,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+tripleaxel,Triple Axel,Ice,Physical,20,90,0,10,normal,True,False,False,,,,,,,,,,,,,3,False,False
+tripledive,Triple Dive,Water,Physical,30,95,0,10,normal,True,False,False,,,,,,,,,,,,,3,False,False
+triplekick,Triple Kick,Fighting,Physical,10,90,0,10,normal,True,False,False,,,,,,,,,,,,,3,False,False
+tropkick,Trop Kick,Grass,Physical,70,100,0,15,normal,True,False,False,,"{""atk"": -1}",,,,,,,,,,,,False,False
+trumpcard,Trump Card,Normal,Special,0,101,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+twinbeam,Twin Beam,Psychic,Special,40,100,0,10,normal,False,False,False,,,,,,,,,,,,,2,False,False
+twineedle,Twineedle,Bug,Physical,25,100,0,20,normal,False,False,False,,,psn,,,,,,,,,,2,False,False
+twinkletackle,Twinkle Tackle,Fairy,Physical,1,101,0,1,normal,False,False,False,,,,,,,,,,,,,,False,True
+twister,Twister,Dragon,Special,40,100,0,20,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+upperhand,Upper Hand,Fighting,Physical,65,100,3,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+uproar,Uproar,Normal,Special,90,100,0,10,randomNormal,False,True,False,,,,,,,,,,,,,,False,False
+uturn,U-turn,Bug,Physical,70,100,0,20,normal,True,False,False,,,,,,,,,,,,,,True,False
+vacuumwave,Vacuum Wave,Fighting,Special,40,100,1,30,normal,False,False,False,,,,,,,,,,,,,,False,False
+vcreate,V-create,Fire,Physical,180,95,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+veeveevolley,Veevee Volley,Normal,Physical,0,101,0,20,normal,True,False,False,,,,,,,,,,,,,,False,False
+venomdrench,Venom Drench,Poison,Status,0,100,0,20,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+venoshock,Venoshock,Poison,Special,65,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+victorydance,Victory Dance,Fighting,Status,0,101,0,10,self,False,False,False,"{""atk"": 1, ""def"": 1, ""spe"": 1}",,,,,,,,,,,,,False,False
+vinewhip,Vine Whip,Grass,Physical,45,100,0,25,normal,True,False,False,,,,,,,,,,,,,,False,False
+visegrip,Vise Grip,Normal,Physical,55,100,0,30,normal,True,False,False,,,,,,,,,,,,,,False,False
+vitalthrow,Vital Throw,Fighting,Physical,70,101,-1,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+voltswitch,Volt Switch,Electric,Special,70,100,0,20,normal,False,False,False,,,,,,,,,,,,,,True,False
+volttackle,Volt Tackle,Electric,Physical,120,100,0,15,normal,True,False,False,,,par,,,,,,,,33.0,,,False,False
+wakeupslap,Wake-Up Slap,Fighting,Physical,70,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+waterfall,Waterfall,Water,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+watergun,Water Gun,Water,Special,40,100,0,25,normal,False,False,False,,,,,,,,,,,,,,False,False
+waterpledge,Water Pledge,Water,Special,80,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+waterpulse,Water Pulse,Water,Special,60,100,0,20,any,False,False,False,,,,,,,,,,,,,,False,False
+watershuriken,Water Shuriken,Water,Special,15,100,1,20,normal,False,False,False,,,,,,,,,,,,,"[2, 5]",False,False
+watersport,Water Sport,Water,Status,0,101,0,15,all,False,False,False,,,,,,watersport,,,,,,,,False,False
+waterspout,Water Spout,Water,Special,150,100,0,5,allAdjacentFoes,False,False,False,,,,,,,,,,,,,,False,False
+wavecrash,Wave Crash,Water,Physical,120,100,0,10,normal,True,False,False,,,,,,,,,,,33.0,,,False,False
+weatherball,Weather Ball,Normal,Special,50,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+whirlpool,Whirlpool,Water,Special,35,85,0,15,normal,False,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+whirlwind,Whirlwind,Normal,Status,0,101,-6,20,normal,False,False,False,,,,,,,,,,,,,,False,False
+wickedblow,Wicked Blow,Dark,Physical,75,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+wickedtorque,Wicked Torque,Dark,Physical,80,100,0,10,normal,False,False,False,,,slp,,,,,,,,,,,False,False
+wideguard,Wide Guard,Rock,Status,0,101,3,10,allySide,False,False,True,,,,,,,wideguard,,,,,,,False,False
+wildboltstorm,Wildbolt Storm,Electric,Special,100,80,0,10,allAdjacentFoes,False,False,False,,,par,,,,,,,,,,,False,False
+wildcharge,Wild Charge,Electric,Physical,90,100,0,15,normal,True,False,False,,,,,,,,,,,1.0,,,False,False
+willowisp,Will-O-Wisp,Fire,Status,0,85,0,15,normal,False,False,False,,,,,,,,,brn,,,,,False,False
+wingattack,Wing Attack,Flying,Physical,60,100,0,35,any,True,False,False,,,,,,,,,,,,,,False,False
+wish,Wish,Normal,Status,0,101,0,10,self,False,False,False,,,,,,,,,,,,,,False,False
+withdraw,Withdraw,Water,Status,0,101,0,40,self,False,False,False,"{""def"": 1}",,,,,,,,,,,,,False,False
+wonderroom,Wonder Room,Psychic,Status,0,101,0,10,all,False,False,False,,,,,,wonderroom,,,,,,,,False,False
+woodhammer,Wood Hammer,Grass,Physical,120,100,0,15,normal,True,False,False,,,,,,,,,,,33.0,,,False,False
+workup,Work Up,Normal,Status,0,101,0,30,self,False,False,False,"{""atk"": 1, ""spa"": 1}",,,,,,,,,,,,,False,False
+worryseed,Worry Seed,Grass,Status,0,100,0,10,normal,False,False,False,,,,,,,,,,,,,,False,False
+wrap,Wrap,Normal,Physical,15,90,0,20,normal,True,False,False,,,,,,,,partiallytrapped,,,,,,False,False
+wringout,Wring Out,Normal,Special,0,100,0,5,normal,True,False,False,,,,,,,,,,,,,,False,False
+xscissor,X-Scissor,Bug,Physical,80,100,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+yawn,Yawn,Normal,Status,0,101,0,10,normal,False,False,False,,,,,,,,yawn,,,,,,False,False
+zapcannon,Zap Cannon,Electric,Special,120,50,0,5,normal,False,False,False,,,par,,,,,,,,,,,False,False
+zenheadbutt,Zen Headbutt,Psychic,Physical,80,90,0,15,normal,True,False,False,,,,,,,,,,,,,,False,False
+zingzap,Zing Zap,Electric,Physical,80,100,0,10,normal,True,False,False,,,,,,,,,,,,,,False,False
+zippyzap,Zippy Zap,Electric,Physical,80,100,2,10,normal,True,False,False,,,,,,,,,,,,,,False,False
