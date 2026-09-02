@@ -1,4 +1,23 @@
+# R / RStudio
 .Rproj.user
 .Rhistory
 .RData
 .Ruserdata
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Derived data: reproducible from data/raw via `python -m vgcparse extract`
+data/processed/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Git bundles used to hand commits between machines
+*.bundle
