@@ -63,7 +63,8 @@ CANT_REASONS_NOTE = "flinch, par, slp, frz, recharge, Taunt, Disable, Encore, Im
 
 _STD_RULES = {"Species Clause", "Item Clause"}
 
-_BESTOF_RE = re.compile(r'href="/game-bestof(\d)-([a-z0-9]+)-(\d+)".*?Game (\d+)', re.S)
+_BESTOF_RE = re.compile(r'href="/game-bestof(\d)-([a-z0-9]+)-(\d+)"')
+_GAMENO_RE = re.compile(r"Game (\d+)")
 _NEXT_RE = re.compile(r'href="/battle-([a-z0-9]+-\d+)"')
 _RATING_RE = re.compile(r"^(.*)'s rating: (\d+) &rarr; <strong>(\d+)</strong>")
 _OTS_RE = re.compile(r"^(.*) has agreed to open team sheets\.$")
@@ -200,6 +201,7 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
         "format_name": None,          # |tier|
         "is_bo3_format": fmt_id.endswith("bo3"),
         "series_id": None,            # from |uhtml|bestof| (game-bestof3-<fmt>-<id>)
+        "series_length": None,        # 3 for best-of-3
         "game_number": None,          # "Game N" of the series
         "next_battle_id": None,       # from |uhtml|next|
         "gen": None,
@@ -331,10 +333,19 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
         elif tagname == "switch":
             if out_st is None and slot in last_fainted_slot[side]:
                 reason = "replace_fainted"
+            elif ln.kwargs.get("from"):
+                src = ln.kwargs["from"]
+                sid = to_id(src.split(":", 1)[-1])
+                if sid in PIVOT_MOVES:
+                    reason = f"pivot:{sid}"
+                elif sid in ("ejectbutton", "ejectpack"):
+                    reason = f"eject:{sid}"
+                else:
+                    reason = f"from:{sid}"
             elif ctx is not None and ctx.turn == turn and ctx.attacker is out_st and ctx.move_id in PIVOT_MOVES:
                 reason = f"pivot:{ctx.move_id}"
             elif out_st is not None and out_st.item_ended in ("Eject Button", "Eject Pack") and out_st.item_ended_turn == turn:
-                reason = f"eject:{out_st.item_ended}"
+                reason = f"eject:{to_id(out_st.item_ended)}"
         if out_st is not None and out_st is not st:
             out_st.switch_outs += 1
         hp, status, fnt = parse_hp(ln.arg(2) or "")
@@ -448,7 +459,10 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
                 m = _BESTOF_RE.search(html)
                 if m:
                     b["series_id"] = f"game-bestof{m.group(1)}-{m.group(2)}-{m.group(3)}"
-                    b["game_number"] = int(m.group(4))
+                    b["series_length"] = int(m.group(1))
+                g = _GAMENO_RE.search(html)
+                if g:
+                    b["game_number"] = int(g.group(1))
             elif kind == "next":
                 m = _NEXT_RE.search(html)
                 if m:
