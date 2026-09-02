@@ -229,8 +229,10 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
         "forfeit_by": None,
         "p1_alive_end": None,
         "p2_alive_end": None,
-        "p1_brought": 0,
+        "p1_brought": 0,              # Pokémon actually seen on the field (revealed)
         "p2_brought": 0,
+        "p1_selected": None,          # number chosen at preview when the log states it (|teamsize| after preview, 2025+)
+        "p2_selected": None,
         "n_lines": len(lines),
         "n_chat_lines": 0,
         "has_showteam_p1": False,
@@ -431,7 +433,12 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
             if name not in _STD_RULES:
                 b["nonstandard_rules"].append(name)
         elif tag == "teamsize":
-            b["teamsize"] = int(ln.arg(1)) if (ln.arg(1) or "").isdigit() else None
+            side, n = ln.arg(0), ln.arg(1)
+            n = int(n) if (n or "").isdigit() else None
+            if b["n_to_bring"] is None:
+                b["teamsize"] = n                       # before preview: team size (6)
+            elif side in ("p1", "p2"):
+                b[f"{side}_selected"] = n               # after preview (2025+ logs): number actually chosen
         elif tag == "teampreview":
             b["n_to_bring"] = int(ln.arg(0)) if (ln.arg(0) or "").isdigit() else None
         elif tag == "clearpoke":
