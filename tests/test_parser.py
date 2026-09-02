@@ -133,7 +133,7 @@ def test_forfeit_and_timeout(battles):
 
 
 def test_rated_ladder_and_nicknames(battles):
-    pb = battles["gen9vgc2026regi-2563646135"]
+    pb = battles["gen9vgc2026regi-2565917660"]
     assert pb.battle["rated_kind"] == "ladder"
     for p in pb.players:
         assert p["rating_before"] is not None and p["rating_after"] is not None

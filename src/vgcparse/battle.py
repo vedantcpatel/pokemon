@@ -99,6 +99,7 @@ class MonState:
     switch_ins: int = 0
     switch_outs: int = 0
     moves_used: Counter = field(default_factory=Counter)
+    moves_called: Counter = field(default_factory=Counter)
     n_move_attempts: int = 0
     n_cant: int = 0
     protects: int = 0
@@ -328,7 +329,7 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
         # outgoing
         out_st = active[side].get(slot)
         reason = tagname
-        if turn == 0:
+        if turn == 0 and out_st is None and not ln.kwargs.get("from"):
             reason = "lead"
         elif tagname == "switch":
             if out_st is None and slot in last_fainted_slot[side]:
@@ -353,7 +354,7 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
             st.brought = True
             brought_counter[side] += 1
             st.brought_order = brought_counter[side]
-            if turn == 0:
+            if reason == "lead":
                 st.lead = True
         st.switch_ins += 1
         st.current_species = str(det["species"])
@@ -565,7 +566,11 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
                           move=move, move_id=mid, target_ident=target, order_in_turn=order_in_turn, row=row)
             if st is not None:
                 st.n_move_attempts += 1
-                st.moves_used[mid] += 1
+                frm = ln.kwargs.get("from", "")
+                if frm.startswith("move:") or frm.startswith("ability:"):
+                    st.moves_called[mid] += 1      # Metronome / Sleep Talk / Dancer / Copycat ...
+                else:
+                    st.moves_used[mid] += 1
                 if mid in PROTECT_MOVES:
                     st.protects += 1
                     players[st.side]["n_protects"] += 1
@@ -875,7 +880,10 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
                 "species": m.species, "species_id": m.species_id, "base_species": m.base_species,
                 "preview_species": st.preview_species, "final_species": st.current_species,
                 "form_changes": [f"{f}@{t}" for f, t in st.forms] or None,
-                "nickname": st.nickname, "has_nickname": (st.nickname is not None and st.nickname != m.species),
+                "nickname": st.nickname,
+                # Showdown's default "nickname" is the base species, so only count real renames
+                "has_nickname": (st.nickname is not None and to_id(st.nickname) not in
+                                 {to_id(m.species), to_id(m.base_species), to_id((st.preview_species or "").replace("-*", ""))}),
                 "item": m.item, "ability": m.ability,
                 "move1": m.moves[0] if len(m.moves) > 0 else None,
                 "move2": m.moves[1] if len(m.moves) > 1 else None,
@@ -894,6 +902,8 @@ def parse_battle(battle_id: str, upload_ts: Optional[int], log: str,
                 "n_move_attempts": st.n_move_attempts, "n_cant": st.n_cant,
                 "moves_used": sorted(st.moves_used.keys()) or None,
                 "n_distinct_moves_used": len(st.moves_used),
+                "moves_called": sorted(st.moves_called.keys()) or None,   # via Metronome/Sleep Talk/Dancer/...
+                "moves_used_not_on_sheet": sorted(k for k in st.moves_used if k not in m.move_ids and k != "struggle") or None,
                 "protects": st.protects, "protects_succeeded": st.protects_succeeded, "redirects": st.redirects,
                 "damage_dealt": st.damage_dealt, "damage_taken_direct": st.damage_taken_direct,
                 "damage_taken_indirect": st.damage_taken_indirect, "healing_received": st.healing_received,
