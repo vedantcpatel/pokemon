@@ -10,6 +10,12 @@ Primary role (one label, used to split BT units into e.g. ``Incineroar:support``
 * ``mixed``    – ≥2 attacking moves of both categories
 * ``support``  – ≤1 attacking move (the rest is status: redirection, speed control, screens…)
 
+Moves the game files label Physical or Special but which say nothing about the user's own
+offensive investment — fixed-damage moves (Ruination, Foul Play, Seismic Toss, Counter, …),
+Defense-based Body Press, and weak stat-drop attacks run as speed control (Snarl, Icy Wind,
+Electroweb, Breaking Swipe, …) and pivot attacks (U-turn, Volt Switch, Flip Turn) — are counted
+as status for the role (``UTILITY_ATTACKS``).
+
 Secondary tags (booleans, any number can be true): ``speed_control`` (Tailwind / Trick Room /
 Icy Wind / Electroweb / Bleakwind Storm / Thunder Wave…), ``redirect`` (Follow Me / Rage Powder),
 ``pivot`` (U-turn family), ``setup`` (stat-boosting moves), ``fake_out``, ``protect``,
@@ -44,6 +50,18 @@ WEATHER_ABILITIES = {"Drought", "Drizzle", "SandStream", "SnowWarning", "GrassyS
                      "QuarkDrive"}
 WEATHER_MOVES = {"sunnyday", "raindance", "sandstorm", "snowscape", "chillyreception", "grassyterrain",
                  "electricterrain", "psychicterrain", "mistyterrain"}
+#: "Attacks" whose damage does not depend on the user's Attack / Sp. Atk — treated as status
+#: when deciding physical / special / support.
+UTILITY_ATTACKS = {
+    # damage independent of the user's attacking stats
+    "ruination", "foulplay", "seismictoss", "nightshade", "superfang", "naturesmadness", "counter",
+    "mirrorcoat", "metalburst", "comeuppance", "endeavor", "finalgambit", "bide", "painsplit",
+    "bodypress",                                   # scales with Defense
+    # weak attacks run for their stat-drop / speed-control effect
+    "snarl", "icywind", "electroweb", "bulldoze", "rocktomb", "chillingwater", "breakingswipe",
+    # pivot attacks run for the switch
+    "uturn", "voltswitch", "flipturn",
+}
 CHOICE_ITEMS = {"ChoiceScarf", "ChoiceBand", "ChoiceSpecs"}
 BULK_ITEMS = {"AssaultVest", "SitrusBerry", "Leftovers", "RockyHelmet", "CovertCloak", "SafetyGoggles",
               "ClearAmulet", "Eviolite", "MentalHerb", "LumBerry", "AguavBerry", "FigyBerry", "IapapaBerry",
@@ -57,7 +75,7 @@ def classify(move_ids: Iterable[str], item: Optional[str], ability: Optional[str
     """Return a dict with ``role`` and the secondary tags for one team-sheet Pokémon."""
     catmap = catmap or move_category_map()
     mids = [m for m in (list(move_ids) if move_ids is not None else []) if m]
-    cats = [catmap.get(m, "Unknown") for m in mids]
+    cats = ["Status" if m in UTILITY_ATTACKS else catmap.get(m, "Unknown") for m in mids]
     n_phys = sum(c == "Physical" for c in cats)
     n_spec = sum(c == "Special" for c in cats)
     n_status = sum(c == "Status" for c in cats)

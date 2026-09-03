@@ -36,6 +36,9 @@ def test_classify_roles():
     r = classify(["closecombat", "shadowball", "protect", "swordsdance"], None, None)
     assert r["role"] == "mixed" and r["setup"]
     assert classify([], None, None)["role"] == "support"
+    # fixed-damage / utility attacks do not count: Ting-Lu is physical, Foul Play Grimmsnarl is support
+    assert classify(["ruination", "stompingtantrum", "throatchop", "protect"], "Leftovers", "VesselofRuin")["role"] == "physical"
+    assert classify(["foulplay", "reflect", "lightscreen", "thunderwave"], "LightClay", "Prankster")["role"] == "support"
 
 
 def test_add_roles_on_fixture():

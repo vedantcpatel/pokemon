@@ -96,7 +96,13 @@ species_ref <- read_csv(file.path(reference_dir, "species.csv"), show_col_types 
 
 to_id <- function(x) str_to_lower(str_remove_all(x, "[^A-Za-z0-9]"))
 cat_of <- deframe(moves_ref)
-cat_or_na <- function(m) unname(cat_of[to_id(m)])
+# fixed-damage / utility "attacks" say nothing about the user's offensive stats -> count as status
+utility_attacks <- c("ruination", "foulplay", "seismictoss", "nightshade", "superfang", "naturesmadness",
+                     "counter", "mirrorcoat", "metalburst", "comeuppance", "endeavor", "finalgambit",
+                     "bide", "painsplit", "bodypress",
+                     "snarl", "icywind", "electroweb", "bulldoze", "rocktomb", "chillingwater", "breakingswipe",
+                     "uturn", "voltswitch", "flipturn")
+cat_or_na <- function(m) { id <- to_id(m); if_else(id %in% utility_attacks, "Status", unname(cat_of[id])) }
 pokemon <- pokemon |>
   mutate(across(move1:move4, cat_or_na, .names = "cat_{.col}"),
          n_phys = rowSums(across(starts_with("cat_"), ~ coalesce(.x == "Physical", FALSE))),
@@ -361,7 +367,9 @@ sheet |>
 ## Roles
 
 Role is derived from the four moves on the sheet: `physical` / `special` (≥ 2 attacking moves of one
-category), `mixed`, or `support` (≤ 1 attacking move). Same definition as `vgcdata.roles`.
+category), `mixed`, or `support` (≤ 1 attacking move). Fixed-damage, stat-drop and pivot attacks
+(Ruination, Foul Play, Icy Wind, Snarl, U-turn, …) do not count as attacks because they say nothing
+about the user's offensive investment. Same definition as `vgcdata.roles`.
 
 ```{r}
 #| label: roles
