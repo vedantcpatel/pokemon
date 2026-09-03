@@ -11,24 +11,23 @@ small subset (team compositions + winner), the NN side uses the full feature set
 ## Layout
 
 ```
-data/raw/          Showdown battle logs from HF cameronangliss/vgc-battle-logs-sv (git-ignored; scripts/download_data.py)
-data/processed/    Parquet tables written by `python -m vgcparse extract` (git-ignored, reproducible)
-data/bt/           Bradley–Terry design matrices written by `python -m vgcdata bt` (git-ignored, reproducible)
-data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
-data/legacy/       CSVs from the first version of the project (vgc_matches.csv, bt_input.csv, type lookup)
 src/vgcparse/      Log parser: tokenizer, team-sheet parser, battle parser, extraction CLI, loaders (records only what logs say)
 src/vgcdata/       Derived data: reference tables, role classification, shared cleaning + splits, BT dataset builder
-bt/                Bradley–Terry project (Vedant): bt.qmd, NOTES.md (data format, baseline numbers, avenues)
-nn/                Neural-network project (Jacob)
-analysis/          Shared EDA (eda.qmd)
-scripts/           download_data.py, import_downloads.ps1, extract_all.ps1, legacy/ (old pipeline scripts)
 tests/             pytest suite (parser + derived data) with small real-battle fixtures
-outputs/eda/       Plots and summary CSVs rendered from analysis/eda.qmd
-paper/             writing/, math/ (model notes, LaTeX), sources/ (reference PDFs)
+scripts/           download_data.py (Hugging Face), import_downloads.ps1
+data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
+data/raw/          Showdown battle logs (git-ignored; scripts/download_data.py)
+data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
+data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
+analysis/          Shared EDA notebook (eda.qmd)
+bt/                Bradley–Terry project (Vedant): bt.qmd, NOTES.md (data format, baseline fit, avenues)
+nn/                Neural-network project (Jacob)
+docs/              data-inventory.md, model notes (LaTeX), intro draft, reference PDFs
 ```
 
 Two packages, kept separate on purpose: `vgcparse` turns logs into tables and never interprets them;
 `vgcdata` adds interpretation (roles, cleaning rules, model inputs) that can change without re-parsing.
+Rendered notebooks (`*.html`, `outputs/`) are git-ignored; commit only final figures for the paper.
 
 ## Quick start
 
@@ -93,9 +92,3 @@ Rated ladder games carry each player's Elo; tournament/unrated games do not.
 `vgcdata.clean.clean_battles` drops games with game-changing extra rules (Inverse Mod, Scalemons…),
 ties and timeouts; keeps forfeits flagged. `assign_splits` gives time-ordered train/valid/test splits
 per format that never separate games of one Bo3 series. Both projects use these so the samples match.
-
-## Legacy pipeline (v1)
-
-`scripts/legacy/parse_vgc_matches.py` → `data/legacy/vgc_matches.csv` (species brought per side + winner) →
-`scripts/legacy/create_bt_input.py` → `data/legacy/bt_input.csv` (±1 design matrix) → `analysis/bt.qmd` (MM fit)
-and `analysis/eda.qmd`. These ran on Reg I Bo3 (2025) only.

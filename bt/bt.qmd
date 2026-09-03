@@ -14,26 +14,34 @@ format:
 #| label: load-pkgs-data
 
 library(tidyverse)
+library(arrow)
+library(Matrix)
 
 #----------------------------------------------------------
-# 1. Load BT input data and build Y (outcome) and X (design)
+# 1. Load BT input (built by `python -m vgcdata bt`, see bt/NOTES.md)
+#    and build Y (outcome) and X (design: +1 on p1, -1 on p2)
 #----------------------------------------------------------
 
-raw_data = read_csv("../data/legacy/bt_input.csv")   # v1 input. New inputs: data/bt/<variant>/<regulation>/ (see data/bt/README.md)
+bt_dir = "../data/bt/species_sheet/2024regg"      # pick a variant / regulation
 
-# Y: match outcomes (1 = Team A wins, 0 = Team B wins)
-Y_vector = raw_data |>
-  pull(winner) |>
-  as.numeric()
+matches = read_parquet(file.path(bt_dir, "matches.parquet"))
+design  = read_parquet(file.path(bt_dir, "design_long.parquet"))
+units   = read_parquet(file.path(bt_dir, "units.parquet"))
+species_names = units$unit[units$kept]
 
-# X: net species indicators (rows = matches, cols = species)
-X_matrix = raw_data |>
-  select(-winner) |>
-  as.matrix()
+X_matrix = sparseMatrix(
+  i = match(design$battle_id, matches$battle_id),
+  j = match(design$unit, species_names),
+  x = design$x,
+  dims = c(nrow(matches), length(species_names)),
+  dimnames = list(NULL, species_names)
+) |> as.matrix()                                   # dense is fine at this size
+
+# Y: match outcomes (1 = player 1 wins, 0 = player 2 wins)
+Y_vector = as.numeric(matches$winner_p1)
 
 K = nrow(X_matrix)
 S = ncol(X_matrix)
-species_names = colnames(X_matrix)
 
 cat(sprintf("Successfully loaded data:\n"))
 cat(sprintf("- Total Battles (K): %d\n", K))
@@ -204,7 +212,7 @@ mm_results = mm_results |>
 
 mm_results_clean = mm_results |>
   mutate(
-    Species_clean = str_remove(Species, "^net_")
+    Species_clean = Species
   )
 
 # Top 20 by BT log-strength

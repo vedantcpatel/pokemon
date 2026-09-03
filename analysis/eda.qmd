@@ -39,11 +39,11 @@ suppressPackageStartupMessages({
 
 theme_set(theme_minimal(base_size = 12))
 
-matches_path <- "../data/legacy/vgc_matches.csv"
-bt_input_path <- "../data/legacy/bt_input.csv"
-type_lookup_path <- "../data/legacy/pokemon_type_lookup.csv"
+processed_dir <- "../data/processed"          # written by `python -m vgcparse extract`
+formats <- c("gen9vgc2024regg")                # regulation(s) to describe
+species_ref_path <- "../data/reference/species.csv"
 
-out_dir <- "../outputs/eda"
+out_dir <- "../outputs/eda"                    # git-ignored
 plot_dir <- file.path(out_dir, "plots")
 type_plot_dir <- file.path(plot_dir, "type_profiles")
 
@@ -60,220 +60,6 @@ clean_species_name <- function(x) {
   x |>
     stringr::str_remove("^net_") |>
     stringr::str_squish()
-}
-
-showdown_to_api_name <- function(species) {
-  species <- clean_species_name(species)
-
-  special_map <- c(
-    "Type: Null" = "type-null",
-    "Mr. Mime" = "mr-mime",
-    "Mr. Rime" = "mr-rime",
-    "Mime Jr." = "mime-jr",
-    "Farfetch'd" = "farfetchd",
-    "Sirfetch'd" = "sirfetchd",
-    "Nidoran♀" = "nidoran-f",
-    "Nidoran♂" = "nidoran-m",
-    "Wo-Chien" = "wo-chien",
-    "Chien-Pao" = "chien-pao",
-    "Ting-Lu" = "ting-lu",
-    "Chi-Yu" = "chi-yu",
-    "Great Tusk" = "great-tusk",
-    "Scream Tail" = "scream-tail",
-    "Brute Bonnet" = "brute-bonnet",
-    "Flutter Mane" = "flutter-mane",
-    "Slither Wing" = "slither-wing",
-    "Sandy Shocks" = "sandy-shocks",
-    "Iron Treads" = "iron-treads",
-    "Iron Bundle" = "iron-bundle",
-    "Iron Hands" = "iron-hands",
-    "Iron Jugulis" = "iron-jugulis",
-    "Iron Moth" = "iron-moth",
-    "Iron Thorns" = "iron-thorns",
-    "Roaring Moon" = "roaring-moon",
-    "Iron Valiant" = "iron-valiant",
-    "Walking Wake" = "walking-wake",
-    "Iron Leaves" = "iron-leaves",
-    "Gouging Fire" = "gouging-fire",
-    "Raging Bolt" = "raging-bolt",
-    "Iron Boulder" = "iron-boulder",
-    "Iron Crown" = "iron-crown",
-    "Calyrex-Shadow" = "calyrex-shadow-rider",
-    "Calyrex-Ice" = "calyrex-ice-rider",
-    "Urshifu-Rapid-Strike" = "urshifu-rapid-strike",
-    "Urshifu-Single-Strike" = "urshifu-single-strike",
-    "Indeedee-F" = "indeedee-female",
-    "Indeedee-M" = "indeedee-male",
-    "Basculegion-F" = "basculegion-female",
-    "Basculegion-M" = "basculegion-male",
-    "Oinkologne-F" = "oinkologne-female",
-    "Oinkologne-M" = "oinkologne-male",
-    "Meowstic-F" = "meowstic-female",
-    "Meowstic-M" = "meowstic-male",
-    "Palafin-Hero" = "palafin-hero",
-    "Eiscue-Noice" = "eiscue-noice",
-    "Dudunsparce-Three-Segment" = "dudunsparce-three-segment",
-    "Maushold-Four" = "maushold-family-of-four",
-    "Maushold-Three" = "maushold-family-of-three",
-    "Tatsugiri" = "tatsugiri-curly",
-    "Tatsugiri-Droopy" = "tatsugiri-droopy",
-    "Tatsugiri-Stretchy" = "tatsugiri-stretchy",
-    "Tauros-Paldea-Aqua" = "tauros-paldea-aqua-breed",
-    "Tauros-Paldea-Blaze" = "tauros-paldea-blaze-breed",
-    "Tauros-Paldea-Combat" = "tauros-paldea-combat-breed",
-    "Ogerpon-Wellspring" = "ogerpon-wellspring-mask",
-    "Ogerpon-Hearthflame" = "ogerpon-hearthflame-mask",
-    "Ogerpon-Cornerstone" = "ogerpon-cornerstone-mask",
-    "Ogerpon-Teal" = "ogerpon",
-    "Terapagos-Terastal" = "terapagos-terastal",
-    "Terapagos-Stellar" = "terapagos-stellar",
-    "Landorus-Therian" = "landorus-therian",
-    "Landorus-Incarnate" = "landorus-incarnate",
-    "Tornadus-Therian" = "tornadus-therian",
-    "Tornadus-Incarnate" = "tornadus-incarnate",
-    "Thundurus-Therian" = "thundurus-therian",
-    "Thundurus-Incarnate" = "thundurus-incarnate",
-    "Enamorus-Therian" = "enamorus-therian",
-    "Enamorus-Incarnate" = "enamorus-incarnate",
-    "Rotom-Heat" = "rotom-heat",
-    "Rotom-Wash" = "rotom-wash",
-    "Rotom-Frost" = "rotom-frost",
-    "Rotom-Fan" = "rotom-fan",
-    "Rotom-Mow" = "rotom-mow",
-    "Ninetales-Alola" = "ninetales-alola",
-    "Sandslash-Alola" = "sandslash-alola",
-    "Typhlosion-Hisui" = "typhlosion-hisui",
-    "Samurott-Hisui" = "samurott-hisui",
-    "Lilligant-Hisui" = "lilligant-hisui",
-    "Zoroark-Hisui" = "zoroark-hisui",
-    "Braviary-Hisui" = "braviary-hisui",
-    "Avalugg-Hisui" = "avalugg-hisui",
-    "Arcanine-Hisui" = "arcanine-hisui",
-    "Sneasler" = "sneasler",
-    "Overqwil" = "overqwil",
-    "Basculin-White-Striped" = "basculin-white-striped",
-    "Squawkabilly-Blue" = "squawkabilly-blue-plumage",
-    "Squawkabilly-White" = "squawkabilly-white-plumage",
-    "Squawkabilly-Yellow" = "squawkabilly-yellow-plumage",
-    "Squawkabilly-Green" = "squawkabilly-green-plumage",
-    "Lycanroc-Dusk" = "lycanroc-dusk",
-    "Lycanroc-Midnight" = "lycanroc-midnight",
-    "Lycanroc" = "lycanroc-midday",
-    "Polteageist-Antique" = "polteageist-antique",
-    "Sinistea-Antique" = "sinistea-antique",
-    "Poltchageist-Artisan" = "poltchageist-artisan",
-    "Sinistcha-Masterpiece" = "sinistcha-masterpiece",
-    "Wishiwashi-School" = "wishiwashi-school",
-    "Giratina-Origin" = "giratina-origin",
-    "Shaymin-Sky" = "shaymin-sky"
-  )
-
-  api_name <- unname(special_map[species])
-
-  missing_idx <- is.na(api_name)
-  if (any(missing_idx)) {
-    api_name[missing_idx] <- species[missing_idx] |>
-      stringr::str_to_lower() |>
-      stringr::str_replace_all("'", "") |>
-      stringr::str_replace_all("\\.", "") |>
-      stringr::str_replace_all(":", "") |>
-      stringr::str_replace_all("%", "") |>
-      stringr::str_replace_all("♀", "-f") |>
-      stringr::str_replace_all("♂", "-m") |>
-      stringr::str_replace_all("[[:space:]]+", "-")
-  }
-
-  api_name
-}
-
-fetch_types_from_pokeapi <- function(species, api_name) {
-  url <- paste0("https://pokeapi.co/api/v2/pokemon/", api_name)
-
-  result <- tryCatch(
-    jsonlite::fromJSON(url),
-    error = function(e) NULL
-  )
-
-  if (is.null(result) || is.null(result$types)) {
-    return(tibble(
-      Species = species,
-      api_name = api_name,
-      type1 = NA_character_,
-      type2 = NA_character_
-    ))
-  }
-
-  type_tbl <- tibble(
-    slot = result$types$slot,
-    type = result$types$type$name
-  ) |>
-    arrange(slot)
-
-  type1 <- if (nrow(type_tbl) >= 1) type_tbl$type[1] else NA_character_
-  type2 <- if (nrow(type_tbl) >= 2) type_tbl$type[2] else NA_character_
-
-  tibble(
-    Species = species,
-    api_name = api_name,
-    type1 = type1,
-    type2 = type2
-  )
-}
-
-build_type_lookup <- function(species_vec, lookup_path) {
-  target_species <- tibble(
-    Species = sort(unique(clean_species_name(species_vec)))
-  ) |>
-    mutate(api_name = showdown_to_api_name(Species))
-
-  if (file.exists(lookup_path)) {
-    lookup <- readr::read_csv(lookup_path, show_col_types = FALSE)
-
-    if (!"api_name" %in% names(lookup)) {
-      lookup <- lookup |>
-        mutate(api_name = showdown_to_api_name(Species))
-    }
-
-    if (!"type2" %in% names(lookup)) {
-      lookup <- lookup |>
-        mutate(type2 = NA_character_)
-    }
-
-    lookup <- lookup |>
-      mutate(
-        Species = clean_species_name(Species),
-        type2 = dplyr::na_if(type2, "")
-      )
-  } else {
-    lookup <- tibble(
-      Species = character(),
-      api_name = character(),
-      type1 = character(),
-      type2 = character()
-    )
-  }
-
-  missing_species <- target_species |>
-    anti_join(lookup |> select(Species), by = "Species")
-
-  if (nrow(missing_species) > 0) {
-    fetched <- purrr::map2_dfr(
-      missing_species$Species,
-      missing_species$api_name,
-      function(sp, api_nm) {
-        Sys.sleep(0.15)
-        fetch_types_from_pokeapi(sp, api_nm)
-      }
-    )
-
-    lookup <- bind_rows(lookup, fetched) |>
-      distinct(Species, .keep_all = TRUE) |>
-      arrange(Species)
-
-    readr::write_csv(lookup, lookup_path)
-  }
-
-  lookup
 }
 
 pick_label_points <- function(df, n_each = 4) {
@@ -303,15 +89,21 @@ save_plot <- function(plot_obj, filename, width = 10, height = 6, dpi = 320) {
 
 ```{r}
 #| label: data-build
-if (!file.exists(matches_path)) {
-  stop(
-    "Could not find ", matches_path, ".\\n",
-    "This report expects the parsed match file produced by parse_vgc_matches.py."
-  )
-}
+library(arrow)
 
-matches <- readr::read_csv(matches_path, show_col_types = FALSE) |>
+# One row per game with the six sheet species per side, from the parsed pokemon table
+pokemon_tbl <- purrr::map_dfr(formats, function(f) {
+  read_parquet(file.path(processed_dir, f, "pokemon.parquet"),
+               col_select = c("battle_id", "side", "species", "won"))
+})
+
+matches <- pokemon_tbl |>
+  group_by(battle_id, side) |>
+  summarise(team = paste(species, collapse = ";"), won = first(won), .groups = "drop") |>
+  pivot_wider(names_from = side, values_from = c(team, won)) |>
+  transmute(teamA = team_p1, teamB = team_p2, winner_class = as.integer(won_p1)) |>
   mutate(match_id = row_number())
+
 
 required_cols <- c("teamA", "teamB", "winner_class")
 missing_cols <- setdiff(required_cols, names(matches))
@@ -365,11 +157,8 @@ species_stats <- team_long |>
     log10_usage_rate = log10(usage_rate)
   )
 
-type_lookup <- build_type_lookup(species_stats$Species, type_lookup_path) |>
-  mutate(
-    type1 = if_else(is.na(type1), NA_character_, stringr::str_to_title(type1)),
-    type2 = if_else(is.na(type2), NA_character_, stringr::str_to_title(type2))
-  )
+type_lookup <- readr::read_csv(species_ref_path, show_col_types = FALSE) |>
+  transmute(Species = species, type1, type2)
 
 species_with_types <- species_stats |>
   left_join(type_lookup |> select(Species, type1, type2), by = "Species") |>
