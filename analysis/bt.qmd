@@ -22,7 +22,19 @@ read_parquet <- if (requireNamespace("arrow", quietly = TRUE)) arrow::read_parqu
 #    and build Y (outcome) and X (design: +1 on p1, -1 on p2)
 #----------------------------------------------------------
 
-bt_dir = "../data/bt/species_sheet/2024regg"      # pick a variant / regulation
+# Locate the repo root whatever the working directory is (RStudio can evaluate chunks in the
+# project directory rather than the document directory).
+find_root = function(start = getwd()) {
+  d = normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(d, "pokemon.Rproj"))) return(d)
+    parent = dirname(d)
+    if (parent == d) stop("Could not find the repo root (pokemon.Rproj) above ", start)
+    d = parent
+  }
+}
+root = find_root()
+bt_dir = file.path(root, "data", "bt", "species_sheet", "2024regg")   # pick a variant / regulation
 
 matches = read_parquet(file.path(bt_dir, "matches.parquet"))
 design  = read_parquet(file.path(bt_dir, "design_long.parquet"))

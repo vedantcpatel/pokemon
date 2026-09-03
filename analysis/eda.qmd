@@ -34,8 +34,20 @@ read_pq <- function(path, cols = NULL) {
   }
 }
 
-processed_dir <- "../data/processed"     # written by `python -m vgcparse extract`
-reference_dir <- "../data/reference"     # committed static tables
+# Locate the repo root whatever the working directory is (RStudio can evaluate chunks in the
+# project directory rather than the document directory).
+find_root <- function(start = getwd()) {
+  d <- normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(d, "pokemon.Rproj"))) return(d)
+    parent <- dirname(d)
+    if (parent == d) stop("Could not find the repo root (pokemon.Rproj) above ", start)
+    d <- parent
+  }
+}
+root <- find_root()
+processed_dir <- file.path(root, "data", "processed")   # written by `python -m vgcparse extract`
+reference_dir <- file.path(root, "data", "reference")   # committed static tables
 min_games_for_rates <- 100               # species need this many games before a win rate is shown
 
 formats <- list.dirs(processed_dir, full.names = FALSE, recursive = FALSE)
