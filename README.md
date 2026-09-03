@@ -2,11 +2,54 @@
 
 Duke StatSci independent study, 2026. Two linked projects on the same data:
 
-* **Neural-network ranking / battle-outcome modelling** (Jacob You)
+* **Neural-network battle-outcome modelling** (Jacob You)
 * **Generalized Bradley–Terry skill scores per Pokémon** (Vedant Patel)
 
 Both consume the tables produced by the `vgcparse` package in this repo; the BT side uses a
 small subset (team compositions + winner), the NN side uses the full feature set.
+
+## Getting started (from a fresh clone)
+
+You need **Python ≥ 3.9**, **R ≥ 4.2** with RStudio, and about **20 GB of free disk** (6.8 GB of raw
+logs + ~4 GB of parsed tables). Nothing large is in git — the data is downloaded and rebuilt locally.
+
+```bash
+# 1. Clone and open
+git clone git@github.com:vedantcpatel/pokemon.git
+cd pokemon                      # or open pokemon.Rproj in RStudio and use its Terminal tab
+
+# 2. Python package (parser + derived data) and its dependencies
+pip install -e ".[stream,refdata,dev]"
+python -m pytest                # 17 tests on real battles in tests/fixtures (~10 s)
+
+# 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
+pip install huggingface_hub
+python -m vgcparse download     # or `python -m vgcparse import-downloads` if the files are already in ~/Downloads
+
+# 4. Parse -> data/processed/<format>/*.parquet   (~5 ms per battle per core; ~20 min with 4 workers)
+python -m vgcparse extract "data/raw/*.json" --out data/processed --workers 4
+python -m vgcparse summary data/processed          # battles per format, warning counts
+
+# 5. Bradley-Terry inputs -> data/bt/   (a few minutes)
+python -m vgcdata bt --unit species      --team sheet   --out data/bt/species_sheet
+python -m vgcdata bt --unit species_role --team sheet   --out data/bt/species_role_sheet
+python -m vgcdata bt --unit species      --team brought --out data/bt/species_brought
+```
+
+Then in R (once):
+
+```r
+install.packages(c("tidyverse", "arrow", "ggrepel", "patchwork", "Matrix", "glmnet", "rmarkdown", "knitr"))
+# `arrow` can be replaced by the dependency-free `nanoparquet`; the notebooks accept either.
+```
+
+and render the notebooks with RStudio's **Render** button (or `quarto render analysis/eda.qmd`):
+
+* `analysis/eda.qmd` — preliminary EDA over every extracted format (~2–3 min on the full data)
+* `analysis/bt.qmd` — Bradley–Terry fit on one regulation (reads `data/bt/species_sheet/2024regg`)
+
+Everything under `data/raw`, `data/processed`, `data/bt` and every rendered `*.html` is
+git-ignored and reproducible from the steps above.
 
 ## Layout
 
@@ -24,41 +67,29 @@ docs/              data-inventory.md, bradley-terry-notes.md, model notes (LaTeX
 
 Two packages, kept separate on purpose: `vgcparse` turns logs into tables and never interprets them;
 `vgcdata` adds interpretation (roles, cleaning rules, model inputs) that can change without re-parsing.
-Rendered notebooks (`*.html`, `outputs/`) are git-ignored; commit only final figures for the paper.
 
-## Quick start
-
-```bash
-pip install -e ".[stream,dev]"          # pyarrow, pandas, ijson (streaming for the 1.6 GB files), pytest
-pytest                                  # 12 tests on real battles in tests/fixtures
-
-python -m vgcparse import-downloads     # move already-downloaded logs from ~/Downloads into data/raw, or
-python -m vgcparse download             # fetch them from Hugging Face (pip install huggingface_hub)
-
-python -m vgcparse count   "data/raw/*.json"                       # battles per file (streams)
-python -m vgcparse show    data/raw/logs_gen9vgc2023regd.json --table pokemon
-python -m vgcparse extract "data/raw/*.json" --out data/processed --workers 4   # ~5 ms/battle/core
-python -m vgcparse summary data/processed
-
-python -m vgcdata bt --unit species --team sheet --out data/bt/species_sheet     # BT inputs per regulation
-python -m vgcdata roles --formats gen9vgc2024regg                                 # role labels sanity table
-```
-
-Then in Python or R:
+## Using the data
 
 ```python
 from vgcparse import load_table, list_formats
 battles = load_table("battles")                                   # one row per battle, all formats
 mons    = load_table("pokemon", formats=["gen9vgc2025regibo3"])   # one row per (battle, side, team slot)
 moves   = load_table("moves", columns=["battle_id", "turn", "species", "move", "damage_dealt", "ko"])
+
+from vgcdata import clean_battles, assign_splits, add_roles
+battles = assign_splits(clean_battles(battles))                   # shared cleaning + time/series-aware splits
+mons    = add_roles(mons)                                          # physical / special / mixed / support + tags
 ```
 
 ```r
-# R: install.packages("nanoparquet")  (tiny, no system deps)  or install.packages("arrow")
-battles <- nanoparquet::read_parquet("data/processed/gen9vgc2025regi/battles.parquet")
+battles <- arrow::read_parquet("data/processed/gen9vgc2025regi/battles.parquet")   # or nanoparquet::read_parquet
 ```
 
-`analysis/eda.qmd` is the preliminary EDA and `analysis/bt.qmd` the Bradley–Terry fit (tidyverse; render with Quarto or `rmarkdown::render`). Notes for the BT side: `docs/bradley-terry-notes.md`.
+Other CLI commands: `python -m vgcparse count "data/raw/*.json"` (battles per file, streams),
+`python -m vgcparse show data/raw/logs_gen9vgc2023regd.json --table pokemon` (one parsed battle),
+`python -m vgcdata roles --formats gen9vgc2024regg` (role-label sanity table).
+Notes for the BT side: `docs/bradley-terry-notes.md`. Every extractable field with its presence
+rate: `docs/data-inventory.md`.
 
 ## What the parser extracts
 
