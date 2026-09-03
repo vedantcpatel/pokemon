@@ -27,8 +27,8 @@ def iter_battles(path: Union[str, Path], limit: Optional[int] = None,
     path = Path(path)
     if is_lfs_pointer(path):
         raise FileNotFoundError(
-            f"{path} is a git-LFS pointer, not the data file. Run `git lfs pull` "
-            f"or scripts/download_data.py to fetch it.")
+            f"{path} is a git-LFS pointer, not the data file. Run "
+            f"or `python -m vgcparse download` to fetch it.")
     use_stream = (ijson is not None) if stream is None else stream
     n = 0
     if use_stream and ijson is not None:
