@@ -28,7 +28,10 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 # Parquet reader: arrow if installed, otherwise nanoparquet (install.packages("nanoparquet"), no system deps)
 read_pq <- function(path, cols = NULL) {
   if (requireNamespace("arrow", quietly = TRUE)) {
-    as_tibble(arrow::read_parquet(path, col_select = if (is.null(cols)) NULL else all_of(cols)))
+    # arrow captures col_select as a tidyselect expression, so it must be a plain column
+    # vector (or absent) -- an `if (...) NULL else ...` expression there selects nothing.
+    if (is.null(cols)) as_tibble(arrow::read_parquet(path))
+    else as_tibble(arrow::read_parquet(path, col_select = all_of(cols)))
   } else {
     as_tibble(nanoparquet::read_parquet(path, col_select = cols))
   }
