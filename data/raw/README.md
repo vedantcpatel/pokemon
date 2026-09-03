@@ -17,8 +17,8 @@ Total: 936,352 battles, ~6.8 GB. Every file is one JSON object
 
 Ways to fill this folder:
 
-* `python scripts/download_data.py` — downloads from Hugging Face (needs `pip install huggingface_hub`).
-* `powershell scripts/import_downloads.ps1` — moves already-downloaded copies out of `%USERPROFILE%\Downloads`.
+* `python -m vgcparse download` — downloads from Hugging Face (needs `pip install huggingface_hub`).
+* `python -m vgcparse import-downloads` — moves already-downloaded copies out of your Downloads folder.
 
 The `*.json` files here are **git-ignored** (6.8 GB is far over GitHub's LFS quota); every
 collaborator fetches them with the download script. Only this README is committed.

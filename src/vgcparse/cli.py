@@ -4,6 +4,8 @@
     python -m vgcparse count   data/raw/*.json
     python -m vgcparse show    data/raw/logs_gen9vgc2023regd.json [--n 1]
     python -m vgcparse summary data/processed
+    python -m vgcparse download [--only regd regfbo3]    # fetch the raw logs from Hugging Face into data/raw
+    python -m vgcparse import-downloads                  # move already-downloaded logs from ~/Downloads into data/raw
 """
 
 from __future__ import annotations
@@ -57,6 +59,14 @@ def main(argv=None) -> int:
     pm = sub.add_parser("summary", help="print the manifests under a processed dir")
     pm.add_argument("processed", type=Path, default=Path("data/processed"), nargs="?")
 
+    pd_ = sub.add_parser("download", help="download the raw logs from Hugging Face (needs huggingface_hub)")
+    pd_.add_argument("--only", nargs="*", default=None, help="only files whose name contains one of these substrings")
+    pd_.add_argument("--dest", type=Path, default=None, help="default: <repo>/data/raw")
+
+    pi = sub.add_parser("import-downloads", help="move logs_gen9vgc*.json from your Downloads folder into data/raw")
+    pi.add_argument("--src", type=Path, default=Path.home() / "Downloads")
+    pi.add_argument("--dest", type=Path, default=None, help="default: <repo>/data/raw")
+
     a = p.parse_args(argv)
 
     if a.cmd == "extract":
@@ -87,6 +97,38 @@ def main(argv=None) -> int:
             pb = parse_battle(battle_id, ts, log)
             obj = getattr(pb, a.table)
             print(json.dumps(obj, indent=2, default=str))
+        return 0
+
+    raw_default = Path(__file__).resolve().parents[2] / "data" / "raw"
+
+    if a.cmd == "download":
+        from huggingface_hub import HfApi, hf_hub_download
+        repo = "cameronangliss/vgc-battle-logs-sv"
+        dest = a.dest or raw_default
+        dest.mkdir(parents=True, exist_ok=True)
+        files = [f for f in HfApi().list_repo_files(repo, repo_type="dataset") if f.endswith(".json")]
+        if a.only:
+            files = [f for f in files if any(sub in f for sub in a.only)]
+        for f in files:
+            print("downloading", f, file=sys.stderr)
+            hf_hub_download(repo, f, repo_type="dataset", local_dir=dest)
+        print(f"{len(files)} file(s) in {dest}")
+        return 0
+
+    if a.cmd == "import-downloads":
+        import shutil
+        dest = a.dest or raw_default
+        dest.mkdir(parents=True, exist_ok=True)
+        moved = 0
+        for f in sorted(a.src.glob("logs_gen9vgc*.json")):
+            target = dest / f.name
+            if target.exists() and target.stat().st_size == f.stat().st_size:
+                print(f"skip (already present): {f.name}")
+                continue
+            print(f"moving {f.name} ({f.stat().st_size / 1e6:,.0f} MB)")
+            shutil.move(str(f), str(target))
+            moved += 1
+        print(f"{moved} file(s) moved into {dest}")
         return 0
 
     if a.cmd == "summary":

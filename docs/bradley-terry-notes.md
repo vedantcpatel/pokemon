@@ -54,7 +54,7 @@ strength. Compare held-out log-loss against the flat species model — that is t
 "set" matters beyond species.
 
 **Pairwise interactions.** Two cheap routes: explicit terms for pairs with ≥100 co-occurrences
-(~950 parameters, from `pairs.parquet`), or the low-rank form `α_ij = u_i·u_j` in `paper/math/math.tex`
+(~950 parameters, from `pairs.parquet`), or the low-rank form `α_ij = u_i·u_j` in `docs/model-notes-bradley-terry.tex`
 (d = 8–16 → ~3k parameters covering every pair). Fit the low-rank model by alternating ridge steps
 initialised from the additive fit. The `u` vectors are a by-product worth plotting (Pokémon that
 interact alike end up close).

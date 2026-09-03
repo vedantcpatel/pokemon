@@ -18,7 +18,7 @@ library(Matrix)
 read_parquet <- if (requireNamespace("arrow", quietly = TRUE)) arrow::read_parquet else nanoparquet::read_parquet
 
 #----------------------------------------------------------
-# 1. Load BT input (built by `python -m vgcdata bt`, see bt/NOTES.md)
+# 1. Load BT input (built by `python -m vgcdata bt`, see docs/bradley-terry-notes.md)
 #    and build Y (outcome) and X (design: +1 on p1, -1 on p2)
 #----------------------------------------------------------
 

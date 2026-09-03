@@ -14,15 +14,12 @@ small subset (team compositions + winner), the NN side uses the full feature set
 src/vgcparse/      Log parser: tokenizer, team-sheet parser, battle parser, extraction CLI, loaders (records only what logs say)
 src/vgcdata/       Derived data: reference tables, role classification, shared cleaning + splits, BT dataset builder
 tests/             pytest suite (parser + derived data) with small real-battle fixtures
-scripts/           download_data.py (Hugging Face), import_downloads.ps1
+analysis/          Quarto notebooks: eda.qmd (shared EDA), bt.qmd (Bradley–Terry fit)
 data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
-data/raw/          Showdown battle logs (git-ignored; scripts/download_data.py)
+data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse download`)
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
 data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
-analysis/          Shared EDA notebook (eda.qmd)
-bt/                Bradley–Terry project (Vedant): bt.qmd, NOTES.md (data format, baseline fit, avenues)
-nn/                Neural-network project (Jacob)
-docs/              data-inventory.md, model notes (LaTeX), intro draft, reference PDFs
+docs/              data-inventory.md, bradley-terry-notes.md, model notes (LaTeX), intro draft, reference PDFs
 ```
 
 Two packages, kept separate on purpose: `vgcparse` turns logs into tables and never interprets them;
@@ -35,8 +32,8 @@ Rendered notebooks (`*.html`, `outputs/`) are git-ignored; commit only final fig
 pip install -e ".[stream,dev]"          # pyarrow, pandas, ijson (streaming for the 1.6 GB files), pytest
 pytest                                  # 12 tests on real battles in tests/fixtures
 
-# raw data: either move the HF files into data/raw (scripts/import_downloads.ps1) or
-python scripts/download_data.py
+python -m vgcparse import-downloads     # move already-downloaded logs from ~/Downloads into data/raw, or
+python -m vgcparse download             # fetch them from Hugging Face (pip install huggingface_hub)
 
 python -m vgcparse count   "data/raw/*.json"                       # battles per file (streams)
 python -m vgcparse show    data/raw/logs_gen9vgc2023regd.json --table pokemon
@@ -61,7 +58,7 @@ moves   = load_table("moves", columns=["battle_id", "turn", "species", "move", "
 battles <- nanoparquet::read_parquet("data/processed/gen9vgc2025regi/battles.parquet")
 ```
 
-`analysis/eda.qmd` is the preliminary EDA (tidyverse; renders with Quarto or `rmarkdown::render`).
+`analysis/eda.qmd` is the preliminary EDA and `analysis/bt.qmd` the Bradley–Terry fit (tidyverse; render with Quarto or `rmarkdown::render`). Notes for the BT side: `docs/bradley-terry-notes.md`.
 
 ## What the parser extracts
 
