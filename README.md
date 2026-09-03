@@ -57,9 +57,11 @@ moves   = load_table("moves", columns=["battle_id", "turn", "species", "move", "
 ```
 
 ```r
-library(arrow)
-battles <- open_dataset("data/processed", partitioning = NULL) # or read_parquet("data/processed/gen9vgc2025regi/battles.parquet")
+# R: install.packages("nanoparquet")  (tiny, no system deps)  or install.packages("arrow")
+battles <- nanoparquet::read_parquet("data/processed/gen9vgc2025regi/battles.parquet")
 ```
+
+`analysis/eda.qmd` is the preliminary EDA (tidyverse; renders with Quarto or `rmarkdown::render`).
 
 ## What the parser extracts
 

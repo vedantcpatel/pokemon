@@ -14,8 +14,8 @@ format:
 #| label: load-pkgs-data
 
 library(tidyverse)
-library(arrow)
 library(Matrix)
+read_parquet <- if (requireNamespace("arrow", quietly = TRUE)) arrow::read_parquet else nanoparquet::read_parquet
 
 #----------------------------------------------------------
 # 1. Load BT input (built by `python -m vgcdata bt`, see bt/NOTES.md)

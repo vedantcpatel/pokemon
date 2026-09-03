@@ -69,14 +69,29 @@ class _ParquetSink:
             self.writer.close()
 
 
+_INT_SUFFIXES = ("_turn", "_slot", "_selected", "_order", "_length", "_number", "_before", "_after", "_delta")
+_INT_NAMES = {"teamsize", "n_to_bring", "gen", "hit_count", "priority", "level_seen", "member_slot"}
+_FLOAT_SUFFIXES = ("_hp", "_s")
+
+
+def _null_type_for(name: str) -> pa.DataType:
+    """Type to use for a column whose first batch is entirely null, so that the same column
+    has the same type in every output file (older formats lack e.g. p1_selected)."""
+    if name in _INT_NAMES or name.endswith(_INT_SUFFIXES):
+        return pa.int64()
+    if name.endswith(_FLOAT_SUFFIXES) or name in ("final_hp", "hp_on_entry"):
+        return pa.float64()
+    return pa.string()
+
+
 def _widen_schema(schema: pa.Schema) -> pa.Schema:
-    """Nulls inferred from an all-None first batch become string; ints become
-    int64; lists of null become list<string>."""
+    """Nulls inferred from an all-None first batch get a name-based type (see
+    ``_null_type_for``); ints become int64; lists of null become list<string>."""
     fields = []
     for f in schema:
         t = f.type
         if pa.types.is_null(t):
-            t = pa.string()
+            t = _null_type_for(f.name)
         elif pa.types.is_list(t) and pa.types.is_null(t.value_type):
             t = pa.list_(pa.string())
         elif pa.types.is_integer(t):

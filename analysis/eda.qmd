@@ -1,760 +1,489 @@
 ---
-title: "Pokémon VGC Exploratory Data Analysis"
-author: "Vedant Patel and Jacob You"
+title: "Competitive Pokémon (VGC, Scarlet/Violet) — preliminary EDA"
+author: "Jacob You and Vedant Patel"
+date: today
 format:
   html:
     toc: true
     toc-depth: 3
     number-sections: true
-    code-fold: false
-  pdf:
-    toc: true
-    number-sections: true
+    embed-resources: true
+    fig-width: 9
+    fig-height: 5.5
 execute:
   echo: false
   warning: false
   message: false
-editor: visual
 ---
-
-## Purpose
-
-This report provides a descriptive baseline for the new project. The goal is to understand the empirical structure of the metagame before fitting a Bradley--Terry model or comparing Bradley--Terry to other additive team-strength models.
-
-The report focuses on four main questions:
-
-1.  How concentrated is Pokémon usage?
-2.  How are win rates distributed across species?
-3.  How do type, type combinations, and mono/dual typing relate to usage and performance?
-4.  Which Pokémon look overused, underused, overperforming, or underperforming before any adjusted model is fit.
 
 ```{r}
 #| label: setup
-suppressPackageStartupMessages({
-  library(tidyverse)
-  library(scales)
-  library(jsonlite)
-  library(knitr)
-})
+library(tidyverse)
+library(scales)
+library(knitr)
 
 theme_set(theme_minimal(base_size = 12))
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
-processed_dir <- "../data/processed"          # written by `python -m vgcparse extract`
-formats <- c("gen9vgc2024regg")                # regulation(s) to describe
-species_ref_path <- "../data/reference/species.csv"
+# Parquet reader: arrow if installed, otherwise nanoparquet (install.packages("nanoparquet"), no system deps)
+read_pq <- function(path, cols = NULL) {
+  if (requireNamespace("arrow", quietly = TRUE)) {
+    as_tibble(arrow::read_parquet(path, col_select = if (is.null(cols)) NULL else all_of(cols)))
+  } else {
+    as_tibble(nanoparquet::read_parquet(path, col_select = cols))
+  }
+}
 
-out_dir <- "../outputs/eda"                    # git-ignored
-plot_dir <- file.path(out_dir, "plots")
-type_plot_dir <- file.path(plot_dir, "type_profiles")
+processed_dir <- "../data/processed"     # written by `python -m vgcparse extract`
+reference_dir <- "../data/reference"     # committed static tables
+min_games_for_rates <- 100               # species need this many games before a win rate is shown
 
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
-dir.create(type_plot_dir, recursive = TRUE, showWarnings = FALSE)
-
-min_species_appearances_for_stable_winrate <- 100
+formats <- list.dirs(processed_dir, full.names = FALSE, recursive = FALSE)
+formats <- formats[file.exists(file.path(processed_dir, formats, "battles.parquet"))]
 ```
 
-```{r}
-#| label: helpers
-clean_species_name <- function(x) {
-  x |>
-    stringr::str_remove("^net_") |>
-    stringr::str_squish()
-}
+## Purpose
 
-pick_label_points <- function(df, n_each = 4) {
-  bind_rows(
-    df |> slice_max(order_by = n_team_appearances, n = n_each, with_ties = FALSE),
-    df |>
-      filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
-      slice_max(order_by = raw_win_rate, n = n_each, with_ties = FALSE),
-    df |>
-      filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
-      slice_min(order_by = raw_win_rate, n = n_each, with_ties = FALSE)
-  ) |>
-    distinct(Species_clean, .keep_all = TRUE)
-}
-
-save_plot <- function(plot_obj, filename, width = 10, height = 6, dpi = 320) {
-  ggplot2::ggsave(
-    filename = filename,
-    plot = plot_obj,
-    width = width,
-    height = height,
-    dpi = dpi,
-    bg = "white"
-  )
-}
-```
+This report is the descriptive baseline for the project: what the games look like, how
+concentrated species usage is, how usage relates to winning, and which non-species features
+(items, abilities, tera types, roles, team partners) vary enough to matter. It runs on whatever
+formats have been extracted into `data/processed/`; the regulation with the most games is used
+for the species-level plots so that all games in a plot share one legal Pokémon pool.
 
 ```{r}
-#| label: data-build
-library(arrow)
-
-# One row per game with the six sheet species per side, from the parsed pokemon table
-pokemon_tbl <- purrr::map_dfr(formats, function(f) {
-  read_parquet(file.path(processed_dir, f, "pokemon.parquet"),
-               col_select = c("battle_id", "side", "species", "won"))
-})
-
-matches <- pokemon_tbl |>
-  group_by(battle_id, side) |>
-  summarise(team = paste(species, collapse = ";"), won = first(won), .groups = "drop") |>
-  pivot_wider(names_from = side, values_from = c(team, won)) |>
-  transmute(teamA = team_p1, teamB = team_p2, winner_class = as.integer(won_p1)) |>
-  mutate(match_id = row_number())
-
-
-required_cols <- c("teamA", "teamB", "winner_class")
-missing_cols <- setdiff(required_cols, names(matches))
-if (length(missing_cols) > 0) {
-  stop("Missing required columns in vgc_matches.csv: ", paste(missing_cols, collapse = ", "))
+#| label: load
+int_cols <- c("p1_selected", "p2_selected", "teamsize", "series_length", "game_number", "rating_before",
+              "rating_after", "tera_turn", "faint_turn", "brought_order")
+read_fmt <- function(f, table, cols = NULL) {
+  read_pq(file.path(processed_dir, f, paste0(table, ".parquet")), cols) |>
+    mutate(across(any_of(int_cols), as.integer)) |>      # all-null columns can come back typed as character
+    mutate(format_id = f, .before = 1)
 }
 
-team_a_long <- matches |>
-  transmute(
-    match_id,
-    side = "A",
-    won = winner_class == 1,
-    Species = teamA
-  ) |>
-  tidyr::separate_rows(Species, sep = ";") |>
-  mutate(Species = clean_species_name(Species)) |>
-  filter(!is.na(Species), Species != "") |>
-  distinct(match_id, side, Species, .keep_all = TRUE)
+battles <- map_dfr(formats, read_fmt, table = "battles") |>
+  mutate(date = as_date(as_datetime(upload_ts)))
 
-team_b_long <- matches |>
-  transmute(
-    match_id,
-    side = "B",
-    won = winner_class == 0,
-    Species = teamB
-  ) |>
-  tidyr::separate_rows(Species, sep = ";") |>
-  mutate(Species = clean_species_name(Species)) |>
-  filter(!is.na(Species), Species != "") |>
-  distinct(match_id, side, Species, .keep_all = TRUE)
+players <- map_dfr(formats, read_fmt, table = "players",
+                   cols = c("battle_id", "side", "name", "rating_before", "won", "n_brought", "n_protects",
+                            "n_switch_actions", "n_terastallized", "tera_turn"))
 
-team_long <- bind_rows(team_a_long, team_b_long)
+pokemon <- map_dfr(formats, read_fmt, table = "pokemon",
+                   cols = c("battle_id", "side", "member_slot", "species", "base_species", "item", "ability",
+                            "move1", "move2", "move3", "move4", "tera_type", "brought", "lead",
+                            "terastallized", "tera_turn", "fainted", "won"))
 
-n_matches <- n_distinct(matches$match_id)
-n_teams <- 2 * n_matches
+# ---- the shared cleaning rules (same as vgcdata.clean.clean_battles) ----
+benign_rules <- c("Tera Type Preview", "HP Percentage Mod", "Endless Battle Clause", "Evasion Moves Clause",
+                  "Sleep Moves Clause", "OHKO Clause", "Mega Rayquaza Clause", "Cancel Mod", "Evasion Clause",
+                  "Evasion Abilities Clause", "Evasion Items Clause", "Sleep Clause Mod", "Accuracy Moves Clause")
+battles <- battles |>
+  mutate(bad_rules = map_lgl(nonstandard_rules, ~ length(.x) > 0 && !all(.x %in% benign_rules))) |>
+  filter(!bad_rules, !tie, result_type != "timeout", winner_side %in% c("p1", "p2"))
+players <- semi_join(players, battles, by = "battle_id")
+pokemon <- semi_join(pokemon, battles, by = "battle_id")
 
-species_stats <- team_long |>
-  group_by(Species) |>
-  summarise(
-    n_team_appearances = n(),
-    n_matches_present = n_distinct(match_id),
-    wins = sum(won, na.rm = TRUE),
-    losses = n_team_appearances - wins,
-    raw_win_rate = wins / n_team_appearances,
-    usage_rate = n_team_appearances / n_teams,
-    .groups = "drop"
-  ) |>
-  arrange(desc(usage_rate)) |>
-  mutate(
-    Species_clean = Species,
-    log10_usage_rate = log10(usage_rate)
-  )
+# regulation = format without the Bo3 suffix (Bo1 and Bo3 share the legal Pokemon pool)
+battles <- battles |> mutate(regulation = str_remove(str_remove(format_id, "gen9vgc"), "bo3$"))
+focus <- battles |> count(regulation, sort = TRUE) |> slice(1) |> pull(regulation)
+focus_ids <- battles |> filter(regulation == focus) |> pull(battle_id)
 
-type_lookup <- readr::read_csv(species_ref_path, show_col_types = FALSE) |>
-  transmute(Species = species, type1, type2)
+# ---- move categories and roles (same rule as vgcdata.roles) ----
+moves_ref <- read_csv(file.path(reference_dir, "moves.csv"), show_col_types = FALSE) |>
+  select(move_id, category)
+species_ref <- read_csv(file.path(reference_dir, "species.csv"), show_col_types = FALSE) |>
+  select(species, type1, type2, base_spe, bst) |>
+  distinct(species, .keep_all = TRUE)
 
-species_with_types <- species_stats |>
-  left_join(type_lookup |> select(Species, type1, type2), by = "Species") |>
-  mutate(
-    is_dual_type = !is.na(type2),
-    type_structure = if_else(is_dual_type, "Dual-type", "Monotype"),
-    primary_type = type1,
-    type_combo = dplyr::case_when(
-      !is.na(type1) & !is.na(type2) ~ purrr::map2_chr(type1, type2, ~ paste(sort(c(.x, .y)), collapse = "/")),
-      !is.na(type1) ~ type1,
-      TRUE ~ "Unknown"
-    )
-  )
-
-unmatched_species <- species_with_types |>
-  filter(is.na(type1)) |>
-  arrange(desc(n_team_appearances))
-
-species_type_long <- species_with_types |>
-  select(Species, Species_clean, n_team_appearances, n_matches_present, wins, losses,
-         raw_win_rate, usage_rate, log10_usage_rate, type1, type2, type_structure) |>
-  pivot_longer(
-    cols = c(type1, type2),
-    names_to = "type_slot",
-    values_to = "Type",
-    values_drop_na = TRUE
-  )
-
-type_summary <- species_type_long |>
-  group_by(Type) |>
-  summarise(
-    n_species = n_distinct(Species),
-    total_team_appearances = sum(n_team_appearances, na.rm = TRUE),
-    any_type_usage_rate = total_team_appearances / n_teams,
-    weighted_win_rate = weighted.mean(raw_win_rate, w = n_team_appearances, na.rm = TRUE),
-    mean_species_win_rate = mean(raw_win_rate, na.rm = TRUE),
-    median_species_win_rate = median(raw_win_rate, na.rm = TRUE),
-    mean_species_usage_rate = mean(usage_rate, na.rm = TRUE),
-    median_species_usage_rate = median(usage_rate, na.rm = TRUE),
-    .groups = "drop"
-  )
-
-type_top_used <- species_type_long |>
-  group_by(Type) |>
-  slice_max(order_by = n_team_appearances, n = 1, with_ties = FALSE) |>
-  ungroup() |>
-  transmute(
-    Type,
-    top_used_species = Species_clean,
-    top_used_usage_rate = usage_rate
-  )
-
-type_top_win <- species_type_long |>
-  filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
-  group_by(Type) |>
-  slice_max(order_by = raw_win_rate, n = 1, with_ties = FALSE) |>
-  ungroup() |>
-  transmute(
-    Type,
-    top_winrate_species = Species_clean,
-    top_winrate = raw_win_rate
-  )
-
-type_summary <- type_summary |>
-  left_join(type_top_used, by = "Type") |>
-  left_join(type_top_win, by = "Type") |>
-  arrange(desc(total_team_appearances))
-
-primary_type_summary <- species_with_types |>
-  filter(!is.na(primary_type)) |>
-  group_by(primary_type) |>
-  summarise(
-    n_species = n(),
-    total_team_appearances = sum(n_team_appearances, na.rm = TRUE),
-    primary_type_usage_rate = total_team_appearances / n_teams,
-    weighted_win_rate = weighted.mean(raw_win_rate, w = n_team_appearances, na.rm = TRUE),
-    .groups = "drop"
-  ) |>
-  arrange(desc(total_team_appearances))
-
-type_combo_summary <- species_with_types |>
-  filter(type_combo != "Unknown") |>
-  group_by(type_combo) |>
-  summarise(
-    n_species = n(),
-    total_team_appearances = sum(n_team_appearances, na.rm = TRUE),
-    combo_usage_rate = total_team_appearances / n_teams,
-    weighted_win_rate = weighted.mean(raw_win_rate, w = n_team_appearances, na.rm = TRUE),
-    .groups = "drop"
-  ) |>
-  arrange(desc(total_team_appearances))
-
-usage_fit <- lm(raw_win_rate ~ log10_usage_rate, data = species_with_types)
-
-species_with_types <- species_with_types |>
-  mutate(
-    predicted_win_rate_from_usage = as.numeric(stats::predict(usage_fit, newdata = species_with_types)),
-    usage_win_residual = raw_win_rate - predicted_win_rate_from_usage
-  )
-
-usage_vs_winrate_residuals <- species_with_types |>
-  arrange(desc(usage_win_residual))
-
-usage_mean <- mean(species_with_types$usage_rate, na.rm = TRUE)
-win_mean <- mean(species_with_types$raw_win_rate, na.rm = TRUE)
-
-species_with_types <- species_with_types |>
-  mutate(
-    usage_win_quadrant = case_when(
-      usage_rate >= usage_mean & raw_win_rate >= win_mean ~ "Popular + winning",
-      usage_rate >= usage_mean & raw_win_rate < win_mean ~ "Popular + below-average win rate",
-      usage_rate < usage_mean & raw_win_rate >= win_mean ~ "Niche + winning",
-      TRUE ~ "Niche + below-average win rate"
-    )
-  )
-
-label_df <- species_with_types |>
-  filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
-  arrange(desc(abs(usage_win_residual))) |>
-  slice_head(n = 15)
-
-readr::write_csv(species_with_types, file.path(out_dir, "species_stats.csv"))
-readr::write_csv(type_summary, file.path(out_dir, "type_summary.csv"))
-readr::write_csv(primary_type_summary, file.path(out_dir, "primary_type_summary.csv"))
-readr::write_csv(type_combo_summary, file.path(out_dir, "type_combo_summary.csv"))
-readr::write_csv(usage_vs_winrate_residuals, file.path(out_dir, "usage_vs_winrate_residuals.csv"))
-readr::write_csv(unmatched_species, file.path(out_dir, "unmatched_species_for_type_lookup.csv"))
+to_id <- function(x) str_to_lower(str_remove_all(x, "[^A-Za-z0-9]"))
+cat_of <- deframe(moves_ref)
+cat_or_na <- function(m) unname(cat_of[to_id(m)])
+pokemon <- pokemon |>
+  mutate(across(move1:move4, cat_or_na, .names = "cat_{.col}"),
+         n_phys = rowSums(across(starts_with("cat_"), ~ coalesce(.x == "Physical", FALSE))),
+         n_spec = rowSums(across(starts_with("cat_"), ~ coalesce(.x == "Special", FALSE)))) |>
+  mutate(role = case_when(n_phys + n_spec <= 1 ~ "support",
+                          n_spec == 0 ~ "physical",
+                          n_phys == 0 ~ "special",
+                          TRUE ~ "mixed")) |>
+  left_join(species_ref, by = "species")
 ```
 
 ## Sample overview
 
 ```{r}
-overview_tbl <- tibble(
-  Metric = c(
-    "Parsed matches",
-    "Total teams",
-    "Unique observed species",
-    "Species with missing type information"),
-  Value = c(
-    comma(n_matches),
-    comma(n_teams),
-    comma(nrow(species_with_types)),
-    comma(nrow(unmatched_species))
-    )
-)
-
-kable(overview_tbl, col.names = c("Quantity", "Value"))
+#| label: overview
+battles |>
+  group_by(format_name) |>
+  summarise(games = n(),
+            from = min(date), to = max(date),
+            ladder = percent(mean(rated_kind == "ladder"), 1),
+            tournament = percent(mean(rated_kind == "tournament"), 1),
+            forfeit = percent(mean(result_type == "forfeit"), 1),
+            `median turns` = median(n_turns),
+            .groups = "drop") |>
+  arrange(desc(games)) |>
+  kable(caption = "Games per format after the shared cleaning rules (ties, timeouts and non-standard rule sets removed)")
 ```
 
-## Species usage and raw win-rate baseline
+The species-level sections below use **regulation `r focus`** (`r comma(length(focus_ids))` games), the
+largest one extracted so far.
 
-This section gives the non-model baseline for individual Pokémon. Usage rate is the fraction of teams containing a species. Raw win rate is the fraction of those team appearances that resulted in a win.
-
-### Usage-rate distribution
+## What a game looks like
 
 ```{r}
-p_usage_dist <- species_with_types |>
-  ggplot(aes(x = usage_rate)) +
-  geom_histogram(bins = 35) +
-  scale_x_log10(labels = label_percent(accuracy = 0.1)) +
-  labs(
-    title = "Distribution of Pokémon usage rates",
-    subtitle = "Usage rate = share of teams in the parsed sample containing that species",
-    x = "Usage rate (log scale)",
-    y = "Number of species"
-  )
+#| label: turns-duration
+p1 <- battles |>
+  ggplot(aes(n_turns)) +
+  geom_histogram(binwidth = 1, fill = "steelblue", colour = "white") +
+  coord_cartesian(xlim = c(0, 30)) +
+  labs(title = "Game length", x = "Turns", y = "Games")
 
-p_usage_dist
-save_plot(p_usage_dist, file.path(plot_dir, "01_usage_rate_distribution.png"))
+p2 <- battles |>
+  filter(!is.na(duration_s), duration_s < 1800) |>
+  ggplot(aes(duration_s / 60)) +
+  geom_histogram(binwidth = 1, fill = "steelblue", colour = "white") +
+  labs(title = "Wall-clock length", x = "Minutes (first to last timestamp)", y = "Games")
+
+if (requireNamespace("patchwork", quietly = TRUE)) patchwork::wrap_plots(p1, p2) else { print(p1); print(p2) }
 ```
 
 ```{r}
-most_used_tbl <- species_with_types |>
-  arrange(desc(usage_rate)) |>
-  transmute(
-    Species = Species_clean,
-    `Primary type` = primary_type,
-    `Team appearances` = n_team_appearances,
-    `Usage rate` = percent(usage_rate, accuracy = 0.01),
-    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1)
-  ) |>
-  slice_head(n = 15)
-
-kable(most_used_tbl, align = c("l", "l", "r", "r", "r"), caption = "Most used species in the sample")
+#| label: result-type
+battles |>
+  count(format_name, result_type) |>
+  group_by(format_name) |> mutate(share = n / sum(n)) |> ungroup() |>
+  ggplot(aes(x = fct_reorder(format_name, n, sum), y = share, fill = result_type)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = percent) +
+  scale_fill_manual(values = c(ko = "steelblue", forfeit = "firebrick")) +
+  labs(title = "How games end", x = NULL, y = "Share of games", fill = NULL)
 ```
 
-### Raw win-rate distribution
+About a quarter of games end by forfeit. The board state at the forfeit is fully recorded, so
+these are kept (flagged) rather than dropped; whether they count as outcomes is a modelling choice.
+
+## Player rating
+
+Only rated ladder games carry an Elo (`r percent(mean(battles$rated_kind == "ladder"), 1)` of this
+sample; the majority of the large 2025–2026 Bo3 files). Elo is the single strongest predictor of the
+outcome and the main confounder for species strength, so both projects need it as a covariate.
 
 ```{r}
-p_win_dist <- species_with_types |>
-  ggplot(aes(x = raw_win_rate)) +
-  geom_histogram(bins = 35) +
-  scale_x_continuous(labels = label_percent(accuracy = 1)) +
-  labs(
-    title = "Distribution of raw species win rates",
-    x = "Raw win rate",
-    y = "Number of species"
-  )
+#| label: elo
+elo <- players |>
+  filter(!is.na(rating_before)) |>
+  select(battle_id, side, rating_before) |>
+  pivot_wider(names_from = side, values_from = rating_before) |>
+  inner_join(battles |> select(battle_id, winner_side), by = "battle_id") |>
+  mutate(diff = p1 - p2, p1_won = winner_side == "p1")
 
-p_win_dist
-save_plot(p_win_dist, file.path(plot_dir, "02_raw_win_rate_distribution.png"))
-```
+p1 <- players |>
+  filter(!is.na(rating_before)) |>
+  ggplot(aes(rating_before)) +
+  geom_histogram(binwidth = 25, fill = "steelblue", colour = "white") +
+  labs(title = "Elo in rated games", x = "Elo before the game", y = "Player-games")
 
-```{r}
-strongest_raw_tbl <- species_with_types |>
-  filter(n_team_appearances >= min_species_appearances_for_stable_winrate) |>
-  arrange(desc(raw_win_rate)) |>
-  transmute(
-    Species = Species_clean,
-    `Primary type` = primary_type,
-    `Team appearances` = n_team_appearances,
-    `Usage rate` = percent(usage_rate, accuracy = 0.01),
-    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1)
-  ) |>
-  slice_head(n = 15)
-
-kable(strongest_raw_tbl, align = c("l", "l", "r", "r", "r"), caption = "Highest raw win-rate species among reasonably common Pokémon")
-```
-
-### Usage rate versus raw win rate
-
-This is especially relevant for the later modeling section. Popular Pokémon often have good win rates, but not always. A Bradley--Terry or additive model should help separate true contribution from simple popularity and team context.
-
-```{r}
-p_usage_vs_win <- species_with_types |>
-  ggplot(aes(x = usage_rate, y = raw_win_rate)) +
-  geom_point(aes(size = n_team_appearances, colour = primary_type), alpha = 0.70) +
-  geom_smooth(method = "lm", se = FALSE, linewidth = 0.7, colour = "black") +
-  ggrepel::geom_text_repel(
-    data = label_df,
-    aes(label = Species_clean),
-    size = 3,
-    show.legend = FALSE,
-    nudge_y = 0.002,
-    seed = 123,
-    box.padding = 0.25,
-    point.padding = 0.2,
-    min.segment.length = 0,
-    max.overlaps = Inf
-  ) +
-  scale_x_log10(labels = label_percent(accuracy = 0.1)) +
-  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+p2 <- elo |>
+  mutate(bin = cut(diff, breaks = seq(-400, 400, 50), include.lowest = TRUE)) |>
+  filter(!is.na(bin)) |>
+  group_by(bin) |>
+  summarise(win = mean(p1_won), n = n(), mid = mean(diff), .groups = "drop") |>
+  ggplot(aes(mid, win)) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "gray50") +
+  geom_point(aes(size = n), colour = "steelblue") +
+  geom_smooth(method = "glm", method.args = list(family = binomial), se = FALSE, colour = "firebrick") +
+  scale_y_continuous(labels = percent) +
   guides(size = "none") +
-  labs(
-    title = "Usage rate versus raw win rate",
-    subtitle = "Labels mark the deviations from usage-to-win trend",
-    x = "Usage rate (log scale)",
-    y = "Raw win rate",
-    colour = "Primary type"
-  )
+  labs(title = "Win probability vs Elo gap", x = "Elo(p1) - Elo(p2)", y = "P(p1 wins)")
 
-p_usage_vs_win
-save_plot(p_usage_vs_win, file.path(plot_dir, "03_usage_vs_raw_win_rate.png"))
+if (requireNamespace("patchwork", quietly = TRUE)) patchwork::wrap_plots(p1, p2) else { print(p1); print(p2) }
 ```
 
 ```{r}
-p_quadrants <- species_with_types |>
-  ggplot(aes(x = usage_rate, y = raw_win_rate, colour = usage_win_quadrant)) +
-  geom_point(aes(size = n_team_appearances), alpha = 0.75) +
-  geom_vline(xintercept = usage_mean, linetype = "dashed") +
-  geom_hline(yintercept = win_mean, linetype = "dashed") +
-  scale_x_log10(labels = label_percent(accuracy = 0.1)) +
-  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+#| label: elo-baseline
+elo_fit <- glm(p1_won ~ diff, family = binomial, data = elo)
+kable(tibble(`games with Elo` = comma(nrow(elo)),
+             `p1 win rate` = percent(mean(elo$p1_won), 0.1),
+             `Elo-only accuracy` = percent(mean((predict(elo_fit, type = "response") > 0.5) == elo$p1_won), 0.1),
+             `Elo-only log-loss` = round(-mean(elo$p1_won * log(fitted(elo_fit)) + (1 - elo$p1_won) * log(1 - fitted(elo_fit))), 4)),
+      caption = "Elo alone as a baseline predictor (in-sample, logistic regression on the Elo difference)")
+```
+
+## Species usage
+
+```{r}
+#| label: usage-data
+n_teams <- 2 * length(focus_ids)
+sheet <- pokemon |> filter(battle_id %in% focus_ids)
+
+species_stats <- sheet |>
+  group_by(species) |>
+  summarise(n_teams_with = n(),
+            usage = n_teams_with / n_teams,
+            win_rate = mean(won),
+            bring_rate = mean(brought),
+            lead_rate = mean(lead),
+            tera_rate = mean(terastallized[brought]),
+            type1 = first(type1), type2 = first(type2), base_spe = first(base_spe),
+            .groups = "drop") |>
+  arrange(desc(usage))
+```
+
+```{r}
+#| label: usage-top
+species_stats |>
+  slice_max(usage, n = 30) |>
+  ggplot(aes(x = fct_reorder(species, usage), y = usage)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  scale_y_continuous(labels = percent) +
+  labs(title = paste0("Most used species — ", focus), x = NULL, y = "Share of teams (6 on the sheet)")
+```
+
+```{r}
+#| label: usage-concentration
+species_stats |>
+  mutate(rank = row_number(), cum_share = cumsum(n_teams_with) / sum(n_teams_with)) |>
+  ggplot(aes(rank, cum_share)) +
+  geom_line(colour = "steelblue", linewidth = 1) +
+  geom_hline(yintercept = c(0.9, 0.99), linetype = "dashed", colour = "gray50") +
+  scale_x_log10() +
+  scale_y_continuous(labels = percent) +
+  labs(title = "Usage is heavily concentrated", x = "Species rank (log scale)", y = "Cumulative share of team slots")
+```
+
+```{r}
+#| label: usage-table
+species_stats |>
+  mutate(rank = row_number()) |>
+  summarise(`species seen` = n(),
+            `covering 90 % of slots` = min(rank[cumsum(n_teams_with) / sum(n_teams_with) >= 0.9]),
+            `covering 99 % of slots` = min(rank[cumsum(n_teams_with) / sum(n_teams_with) >= 0.99]),
+            `with >= 100 games` = sum(n_teams_with >= 100),
+            `seen < 10 times` = sum(n_teams_with < 10)) |>
+  kable(caption = "How many species carry the metagame")
+```
+
+## Usage versus win rate
+
+```{r}
+#| label: usage-vs-win
+common <- species_stats |> filter(n_teams_with >= min_games_for_rates)
+labels <- bind_rows(slice_max(common, usage, n = 6),
+                    slice_max(common, win_rate, n = 5),
+                    slice_min(common, win_rate, n = 5)) |> distinct(species, .keep_all = TRUE)
+
+p <- common |>
+  ggplot(aes(usage, win_rate)) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "gray50") +
+  geom_point(aes(size = n_teams_with), colour = "steelblue", alpha = 0.6) +
+  scale_x_log10(labels = percent) +
+  scale_y_continuous(labels = percent) +
   guides(size = "none") +
-  labs(
-    title = "Species grouped by popularity and performance",
-    subtitle = "Quadrants are defined using the sample means of usage and win rate",
-    x = "Usage rate (log scale)",
-    y = "Raw win rate",
-    colour = "Quadrant"
-  )
-
-p_quadrants
-save_plot(p_quadrants, file.path(plot_dir, "04_usage_vs_raw_win_rate_quadrants.png"))
-```
-
-### Usage-adjusted residual EDA
-
-A simple linear fit of raw win rate on log usage gives a rough first-pass adjustment. This is useful for flagging species that look stronger or weaker than their popularity would suggest.
-
-```{r}
-p_resid <- species_with_types |>
-  ggplot(aes(x = usage_win_residual)) +
-  geom_histogram(bins = 35) +
-  labs(
-    title = "Residual win rate after regressing on log usage",
-    x = "Usage-adjusted raw win-rate residual",
-    y = "Number of species"
-  )
-
-p_resid
-save_plot(p_resid, file.path(plot_dir, "05_usage_adjusted_residual_distribution.png"))
+  labs(title = "Usage vs raw win rate (species with >= 100 games)",
+       subtitle = "The most-used species all sit near 50 %: popularity and raw win rate are nearly unrelated at the top",
+       x = "Usage (log scale)", y = "Win rate of teams carrying the species")
+if (requireNamespace("ggrepel", quietly = TRUE)) {
+  p + ggrepel::geom_text_repel(data = labels, aes(label = species), size = 3, max.overlaps = Inf)
+} else p
 ```
 
 ```{r}
-resid_pos_tbl <- usage_vs_winrate_residuals |>
-  filter(n_team_appearances >= 10) |>
-  transmute(
-    Species = Species_clean,
-    `Primary type` = primary_type,
-    `Usage rate` = percent(usage_rate, accuracy = 0.01),
-    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1),
-    `Residual` = round(usage_win_residual, 4),
-    `Team appearances` = n_team_appearances
-  ) |>
-  slice_head(n = 12)
-
-resid_neg_tbl <- usage_vs_winrate_residuals |>
-  arrange(usage_win_residual) |>
-  filter(n_team_appearances >= 10) |>
-  transmute(
-    Species = Species_clean,
-    `Primary type` = primary_type,
-    `Usage rate` = percent(usage_rate, accuracy = 0.01),
-    `Raw win rate` = percent(raw_win_rate, accuracy = 0.1),
-    `Residual` = round(usage_win_residual, 4),
-    `Team appearances` = n_team_appearances
-  ) |>
-  slice_head(n = 12)
-
-kable(resid_pos_tbl, caption = "Largest positive usage-adjusted residuals (team appearances >= 10)")
-kable(resid_neg_tbl, caption = "Largest negative usage-adjusted residuals (team appearances >= 10)")
+#| label: winrate-spread
+common |>
+  ggplot(aes(win_rate)) +
+  geom_histogram(binwidth = 0.01, fill = "steelblue", colour = "white") +
+  geom_vline(xintercept = 0.5, linetype = "dashed", colour = "gray50") +
+  scale_x_continuous(labels = percent) +
+  labs(title = "Raw win rates are tightly clustered", x = "Win rate (species with >= 100 games)", y = "Species")
 ```
 
-## Type distribution and type-level EDA
+Raw win rate is a poor ranking on its own: a species' rate is the average over the teams and
+players that carry it. That is the motivation for the Bradley–Terry and neural models.
 
-This section studies the spread of Pokémon types in the metagame. Because dual-type species contribute to both of their types, inclusive type totals can add up to more than 100% of teams.
+## Bring rate and leads
 
-### Type spread in the sample
+On the sheet is not the same as in the game. `bring_rate` is how often a species on the sheet was
+actually brought; `lead_rate` how often it led. Both are decisions the player makes after seeing
+the opponent's six.
 
 ```{r}
-p_type_total <- type_summary |>
-  mutate(Type = forcats::fct_reorder(Type, total_team_appearances)) |>
-  ggplot(aes(x = Type, y = total_team_appearances)) +
+#| label: bring-lead
+common |>
+  slice_max(usage, n = 25) |>
+  select(species, bring_rate, lead_rate) |>
+  pivot_longer(-species, names_to = "measure") |>
+  mutate(measure = recode(measure, bring_rate = "brought (of sheet appearances)", lead_rate = "led")) |>
+  ggplot(aes(x = fct_reorder(species, value, .fun = max), y = value, fill = measure)) +
+  geom_col(position = "dodge") +
+  coord_flip() +
+  scale_y_continuous(labels = percent) +
+  scale_fill_manual(values = c("steelblue", "goldenrod")) +
+  labs(title = "Bring and lead rates of the 25 most-used species", x = NULL, y = NULL, fill = NULL) +
+  theme(legend.position = "bottom")
+```
+
+## Items, abilities, tera types
+
+```{r}
+#| label: items-abilities-tera
+#| fig-height: 8
+top_of <- function(col, n = 15) sheet |> count({{ col }}, sort = TRUE) |> slice_head(n = n) |>
+  mutate(share = n / nrow(sheet), what = rlang::as_name(rlang::enquo(col))) |> rename(value = {{ col }})
+bind_rows(top_of(item), top_of(ability), top_of(tera_type)) |>
+  mutate(key = paste(value, what, sep = "\r")) |>      # unique per facet so bars sort within each panel
+  ggplot(aes(x = fct_reorder(key, share), y = share)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  facet_wrap(~ what, scales = "free", ncol = 1) +
+  scale_x_discrete(labels = function(x) str_remove(x, "\r.*$")) +
+  scale_y_continuous(labels = percent) +
+  labs(title = "Most common items, abilities and tera types (share of sheet Pokemon)", x = NULL, y = NULL)
+```
+
+```{r}
+#| label: tera-timing
+tera_share <- sheet |> filter(brought) |> summarise(share = mean(terastallized)) |> pull(share)
+sheet |>
+  filter(terastallized) |>
+  count(tera_turn) |>
+  mutate(share = n / sum(n)) |>
+  filter(tera_turn <= 12) |>
+  ggplot(aes(tera_turn, share)) +
+  geom_col(fill = "steelblue") +
+  scale_x_continuous(breaks = 1:12) +
+  scale_y_continuous(labels = percent) +
+  labs(title = sprintf("When players terastallize (%s of brought Pokemon tera)", percent(tera_share, 1)),
+       x = "Turn", y = "Share of terastallizations")
+```
+
+## Roles
+
+Role is derived from the four moves on the sheet: `physical` / `special` (≥ 2 attacking moves of one
+category), `mixed`, or `support` (≤ 1 attacking move). Same definition as `vgcdata.roles`.
+
+```{r}
+#| label: roles
+p1 <- sheet |>
+  count(role) |>
+  mutate(share = n / sum(n)) |>
+  ggplot(aes(x = fct_reorder(role, share), y = share)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  scale_y_continuous(labels = percent) +
+  labs(title = "Role mix of sheet Pokemon", x = NULL, y = NULL)
+
+team_roles <- sheet |>
+  group_by(battle_id, side, won) |>
+  summarise(n_support = sum(role == "support"), .groups = "drop")
+p2 <- team_roles |>
+  count(n_support, won) |>
+  group_by(n_support) |> mutate(share = n / sum(n), total = sum(n)) |> ungroup() |>
+  filter(won, total >= 100) |>
+  ggplot(aes(n_support, share)) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "gray50") +
+  geom_col(fill = "steelblue") +
+  scale_y_continuous(labels = percent) +
+  labs(title = "Win rate by support count", x = "Support Pokemon on the sheet (of 6)", y = "Win rate")
+
+if (requireNamespace("patchwork", quietly = TRUE)) patchwork::wrap_plots(p1, p2) else { print(p1); print(p2) }
+```
+
+```{r}
+#| label: role-split
+sheet |>
+  filter(species %in% common$species) |>
+  count(species, role) |>
+  group_by(species) |> mutate(share = n / sum(n), total = sum(n)) |> ungroup() |>
+  group_by(species) |> filter(max(share) < 0.85) |> ungroup() |>
+  filter(total >= 500) |>
+  ggplot(aes(x = fct_reorder(species, total), y = share, fill = role)) +
   geom_col() +
   coord_flip() +
-  labs(
-    title = "Type distribution by total team appearances",
-    x = "Type",
-    y = "Total team appearances"
-  )
-
-p_type_total
-save_plot(p_type_total, file.path(plot_dir, "06_type_total_team_appearances.png"))
+  scale_y_continuous(labels = percent) +
+  scale_fill_manual(values = c(physical = "steelblue", special = "firebrick", mixed = "goldenrod", support = "darkgreen")) +
+  labs(title = "Species that are run in more than one role (>= 500 games, no role above 85 %)",
+       subtitle = "Candidates for species:role units in the Bradley–Terry model", x = NULL, y = NULL, fill = NULL)
 ```
 
+## Team partners
+
 ```{r}
-p_type_species <- type_summary |>
-  mutate(Type = forcats::fct_reorder(Type, n_species)) |>
-  ggplot(aes(x = Type, y = n_species)) +
-  geom_col() +
+#| label: pairs
+team_members <- sheet |> select(battle_id, side, species, won)
+pairs <- inner_join(team_members, team_members |> select(-won),
+                    by = c("battle_id", "side"), relationship = "many-to-many") |>
+  filter(species.x < species.y) |>
+  mutate(pair = paste(species.x, species.y, sep = " + ")) |>
+  group_by(pair) |>
+  summarise(n = n(), win_rate = mean(won), .groups = "drop") |>
+  arrange(desc(n))
+
+pairs |>
+  slice_max(n, n = 20) |>
+  ggplot(aes(x = fct_reorder(pair, n), y = n / n_teams)) +
+  geom_col(fill = "steelblue") +
   coord_flip() +
-  labs(
-    title = "Number of observed species in each type",
-    x = "Type",
-    y = "Unique species"
-  )
-
-p_type_species
-save_plot(p_type_species, file.path(plot_dir, "07_type_unique_species_count.png"))
+  scale_y_continuous(labels = percent) +
+  labs(title = "Most common species pairs on a team", x = NULL, y = "Share of teams")
 ```
 
 ```{r}
-type_summary_tbl <- type_summary |>
-  transmute(
-    Type,
-    `Observed species` = n_species,
-    `Any-type usage rate` = percent(any_type_usage_rate, accuracy = 0.1),
-    `Weighted win rate` = percent(weighted_win_rate, accuracy = 0.1),
-    `Top used species` = top_used_species,
-    `Top used usage` = percent(top_used_usage_rate, accuracy = 0.01),
-    `Top stable raw-win species` = top_winrate_species,
-    `Top stable raw win` = percent(top_winrate, accuracy = 0.1)
-  )
-
-kable(type_summary_tbl, caption = "Type-level summary table")
+#| label: pairs-table
+pairs |>
+  filter(n >= 300) |>
+  arrange(desc(win_rate)) |>
+  slice_head(n = 10) |>
+  mutate(win_rate = percent(win_rate, 0.1)) |>
+  kable(caption = "Best-performing common pairs (>= 300 teams)")
 ```
 
-### Which types are winning?
+## Usage over time
 
 ```{r}
-p_type_win <- type_summary |>
-  mutate(Type = forcats::fct_reorder(Type, weighted_win_rate)) |>
-  ggplot(aes(x = Type, y = weighted_win_rate)) +
-  geom_col() +
+#| label: usage-time
+top8 <- species_stats |> slice_max(usage, n = 8) |> pull(species)
+month_teams <- battles |> filter(regulation == focus) |> mutate(month = floor_date(date, "month")) |>
+  count(month, name = "teams") |> mutate(teams = 2 * teams)
+sheet |>
+  filter(species %in% top8) |>
+  inner_join(battles |> select(battle_id, date), by = "battle_id") |>
+  mutate(month = floor_date(date, "month")) |>
+  count(month, species) |>
+  inner_join(month_teams, by = "month") |>
+  filter(teams >= 400) |>
+  ggplot(aes(month, n / teams, colour = species)) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(labels = percent) +
+  scale_colour_manual(values = c("steelblue", "firebrick", "darkgreen", "goldenrod", "purple", "darkorange", "gray40", "deeppink")) +
+  labs(title = "Monthly usage of the eight most-used species", x = NULL, y = "Share of teams", colour = NULL)
+```
+
+## Type coverage
+
+```{r}
+#| label: types
+sheet |>
+  select(species, type1, type2, won) |>
+  pivot_longer(c(type1, type2), values_to = "type", values_drop_na = TRUE) |>
+  group_by(type) |>
+  summarise(n = n(), win_rate = mean(won), .groups = "drop") |>
+  mutate(share = n / nrow(sheet)) |>
+  ggplot(aes(x = fct_reorder(type, share), y = share)) +
+  geom_col(fill = "steelblue") +
   coord_flip() +
-  scale_y_continuous(labels = label_percent(accuracy = 1)) +
-  labs(
-    title = "Appearance-weighted win rate by type",
-    x = "Type",
-    y = "Appearance-weighted raw win rate"
-  )
-
-p_type_win
-save_plot(p_type_win, file.path(plot_dir, "08_type_weighted_win_rate.png"))
+  scale_y_continuous(labels = percent) +
+  labs(title = "Type prevalence (dual-typed Pokemon count for both types)", x = NULL, y = "Share of sheet Pokemon")
 ```
 
-```{r}
-p_type_pop_vs_win <- type_summary |>
-  ggplot(aes(x = any_type_usage_rate, y = weighted_win_rate, label = Type)) +
-  geom_point(size = 3) +
-  ggrepel::geom_text_repel(
-    nudge_y = 0.002,
-    size = 3,
-    seed = 123,
-    box.padding = 0.25,
-    point.padding = 0.2,
-    min.segment.length = 0,
-    max.overlaps = Inf
-  ) +
-  scale_x_continuous(labels = label_percent(accuracy = 0.1)) +
-  scale_y_continuous(labels = label_percent(accuracy = 1)) +
-  labs(
-    title = "Type popularity versus type performance",
-    subtitle = "This helps identify whether dominant types are also efficient types",
-    x = "Any-type usage rate",
-    y = "Appearance-weighted raw win rate"
-  )
+## Takeaways for modelling
 
-p_type_pop_vs_win
-save_plot(p_type_pop_vs_win, file.path(plot_dir, "09_type_usage_vs_type_win_rate.png"))
-```
-
-### Distribution of species outcomes within each type
-
-These boxplots are useful because some types are carried by one or two dominant species, while others are broad and balanced.
-
-```{r}
-p_win_by_type <- species_type_long |>
-  ggplot(aes(x = forcats::fct_reorder(Type, raw_win_rate, .fun = median), y = raw_win_rate)) +
-  geom_boxplot(outlier.alpha = 0.25) +
-  coord_flip() +
-  scale_y_continuous(labels = label_percent(accuracy = 1)) +
-  labs(
-    title = "Species win-rate distribution within each type",
-    subtitle = "Dual-type species appear in both of their types",
-    x = "Type",
-    y = "Species raw win rate"
-  )
-
-p_win_by_type
-save_plot(p_win_by_type, file.path(plot_dir, "10_species_win_rate_by_type_boxplot.png"))
-```
-
-```{r}
-p_usage_by_type <- species_type_long |>
-  ggplot(aes(x = forcats::fct_reorder(Type, usage_rate, .fun = median), y = usage_rate)) +
-  geom_boxplot(outlier.alpha = 0.25) +
-  coord_flip() +
-  scale_y_log10(labels = label_percent(accuracy = 0.1)) +
-  labs(
-    title = "Species usage distribution within each type",
-    subtitle = "Useful for seeing whether a type is concentrated in a few meta staples",
-    x = "Type",
-    y = "Species usage rate (log scale)"
-  )
-
-p_usage_by_type
-save_plot(p_usage_by_type, file.path(plot_dir, "11_species_usage_by_type_boxplot.png"))
-```
-
-## Type combinations and mono/dual-type structure
-
-Type combinations matter because additive team models may partly be capturing role structure, offensive coverage, defensive synergy, or common archetypes that correlate strongly with certain dual typings.
-
-### Most common type combinations
-
-```{r}
-p_type_combo <- type_combo_summary |>
-  slice_max(order_by = total_team_appearances, n = 20, with_ties = FALSE) |>
-  mutate(type_combo = forcats::fct_reorder(type_combo, total_team_appearances)) |>
-  ggplot(aes(x = type_combo, y = total_team_appearances)) +
-  geom_col() +
-  coord_flip() +
-  labs(
-    title = "Most common type combinations",
-    x = "Type combination",
-    y = "Total team appearances"
-  )
-
-p_type_combo
-save_plot(p_type_combo, file.path(plot_dir, "12_top_type_combinations.png"))
-```
-
-```{r}
-type_combo_tbl <- type_combo_summary |>
-  transmute(
-    `Type combination` = type_combo,
-    `Observed species` = n_species,
-    `Usage rate` = percent(combo_usage_rate, accuracy = 0.01),
-    `Weighted win rate` = percent(weighted_win_rate, accuracy = 0.1)
-  ) |>
-  slice_head(n = 20)
-
-kable(type_combo_tbl, caption = "Top 20 type combinations by total team appearances")
-```
-
-### Monotype versus dual-type
-
-```{r}
-p_monodual_win <- species_with_types |>
-  ggplot(aes(x = type_structure, y = raw_win_rate)) +
-  geom_boxplot(outlier.alpha = 0.25) +
-  scale_y_continuous(labels = label_percent(accuracy = 1)) +
-  labs(
-    title = "Monotype versus dual-type species win rates",
-    x = "Type structure",
-    y = "Raw win rate"
-  )
-
-p_monodual_win
-save_plot(p_monodual_win, file.path(plot_dir, "13_monotype_vs_dualtype_win_rate.png"))
-```
-
-```{r}
-p_monodual_usage <- species_with_types |>
-  ggplot(aes(x = type_structure, y = usage_rate)) +
-  geom_boxplot(outlier.alpha = 0.25) +
-  scale_y_log10(labels = label_percent(accuracy = 0.1)) +
-  labs(
-    title = "Monotype versus dual-type species usage rates",
-    x = "Type structure",
-    y = "Usage rate (log scale)"
-  )
-
-p_monodual_usage
-save_plot(p_monodual_usage, file.path(plot_dir, "14_monotype_vs_dualtype_usage.png"))
-```
-
-```{r}
-monodual_tbl <- species_with_types |>
-  group_by(type_structure) |>
-  summarise(
-    `Observed species` = n(),
-    `Mean usage rate` = percent(mean(usage_rate, na.rm = TRUE), accuracy = 0.01),
-    `Median usage rate` = percent(median(usage_rate, na.rm = TRUE), accuracy = 0.01),
-    `Mean raw win rate` = percent(mean(raw_win_rate, na.rm = TRUE), accuracy = 0.1),
-    `Median raw win rate` = percent(median(raw_win_rate, na.rm = TRUE), accuracy = 0.1),
-    .groups = "drop"
-  )
-
-kable(monodual_tbl, caption = "Summary comparison of monotype and dual-type species")
-```
-
-## Per-type Pokémon profiles
-
-We now compare usage and win rate of different species in each type. The labels highlight especially common species and the strongest/weakest stable-sample species within that type.
-
-```{r}
-#| label: per-type-profiles
-#| results: asis
-types_to_plot <- species_type_long |>
-  distinct(Type) |>
-  filter(!is.na(Type)) |>
-  arrange(Type) |>
-  pull(Type)
-
-for (tp in types_to_plot) {
-  df_tp <- species_type_long |>
-    filter(Type == tp) |>
-    distinct(Species, .keep_all = TRUE)
-
-  if (nrow(df_tp) < 2) next
-
-  label_tp <- pick_label_points(df_tp, n_each = 3)
-
-  p_tp <- df_tp |>
-    ggplot(aes(x = usage_rate, y = raw_win_rate)) +
-    geom_point(aes(size = n_team_appearances), alpha = 0.75) +
-    geom_smooth(method = "lm", se = FALSE, linewidth = 0.7, colour = "black") +
-    ggrepel::geom_text_repel(
-      data = label_tp,
-      aes(label = Species_clean),
-      size = 3,
-      nudge_y = 0.002,
-      show.legend = FALSE,
-      seed = 123,
-      box.padding = 0.25,
-      point.padding = 0.2,
-      min.segment.length = 0,
-      max.overlaps = Inf
-    ) +
-    scale_x_log10(labels = label_percent(accuracy = 0.1)) +
-    scale_y_continuous(labels = label_percent(accuracy = 1)) +
-    guides(size = "none") +
-    labs(
-      title = paste0(tp, "-type profile: usage versus raw win rate"),
-      x = "Usage rate (log scale)",
-      y = "Raw win rate"
-    )
-
-  tp_file <- paste0(stringr::str_to_lower(tp), "_usage_vs_winrate.png")
-  tp_file <- stringr::str_replace_all(tp_file, "[^a-z0-9_\\-\\.]", "_")
-  save_plot(p_tp, file.path(type_plot_dir, tp_file), width = 8, height = 5.5)
-
-  cat("\n\n### ", tp, "\n\n", sep = "")
-  print(p_tp)
-}
-```
+* Usage is extremely concentrated; a few hundred species cover 99 % of team slots, so rare species
+  need pooling or shrinkage.
+* Raw win rates sit within a few points of 50 % for every common species — team context and player
+  skill dominate, which is exactly what the models must separate.
+* Elo is available for the rated majority of the big files and is the strongest single predictor.
+* Bring and lead rates vary a lot across species and are clean, fully-observed targets in their own right.
+* Several staple species are run in more than one role, which supports species:role units for BT
+  and item/move embeddings for the neural model.
