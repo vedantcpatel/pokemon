@@ -44,9 +44,11 @@ bootstrap over games). Then the `OTHER` bucket and the 100-game cutoff become re
 rather than modelling decisions. Caron & Doucet (2012, Bayesian BT via latent variables) and the
 Pólya-Gamma logistic augmentation give exact Gibbs samplers for this.
 
-**Species × role as a hierarchy.** `species_role_sheet` gives 249 units for Reg G. Most species are
-one role (Incineroar 98 % physical, Whimsicott 95 % support) but some split meaningfully (Farigiraf
-40/42/18 mixed/special/support, Iron Hands 80/20, Landorus 88/12, Zacian-C 88/12). Fit
+**Species × role as a hierarchy.** `species_role_sheet` gives ~240 units for Reg G. Most species are
+one role (Incineroar 99.6 % physical, Whimsicott 95 % support) but some split meaningfully (Farigiraf
+42/57 special/support, Ting-Lu 79/17 physical/support, Flutter Mane 80/20 special/support).
+Fixed-damage, stat-drop and pivot attacks (Ruination, Snarl, Icy Wind, U-turn…) do not count as
+attacks when assigning the role. Fit
 `w_species + δ_species:role` with a second ridge on δ so a rare role variant inherits the species
 strength. Compare held-out log-loss against the flat species model — that is the test of whether
 "set" matters beyond species.
