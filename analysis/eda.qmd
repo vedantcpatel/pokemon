@@ -40,6 +40,10 @@ min_games_for_rates <- 100               # species need this many games before a
 
 formats <- list.dirs(processed_dir, full.names = FALSE, recursive = FALSE)
 formats <- formats[file.exists(file.path(processed_dir, formats, "battles.parquet"))]
+if (length(formats) == 0) {
+  stop("No parsed data found under ", normalizePath(processed_dir, mustWork = FALSE),
+       ". Run `python -m vgcparse extract \"data/raw/*.json\" --out data/processed --workers 4` first.")
+}
 ```
 
 ## Purpose
