@@ -47,6 +47,7 @@ and render the notebooks with RStudio's **Render** button (or `quarto render ana
 
 * `analysis/eda.qmd` — preliminary EDA over every extracted format (~2–3 min on the full data)
 * `analysis/bt.qmd` — Bradley–Terry fit on one regulation (reads `data/bt/species_sheet/2024regg`)
+* `analysis/data_audit.qmd` — per-format checks before modelling: team/player repetition across the split, side bias, forfeits, Elo baseline, bring/lead baselines, vocabulary (~2 min on the full data)
 
 Everything under `data/raw`, `data/processed`, `data/bt` and every rendered `*.html` is
 git-ignored and reproducible from the steps above.
@@ -57,7 +58,7 @@ git-ignored and reproducible from the steps above.
 src/vgcparse/      Log parser: tokenizer, team-sheet parser, battle parser, extraction CLI, loaders (records only what logs say)
 src/vgcdata/       Derived data: reference tables, role classification, shared cleaning + splits, BT dataset builder
 tests/             pytest suite (parser + derived data) with small real-battle fixtures
-analysis/          Quarto notebooks: eda.qmd (shared EDA), bt.qmd (Bradley–Terry fit)
+analysis/          Quarto notebooks: eda.qmd (shared EDA), bt.qmd (Bradley–Terry fit), data_audit.qmd (split leakage, side bias, Elo, baselines per format)
 data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
 data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse download`)
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)

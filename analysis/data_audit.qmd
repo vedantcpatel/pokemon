@@ -1,0 +1,412 @@
+---
+title: "Data audit for modelling"
+author: "Jacob You"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+    fig-width: 8
+    fig-height: 4.5
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+if (!requireNamespace("arrow", quietly = TRUE) && !requireNamespace("nanoparquet", quietly = TRUE)) {
+  stop("Reading parquet needs one of: install.packages(\"arrow\") or install.packages(\"nanoparquet\")")
+}
+library(tidyverse)
+library(knitr)
+theme_set(theme_minimal(base_size = 12))
+
+read_pq <- function(path, cols = NULL) {
+  if (requireNamespace("arrow", quietly = TRUE)) {
+    if (is.null(cols)) as_tibble(arrow::read_parquet(path))
+    else as_tibble(arrow::read_parquet(path, col_select = all_of(cols)))
+  } else {
+    as_tibble(nanoparquet::read_parquet(path, col_select = cols))
+  }
+}
+
+find_root <- function(start = getwd()) {
+  d <- normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(d, "pokemon.Rproj"))) return(d)
+    parent <- dirname(d)
+    if (parent == d) stop("Could not find the repo root (pokemon.Rproj) above ", start)
+    d <- parent
+  }
+}
+root <- find_root()
+processed_dir <- file.path(root, "data", "processed")
+reference_dir <- file.path(root, "data", "reference")
+
+# Which formats to audit. NULL = every format under data/processed.
+formats <- NULL
+available <- list.dirs(processed_dir, full.names = FALSE, recursive = FALSE)
+available <- available[file.exists(file.path(processed_dir, available, "battles.parquet"))]
+if (is.null(formats)) formats <- available
+formats <- intersect(formats, available)
+if (length(formats) == 0) stop("No parsed data under ", processed_dir)
+
+int_cols <- c("p1_selected", "p2_selected", "game_number", "n_brought", "p1_alive_end", "p2_alive_end",
+              "p1_brought", "p2_brought", "member_slot", "turn", "p1_alive", "p2_alive")
+num_cols <- c("rating_before", "p1a_hp", "p1b_hp", "p2a_hp", "p2b_hp")
+read_fmt <- function(f, table, cols = NULL) {
+  read_pq(file.path(processed_dir, f, paste0(table, ".parquet")), cols) |>
+    mutate(across(any_of(int_cols), ~ suppressWarnings(as.integer(.x))),
+           across(any_of(num_cols), ~ suppressWarnings(as.numeric(.x)))) |>
+    mutate(format_id = f, .before = 1)
+}
+```
+
+## Cleaning and splits
+
+Same rules as `vgcdata.clean`: drop games with game-changing extra rules, ties, timeouts and games
+without a winner; keep forfeits. Split is time-ordered within each format (earliest 80 % train,
+next 10 % validation, latest 10 % test), and the games of one Bo3 series always share a split.
+
+```{r}
+#| label: load
+benign_rules <- c("Tera Type Preview", "HP Percentage Mod", "Endless Battle Clause", "Evasion Moves Clause",
+                  "Sleep Moves Clause", "OHKO Clause", "Mega Rayquaza Clause", "Cancel Mod", "Evasion Clause",
+                  "Evasion Abilities Clause", "Evasion Items Clause", "Sleep Clause Mod", "Accuracy Moves Clause")
+
+battles <- map_dfr(formats, read_fmt, table = "battles",
+                   cols = c("battle_id", "series_id", "game_number", "upload_ts", "rated_kind", "is_bo3_format",
+                            "nonstandard_rules", "tie", "result_type", "winner_side", "n_turns",
+                            "p1_alive_end", "p2_alive_end", "p1_brought", "p2_brought", "p1_selected"))
+
+report <- battles |>
+  mutate(bad_rules = map_lgl(nonstandard_rules, ~ length(.x) > 0 && !all(.x %in% benign_rules))) |>
+  group_by(format_id) |>
+  summarise(input = n(),
+            nonstandard_rules = sum(bad_rules),
+            ties = sum(tie & !bad_rules),
+            timeouts = sum(result_type == "timeout" & !tie & !bad_rules),
+            no_winner = sum(!winner_side %in% c("p1", "p2") & result_type != "timeout" & !tie & !bad_rules),
+            kept = input - nonstandard_rules - ties - timeouts - no_winner)
+
+battles <- battles |>
+  mutate(bad_rules = map_lgl(nonstandard_rules, ~ length(.x) > 0 && !all(.x %in% benign_rules))) |>
+  filter(!bad_rules, !tie, result_type != "timeout", winner_side %in% c("p1", "p2")) |>
+  select(-nonstandard_rules, -bad_rules) |>
+  mutate(group = coalesce(series_id, battle_id))
+
+# series-aware, time-ordered split: order the series (or lone games) by their first upload time
+groups <- battles |>
+  group_by(format_id, group) |>
+  summarise(group_ts = min(upload_ts), .groups = "drop") |>
+  arrange(format_id, group_ts) |>
+  group_by(format_id) |>
+  mutate(i = row_number() - 1, n_groups = n(),
+         n_test = round(n_groups * 0.1), n_valid = round(n_groups * 0.1),
+         split = case_when(i >= n_groups - n_test ~ "test",
+                           i >= n_groups - n_test - n_valid ~ "valid",
+                           TRUE ~ "train")) |>
+  ungroup() |>
+  select(format_id, group, split)
+battles <- battles |> left_join(groups, by = c("format_id", "group"))
+
+kept_ids <- battles$battle_id
+split_of <- battles |> select(battle_id, split)
+
+players <- map_dfr(formats, read_fmt, table = "players",
+                   cols = c("battle_id", "side", "name", "rating_before", "won", "n_brought", "forfeited")) |>
+  filter(battle_id %in% kept_ids) |>
+  rename(elo = rating_before) |>
+  left_join(split_of, by = "battle_id")
+
+pokemon <- map_dfr(formats, read_fmt, table = "pokemon",
+                   cols = c("battle_id", "side", "member_slot", "species", "species_id", "item", "ability",
+                            "move1", "move2", "move3", "move4", "tera_type", "brought", "lead", "won")) |>
+  filter(battle_id %in% kept_ids) |>
+  left_join(split_of, by = "battle_id")
+
+report |>
+  left_join(battles |> count(format_id, split) |> pivot_wider(names_from = split, values_from = n), by = "format_id") |>
+  kable(caption = "Games dropped by each rule, and the split sizes of the kept games")
+```
+
+## Repetition of teams and players across the split
+
+If the same sheet or player appears in both train and test, a model can score by memorising rather
+than by understanding the team. The memorisation baseline predicts a test game from the smoothed
+training win rate of each side's exact 6-species sheet.
+
+```{r}
+#| label: repetition
+sheets <- pokemon |>
+  group_by(format_id, battle_id, side, split, won) |>
+  summarise(sheet = paste(sort(species), collapse = "|"), .groups = "drop")
+
+train_sheets <- sheets |> filter(split == "train") |> distinct(format_id, sheet) |> mutate(in_train = TRUE)
+sheets <- sheets |> left_join(train_sheets, by = c("format_id", "sheet")) |> mutate(in_train = coalesce(in_train, FALSE))
+
+rep_sides <- sheets |>
+  filter(split == "test") |>
+  group_by(format_id) |>
+  summarise(test_sides_seen_in_train = mean(in_train))
+
+rep_games <- sheets |>
+  filter(split == "test") |>
+  group_by(format_id, battle_id) |>
+  summarise(both = all(in_train), neither = !any(in_train), .groups = "drop") |>
+  group_by(format_id) |>
+  summarise(test_games_both_seen = mean(both), test_games_neither_seen = mean(neither))
+
+games_per_sheet <- sheets |>
+  count(format_id, sheet) |>
+  group_by(format_id) |>
+  summarise(distinct_sheets = n(), games_per_sheet_median = median(n), games_per_sheet_mean = round(mean(n), 1),
+            games_per_sheet_max = max(n))
+
+train_players <- players |> filter(split == "train") |> distinct(format_id, name)
+rep_players <- players |>
+  filter(split == "test") |>
+  semi_join(train_players, by = c("format_id", "name")) |>
+  count(format_id, name = "seen") |>
+  right_join(players |> filter(split == "test") |> count(format_id, name = "total"), by = "format_id") |>
+  mutate(test_player_appearances_seen_in_train = coalesce(seen, 0) / total) |>
+  select(format_id, test_player_appearances_seen_in_train)
+
+train_wr <- sheets |>
+  filter(split == "train") |>
+  group_by(format_id, sheet) |>
+  summarise(wins = sum(won), n = n(), .groups = "drop") |>
+  mutate(wr = (wins + 2.5) / (n + 5))   # shrunk toward 0.5
+
+memo <- sheets |>
+  filter(split == "test") |>
+  left_join(train_wr |> select(format_id, sheet, wr), by = c("format_id", "sheet")) |>
+  mutate(wr = coalesce(wr, 0.5)) |>
+  select(format_id, battle_id, side, wr) |>
+  pivot_wider(names_from = side, values_from = wr) |>
+  left_join(battles |> select(battle_id, winner_side), by = "battle_id") |>
+  mutate(p = pmin(pmax(p1 / (p1 + p2), 0.02), 0.98), y = winner_side == "p1") |>
+  group_by(format_id) |>
+  summarise(memorisation_acc = mean((p > 0.5) == y),
+            memorisation_logloss = -mean(y * log(p) + (1 - y) * log(1 - p)))
+
+rep_sides |>
+  left_join(rep_games, by = "format_id") |>
+  left_join(games_per_sheet, by = "format_id") |>
+  left_join(rep_players, by = "format_id") |>
+  left_join(memo, by = "format_id") |>
+  mutate(across(where(is.double), ~ round(.x, 3))) |>
+  kable(caption = "Exact-sheet and player repetition between train and test; memorisation baseline on test")
+```
+
+## Side bias
+
+```{r}
+#| label: side
+side_tbl <- function(by) {
+  battles |>
+    group_by(format_id, .data[[by]]) |>
+    summarise(p1_win_rate = round(mean(winner_side == "p1"), 3), games = n(), .groups = "drop")
+}
+side_tbl("rated_kind") |> kable(caption = "p1 win rate by rated kind")
+side_tbl("result_type") |> kable(caption = "p1 win rate by result type")
+side_tbl("game_number") |> filter(games >= 100) |> kable(caption = "p1 win rate by game number within a series")
+```
+
+## Forfeits
+
+Was the player who forfeited actually losing? `behind` means fewer Pokémon left than the opponent
+at the moment of the forfeit.
+
+```{r}
+#| label: forfeits
+ff <- players |>
+  filter(forfeited) |>
+  select(battle_id, ff_side = side)
+
+forfeit_pos <- battles |>
+  filter(result_type == "forfeit") |>
+  inner_join(ff, by = "battle_id") |>
+  mutate(ff_alive = if_else(ff_side == "p1", p1_alive_end, p2_alive_end),
+         opp_alive = if_else(ff_side == "p1", p2_alive_end, p1_alive_end),
+         position = case_when(ff_alive < opp_alive ~ "behind", ff_alive == opp_alive ~ "level", TRUE ~ "ahead"))
+
+battles |>
+  group_by(format_id) |>
+  summarise(forfeit_share = round(mean(result_type == "forfeit"), 3),
+            median_turns_forfeit = median(n_turns[result_type == "forfeit"]),
+            median_turns_ko = median(n_turns[result_type == "ko"])) |>
+  left_join(forfeit_pos |> count(format_id, position) |> group_by(format_id) |>
+              mutate(share = round(n / sum(n), 3)) |> select(-n) |>
+              pivot_wider(names_from = position, values_from = share, names_prefix = "forfeiter_"),
+            by = "format_id") |>
+  kable(caption = "Forfeits: how common, how early, and whether the forfeiter was behind")
+
+elo_min <- players |>
+  group_by(battle_id) |>
+  summarise(elo_min = min(elo), .groups = "drop") |>
+  filter(!is.na(elo_min))
+
+battles |>
+  inner_join(elo_min, by = "battle_id") |>
+  mutate(elo_bucket = cut(elo_min, c(0, 1050, 1200, 1400, 1600, 3000))) |>
+  group_by(format_id, elo_bucket) |>
+  summarise(forfeit_rate = round(mean(result_type == "forfeit"), 3), games = n(), .groups = "drop") |>
+  filter(games >= 100) |>
+  kable(caption = "Forfeit rate by the lower of the two players' Elo (rated games only)")
+```
+
+## Elo
+
+```{r}
+#| label: elo
+elo_wide <- players |>
+  select(battle_id, side, elo) |>
+  pivot_wider(names_from = side, values_from = elo) |>
+  inner_join(battles |> select(format_id, battle_id, split, winner_side, rated_kind), by = "battle_id") |>
+  mutate(has_elo = !is.na(p1) & !is.na(p2), d = (p1 - p2) / 400, y = winner_side == "p1")
+
+coverage <- elo_wide |>
+  group_by(format_id) |>
+  summarise(games_with_both_elo = round(mean(has_elo), 3),
+            higher_elo_wins = round(mean(((d > 0) == y)[has_elo & d != 0]), 3),
+            elo_median = median(c(p1, p2), na.rm = TRUE),
+            share_below_1100 = round(mean(c(p1, p2) < 1100, na.rm = TRUE), 3))
+
+elo_fit <- elo_wide |>
+  filter(has_elo) |>
+  group_by(format_id) |>
+  group_modify(function(g, key) {
+    tr <- g |> filter(split == "train"); te <- g |> filter(split == "test")
+    if (nrow(tr) < 200 || nrow(te) < 50) return(tibble(elo_only_test_acc = NA, elo_only_test_logloss = NA, n_test = nrow(te)))
+    m <- glm(y ~ d, data = tr, family = binomial)
+    p <- predict(m, te, type = "response")
+    tibble(elo_only_test_acc = round(mean((p > 0.5) == te$y), 3),
+           elo_only_test_logloss = round(-mean(te$y * log(p) + (1 - te$y) * log(1 - p)), 4),
+           n_test = nrow(te))
+  }) |> ungroup()
+
+coverage |> left_join(elo_fit, by = "format_id") |>
+  kable(caption = "Elo coverage, and a logistic fit on the Elo difference (train -> test) as a baseline")
+```
+
+## Brings and leads
+
+```{r}
+#| label: brings
+sides_known <- players |>
+  group_by(format_id) |>
+  summarise(sides_with_4_brought_known = round(mean(n_brought == 4), 3))
+
+selected <- battles |>
+  group_by(format_id) |>
+  summarise(games_with_selected_count = round(mean(!is.na(p1_selected) & p1_selected > 0), 3))
+
+bring_rate <- pokemon |>
+  filter(split == "train") |>
+  group_by(format_id, species) |>
+  summarise(bring_rate = mean(brought), lead_rate = mean(lead), n = n(), .groups = "drop")
+
+bring_spread <- bring_rate |>
+  filter(n >= 100) |>
+  group_by(format_id) |>
+  summarise(bring_rate_q10 = round(quantile(bring_rate, 0.1), 2),
+            bring_rate_median = round(median(bring_rate), 2),
+            bring_rate_q90 = round(quantile(bring_rate, 0.9), 2))
+
+# naive baseline: bring the 4 (lead the 2) species with the highest training bring (lead) rate on your own sheet
+naive <- pokemon |>
+  filter(split == "test") |>
+  left_join(bring_rate |> select(format_id, species, bring_rate, lead_rate), by = c("format_id", "species")) |>
+  mutate(bring_rate = coalesce(bring_rate, 0.5), lead_rate = coalesce(lead_rate, 0.33)) |>
+  group_by(format_id, battle_id, side) |>
+  mutate(pred_bring = rank(-bring_rate, ties.method = "first") <= 4,
+         pred_lead = rank(-lead_rate, ties.method = "first") <= 2,
+         n_brought = sum(brought)) |>
+  summarise(bring_exact = all(pred_bring == brought),
+            bring_overlap = sum(pred_bring & brought),
+            lead_exact = all(pred_lead == lead),
+            n_brought = first(n_brought), .groups = "drop") |>
+  group_by(format_id) |>
+  summarise(bring4_baseline_exact = round(mean(bring_exact[n_brought == 4]), 3),
+            bring4_baseline_overlap = round(mean(bring_overlap[n_brought == 4]), 2),
+            lead2_baseline_exact = round(mean(lead_exact), 3))
+
+sides_known |>
+  left_join(selected, by = "format_id") |>
+  left_join(bring_spread, by = "format_id") |>
+  left_join(naive, by = "format_id") |>
+  kable(caption = "Bring/lead observability and naive baselines (chance: exact 4-of-6 = 0.067, overlap = 2.67; exact 2-of-6 = 0.067)")
+```
+
+## Vocabulary
+
+```{r}
+#| label: vocab
+species_ref <- read_csv(file.path(reference_dir, "species.csv"), show_col_types = FALSE)
+
+pokemon |>
+  group_by(format_id) |>
+  summarise(species = n_distinct(species), items = n_distinct(item), abilities = n_distinct(ability),
+            moves = n_distinct(c(move1, move2, move3, move4)), tera_types = n_distinct(tera_type),
+            species_id_joins_reference = round(mean(species_id %in% species_ref$species_id), 4)) |>
+  kable(caption = "Distinct values on the team sheets")
+
+pokemon |>
+  count(format_id, species) |>
+  group_by(format_id) |>
+  summarise(species_100_plus = sum(n >= 100), species_20_plus = sum(n >= 20),
+            slot_share_100_plus = round(sum(n[n >= 100]) / sum(n), 4),
+            slot_share_20_plus = round(sum(n[n >= 20]) / sum(n), 4)) |>
+  kable(caption = "How many species have enough games, and what share of team slots they cover")
+```
+
+## Margin in KO games
+
+```{r}
+#| label: margin
+battles |>
+  filter(result_type == "ko") |>
+  mutate(winner_margin = if_else(winner_side == "p1", p1_alive_end - p2_alive_end, p2_alive_end - p1_alive_end)) |>
+  count(format_id, winner_margin) |>
+  group_by(format_id) |>
+  mutate(share = round(n / sum(n), 3)) |>
+  select(-n) |>
+  pivot_wider(names_from = winner_margin, values_from = share, names_prefix = "margin_") |>
+  kable(caption = "Winner's margin (Pokemon left) in games that ended by knockout")
+```
+
+## How predictable is a game from its state at turn t?
+
+Prediction rule: the side with more Pokémon alive at the start of the turn wins; if level, the side
+with more total active HP; if still level, a coin flip.
+
+```{r}
+#| label: turns
+turns <- map_dfr(formats, read_fmt, table = "turns",
+                 cols = c("battle_id", "turn", "p1_alive", "p2_alive", "p1a_hp", "p1b_hp", "p2a_hp", "p2b_hp")) |>
+  filter(battle_id %in% kept_ids, turn %in% c(1, 3, 5, 7, 10)) |>
+  left_join(battles |> select(battle_id, winner_side), by = "battle_id") |>
+  mutate(d_alive = p1_alive - p2_alive,
+         d_hp = coalesce(p1a_hp, 0) + coalesce(p1b_hp, 0) - coalesce(p2a_hp, 0) - coalesce(p2b_hp, 0),
+         pred = case_when(d_alive > 0 ~ 1, d_alive < 0 ~ 0, d_hp > 0 ~ 1, d_hp < 0 ~ 0, TRUE ~ 0.5),
+         correct = if_else(pred == 0.5, 0.5, as.numeric(pred == (winner_side == "p1"))))
+
+n_games <- battles |> count(format_id, name = "games")
+heur <- turns |>
+  group_by(format_id, turn) |>
+  summarise(accuracy = mean(correct), games_reaching = n(), .groups = "drop") |>
+  left_join(n_games, by = "format_id") |>
+  mutate(share_reaching = round(games_reaching / games, 2), accuracy = round(accuracy, 3))
+
+heur |> select(format_id, turn, accuracy, share_reaching) |>
+  pivot_wider(names_from = turn, values_from = c(accuracy, share_reaching)) |>
+  kable(caption = "Accuracy of the alive-count rule at the start of turn t, and the share of games that reach turn t")
+
+ggplot(heur, aes(turn, accuracy, colour = format_id)) +
+  geom_line() + geom_point() +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50") +
+  labs(x = "turn", y = "accuracy of 'more Pokemon alive wins'", colour = NULL)
+```

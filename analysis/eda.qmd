@@ -18,6 +18,12 @@ execute:
 
 ```{r}
 #| label: setup
+for (pkg in c("tidyverse", "scales", "knitr")) {
+  if (!requireNamespace(pkg, quietly = TRUE)) stop("install.packages(\"", pkg, "\") first")
+}
+if (!requireNamespace("arrow", quietly = TRUE) && !requireNamespace("nanoparquet", quietly = TRUE)) {
+  stop("Reading parquet needs one of: install.packages(\"arrow\") or install.packages(\"nanoparquet\")")
+}
 library(tidyverse)
 library(scales)
 library(knitr)
@@ -25,11 +31,9 @@ library(knitr)
 theme_set(theme_minimal(base_size = 12))
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
-# Parquet reader: arrow if installed, otherwise nanoparquet (install.packages("nanoparquet"), no system deps)
 read_pq <- function(path, cols = NULL) {
   if (requireNamespace("arrow", quietly = TRUE)) {
-    # arrow captures col_select as a tidyselect expression, so it must be a plain column
-    # vector (or absent) -- an `if (...) NULL else ...` expression there selects nothing.
+    # arrow treats col_select as a tidyselect expression, so pass a plain column vector or nothing
     if (is.null(cols)) as_tibble(arrow::read_parquet(path))
     else as_tibble(arrow::read_parquet(path, col_select = all_of(cols)))
   } else {
@@ -37,8 +41,7 @@ read_pq <- function(path, cols = NULL) {
   }
 }
 
-# Locate the repo root whatever the working directory is (RStudio can evaluate chunks in the
-# project directory rather than the document directory).
+# repo root = the directory containing pokemon.Rproj, whatever the working directory is
 find_root <- function(start = getwd()) {
   d <- normalizePath(start, winslash = "/", mustWork = FALSE)
   repeat {
