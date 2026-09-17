@@ -19,8 +19,8 @@ git clone git@github.com:vedantcpatel/pokemon.git
 cd pokemon                      # or open pokemon.Rproj in RStudio and use its Terminal tab
 
 # 2. Python package (parser + derived data) and its dependencies
-pip install -e ".[stream,refdata,dev]"
-python -m pytest                # 17 tests on real battles in tests/fixtures (~10 s)
+pip install -e ".[stream,refdata,dev,nn]"
+python -m pytest                # 20 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -34,6 +34,9 @@ python -m vgcparse summary data/processed          # battles per format, warning
 python -m vgcdata bt --unit species      --team sheet   --out data/bt/species_sheet
 python -m vgcdata bt --unit species_role --team sheet   --out data/bt/species_role_sheet
 python -m vgcdata bt --unit species      --team brought --out data/bt/species_brought
+
+# 6. Neural rating model -> outputs/nn/<regulation>/   (pip install torch scikit-learn; ~15 min per big regulation on CPU)
+python -m vgcnn fit --regulation 2026regf --out outputs/nn/2026regf
 ```
 
 Then in R (once):
@@ -57,12 +60,14 @@ git-ignored and reproducible from the steps above.
 ```
 src/vgcparse/      Log parser: tokenizer, team-sheet parser, battle parser, extraction CLI, loaders (records only what logs say)
 src/vgcdata/       Derived data: reference tables, role classification, shared cleaning + splits, BT dataset builder
-tests/             pytest suite (parser + derived data) with small real-battle fixtures
+src/vgcnn/         Neural models: tensorisation of the sheets, additive rating network, training, baselines, ratings
+tests/             pytest suite (parser, derived data, neural model) with small real-battle fixtures
 analysis/          Quarto notebooks: eda.qmd (shared EDA), bt.qmd (Bradley–Terry fit), data_audit.qmd (split leakage, side bias, Elo, baselines per format)
 data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
 data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse download`)
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
 data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
+outputs/nn/        Fitted models, metrics and rating tables from `python -m vgcnn fit` (git-ignored, reproducible)
 docs/              data-inventory.md, bradley-terry-notes.md, model notes (LaTeX), intro draft, reference PDFs
 ```
 
@@ -117,6 +122,17 @@ Nicknames, shininess and actual tera use are only observed for Pokémon that wer
 Regulation I (2026), Bo1 and Bo3 ladders plus tournament rooms, all with Open Team Sheets, scraped
 from the Showdown replay database for the VGC-Bench paper (Angliss et al., AAMAS 2026).
 Rated ladder games carry each player's Elo; tournament/unrated games do not.
+
+## Neural rating model
+
+`python -m vgcnn fit` pools the Bo1 and Bo3 files of one regulation and fits model 1: every Pokémon
+on a sheet is scored by one shared network from its species, item, ability, moves, tera type, base
+stats and types; a team's strength is the sum of its six scores; P(A wins) = sigmoid(s(A) − s(B) +
+side term). The per-Pokémon score is the Pokémon rating (log-odds per team slot, centred on the
+average slot), the sum is the team rating. Output folder: `metrics.json` (baselines on the same test
+games, per-seed test log-loss with series-clustered bootstrap intervals, seen/unseen-sheet split,
+species-only ablation), `species_ratings.csv`, `config_ratings.csv`, `team_ratings.csv`,
+`model_seed<k>.pt`.
 
 ## Shared cleaning rules
 
