@@ -1,0 +1,262 @@
+---
+title: "Neural models: results"
+author: "Jacob You"
+date: today
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    fig-width: 9
+    fig-height: 5.5
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| echo: false
+for (pkg in c("tidyverse", "jsonlite", "knitr", "ggrepel")) {
+  if (!requireNamespace(pkg, quietly = TRUE)) stop("install.packages(\"", pkg, "\") first")
+}
+library(tidyverse)
+library(knitr)
+library(ggrepel)
+theme_set(theme_minimal(base_size = 12))
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+
+find_root <- function(start = getwd()) {
+  d <- normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(d, "pokemon.Rproj"))) return(d)
+    parent <- dirname(d)
+    if (parent == d) stop("Could not find the repo root (pokemon.Rproj) above ", start)
+    d <- parent
+  }
+}
+root <- find_root()
+nn_dir <- file.path(root, "outputs", "nn")
+species_ref <- read_csv(file.path(root, "data", "reference", "species.csv"), show_col_types = FALSE) |>
+  distinct(species_id, .keep_all = TRUE) |>
+  select(species_id, species)
+
+regs <- list.dirs(nn_dir, full.names = FALSE, recursive = FALSE)
+regs <- regs[file.exists(file.path(nn_dir, regs, "metrics.json"))]
+if (length(regs) == 0) stop("No fitted models under ", nn_dir, ". Run `python -m vgcnn fit ...` first.")
+
+has <- function(reg, file) file.exists(file.path(nn_dir, reg, file))
+rd <- function(reg, file) read_csv(file.path(nn_dir, reg, file), show_col_types = FALSE)
+js <- function(reg, file) jsonlite::fromJSON(file.path(nn_dir, reg, file), simplifyVector = FALSE)
+name_of <- function(id) coalesce(species_ref$species[match(id, species_ref$species_id)], id)
+min_slots <- 500
+```
+
+Results for: `r paste(regs, collapse = ", ")`. Ratings are in log-odds per team slot: a Pokémon
+rated +0.10 adds 0.10 to its team's log-odds of winning relative to the average team slot of the
+regulation. Species ratings average a species' configurations (item, ability, moves, tera)
+weighted by use. Only species with at least `r min_slots` team slots are plotted.
+
+## How well each model predicts
+
+Test log-loss on the same held-out games (the latest 10 % of each regulation by upload time,
+Bo3 series kept together). Lower is better; 0.6931 is a coin flip. Elo rows use only the rated
+games, so compare them with each other, not with the rest.
+
+```{r}
+#| label: ladder
+ladder <- map_dfr(regs, function(reg) {
+  m <- js(reg, "metrics.json")
+  b <- m$baselines
+  rows <- list(
+    tibble(model = "side rate only", logloss = b$side_rate$logloss, acc = b$side_rate$accuracy, n = b$side_rate$n),
+    tibble(model = "team memorisation", logloss = b$team_memorisation$logloss, acc = b$team_memorisation$accuracy, n = b$team_memorisation$n),
+    tibble(model = "ridge logistic on species (Bradley-Terry)", logloss = b$ridge_species$logloss, acc = b$ridge_species$accuracy, n = b$ridge_species$n))
+  if (!is.null(m$species_only))
+    rows <- c(rows, list(tibble(model = "model 1, species only", logloss = m$species_only$logloss, acc = m$species_only$accuracy, n = m$species_only$n)))
+  rows <- c(rows, list(tibble(model = "model 1, full configuration", logloss = m$model_summary$logloss_mean,
+                              acc = m$model_summary$accuracy_mean, n = m$model[[1]]$n)))
+  if (has(reg, "synergy_metrics.json")) {
+    s <- js(reg, "synergy_metrics.json")
+    for (k in c("deepsets", "transformer", "transformer_matchup4")) {
+      lab <- c(deepsets = "model 2, DeepSets synergy", transformer = "model 2, set-transformer synergy",
+               transformer_matchup4 = "model 2, synergy + matchup term")[[k]]
+      rows <- c(rows, list(tibble(model = lab, logloss = s[[k]]$logloss, acc = s[[k]]$accuracy, n = s[[k]]$n)))
+    }
+  }
+  if (!is.null(b$elo_only)) {
+    rows <- c(rows, list(tibble(model = "Elo only (rated games)", logloss = b$elo_only$logloss, acc = b$elo_only$accuracy, n = b$elo_only$n)))
+    if (!is.null(m$elo_team)) {
+      e <- m$elo_team
+      rows <- c(rows, list(
+        tibble(model = "model 1 (rated games)", logloss = e$team_only_on_rated_test$logloss, acc = e$team_only_on_rated_test$accuracy, n = e$team_only_on_rated_test$n),
+        tibble(model = "model 1 + Elo (rated games)", logloss = e$rated_test$logloss, acc = e$rated_test$accuracy, n = e$rated_test$n)))
+    }
+  }
+  bind_rows(rows) |> mutate(regulation = reg, .before = 1)
+})
+
+ladder |>
+  mutate(logloss = round(logloss, 4), acc = scales::percent(acc, 0.1), n = scales::comma(n)) |>
+  pivot_wider(names_from = regulation, values_from = c(logloss, acc, n), names_glue = "{regulation} {.value}") |>
+  kable(caption = "Test log-loss, accuracy and number of test games per model and regulation")
+```
+
+```{r}
+#| label: differences
+diffs <- map_dfr(regs, function(reg) {
+  m <- js(reg, "metrics.json")
+  out <- list()
+  add <- function(label, d) if (!is.null(d)) out[[length(out) + 1]] <<- tibble(comparison = label, diff = d$diff,
+                                                                              lo = d$ci[[1]], hi = d$ci[[2]], n = d$n)
+  add("model 1 full minus species-only", m$full_minus_species_only)
+  add("model 1 + Elo minus Elo only (rated)", m$elo_team$elo_team_minus_elo_only)
+  add("model 1 + Elo minus model 1 (rated)", m$elo_team$elo_team_minus_team_only)
+  if (has(reg, "synergy_metrics.json")) {
+    s <- js(reg, "synergy_metrics.json")
+    add("DeepSets synergy minus model 1", s$deepsets$minus_model1)
+    add("set-transformer synergy minus model 1", s$transformer$minus_model1)
+    add("synergy + matchup minus model 1", s$transformer_matchup4$minus_model1)
+  }
+  bind_rows(out) |> mutate(regulation = reg, .before = 1)
+})
+if (nrow(diffs) > 0) {
+  ggplot(diffs, aes(diff, fct_rev(comparison), colour = regulation)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.5)) +
+    labs(x = "difference in test log-loss (negative = first model better), 95 % series-bootstrap interval",
+         y = NULL, colour = NULL)
+}
+```
+
+## Pokémon ratings (model 1)
+
+```{r}
+#| label: ratings
+#| fig-height: 8
+for (reg in regs) {
+  sp <- rd(reg, "species_ratings.csv") |> filter(games >= min_slots)
+  if (has(reg, "species_ratings_bootstrap.csv")) {
+    bs <- rd(reg, "species_ratings_bootstrap.csv") |> select(species_id, rating_lo90, rating_hi90, rank_lo90, rank_hi90)
+    sp <- sp |> left_join(bs, by = "species_id")
+    interval <- "90 % series-bootstrap interval"
+  } else {
+    sp <- sp |> mutate(rating_lo90 = rating - 1.645 * coalesce(rating_sd_seeds, 0),
+                       rating_hi90 = rating + 1.645 * coalesce(rating_sd_seeds, 0))
+    interval <- "± 1.645 sd across seeds (optimiser noise only; run `vgcnn bootstrap` for real intervals)"
+  }
+  show <- bind_rows(slice_max(sp, rating, n = 20), slice_min(sp, rating, n = 10)) |>
+    distinct(species_id, .keep_all = TRUE) |>
+    mutate(name = name_of(species_id))
+  p <- ggplot(show, aes(rating, reorder(name, rating))) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_pointrange(aes(xmin = rating_lo90, xmax = rating_hi90), colour = "steelblue") +
+    labs(title = paste(reg, "- top 20 and bottom 10 species"), subtitle = interval,
+         x = "rating (log-odds per team slot)", y = NULL)
+  print(p)
+}
+```
+
+```{r}
+#| label: rating-vs-usage
+for (reg in regs) {
+  sp <- rd(reg, "species_ratings.csv") |> filter(games >= min_slots) |> mutate(name = name_of(species_id))
+  p <- ggplot(sp, aes(games, rating)) +
+    geom_hline(yintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_point(colour = "steelblue", alpha = 0.7) +
+    geom_text_repel(data = bind_rows(slice_max(sp, games, n = 8), slice_max(sp, abs(rating), n = 8)) |> distinct(),
+                    aes(label = name), size = 3, max.overlaps = 30) +
+    scale_x_log10(labels = scales::comma) +
+    labs(title = paste(reg, "- rating against usage"), x = "team slots (log scale)", y = "rating")
+  print(p)
+}
+```
+
+The most-used Pokémon sit near zero by construction of what the rating measures: when nearly every
+team runs a Pokémon, having it does not separate winners from losers. A high rating means teams
+with the Pokémon win more often than their other five members predict.
+
+```{r}
+#| label: elo-shift
+for (reg in regs[map_lgl(regs, ~ has(.x, "species_ratings_elo.csv"))]) {
+  both <- rd(reg, "species_ratings.csv") |> select(species_id, games, team_only = rating) |>
+    inner_join(rd(reg, "species_ratings_elo.csv") |> select(species_id, with_elo = rating), by = "species_id") |>
+    filter(games >= min_slots) |> mutate(name = name_of(species_id), shift = with_elo - team_only)
+  p <- ggplot(both, aes(team_only, with_elo)) +
+    geom_abline(colour = "grey50", linetype = "dashed") +
+    geom_point(colour = "steelblue", alpha = 0.7) +
+    geom_text_repel(data = slice_max(both, abs(shift), n = 10), aes(label = name), size = 3) +
+    labs(title = paste(reg, "- ratings with and without controlling for Elo"),
+         subtitle = "points below the line: part of the Pokemon's apparent strength was its players' skill",
+         x = "rating, model 1", y = "rating, model 1 + Elo")
+  print(p)
+}
+```
+
+## Synergy (model 2)
+
+```{r}
+#| label: synergy
+#| results: asis
+for (reg in regs[map_lgl(regs, ~ has(.x, "synergy_metrics.json"))]) {
+  s <- js(reg, "synergy_metrics.json")
+  best <- s$ratings_from
+  cat(sprintf("\n**%s**: ratings from the %s model. Share of test-team strength variance that is additive: %.2f; synergy: %.2f.\n\n",
+              reg, best, s[[best]]$var_additive_over_var_total, s[[best]]$var_synergy_over_var_total))
+}
+```
+
+```{r}
+#| label: pairs
+#| results: asis
+for (reg in regs[map_lgl(regs, ~ has(.x, "pair_synergy.csv"))]) {
+  pr <- rd(reg, "pair_synergy.csv") |> mutate(pair = paste(name_of(a), "+", name_of(b)))
+  print(kable(bind_rows(slice_max(pr, interaction, n = 12), slice_min(pr, interaction, n = 6)) |>
+                select(pair, teams, games, interaction) |> mutate(interaction = round(interaction, 3)),
+              caption = paste(reg, "- species pairs whose shared teams have the most (and least) synergy beyond what each species' own teams show")))
+}
+```
+
+```{r}
+#| label: teams
+#| results: asis
+for (reg in regs[map_lgl(regs, ~ has(.x, "team_ratings_synergy.csv"))]) {
+  tm <- rd(reg, "team_ratings_synergy.csv") |> filter(games >= 50) |> slice_max(strength, n = 12) |>
+    mutate(sheet = map_chr(str_split(sheet, "\\|"), ~ paste(name_of(.x), collapse = ", ")),
+           across(c(strength, additive, synergy), ~ round(.x, 2)))
+  print(kable(tm, caption = paste(reg, "- strongest teams played in 50+ games (strength = additive + synergy)")))
+}
+```
+
+## Bring and lead choices (model 3)
+
+```{r}
+#| label: bringlead
+bl <- map_dfr(regs[map_lgl(regs, ~ has(.x, "bringlead_metrics.json"))], function(reg) {
+  m <- js(reg, "bringlead_metrics.json")
+  map_dfr(c("test", "test_game1"), function(sp) tibble(
+    regulation = reg, games = if (sp == "test") "all test games" else "game 1 of each series",
+    `bring exact (model)` = m[[paste0("model_", sp)]]$bring$exact,
+    `bring exact (naive)` = m[[paste0("baseline_", sp)]]$bring$exact,
+    `bring overlap (model)` = m[[paste0("model_", sp)]]$bring$overlap,
+    `bring overlap (naive)` = m[[paste0("baseline_", sp)]]$bring$overlap,
+    `lead exact (model)` = m[[paste0("model_", sp)]]$lead$exact,
+    `lead exact (naive)` = m[[paste0("baseline_", sp)]]$lead$exact))
+})
+if (nrow(bl) > 0) kable(bl, digits = 3, caption = "Exact-set accuracy and mean overlap (of 4 / 2). Chance: exact 0.067 for both, bring overlap 2.67. Naive = the species most often brought / led in training")
+```
+
+```{r}
+#| label: matchup-dependence
+for (reg in regs[map_lgl(regs, ~ has(.x, "species_bring.csv"))]) {
+  sb <- rd(reg, "species_bring.csv") |> filter(slots >= 300) |> mutate(name = name_of(species_id))
+  p <- ggplot(sb, aes(p_bring_mean, p_bring_sd)) +
+    geom_point(colour = "steelblue", alpha = 0.7) +
+    geom_text_repel(data = bind_rows(slice_max(sb, p_bring_sd, n = 10), slice_min(sb, p_bring_sd, n = 5)),
+                    aes(label = name), size = 3) +
+    labs(title = paste(reg, "- how much the opponent changes whether a Pokemon is brought"),
+         x = "mean predicted bring probability", y = "sd of predicted bring probability across test games")
+  print(p)
+}
+```
