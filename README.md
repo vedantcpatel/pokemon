@@ -39,6 +39,24 @@ python -m vgcdata bt --unit species      --team brought --out data/bt/species_br
 python -m vgcnn fit --regulation 2026regf --out outputs/nn/2026regf
 ```
 
+### On a Mac
+
+macOS has no `pip` command, and Homebrew's Python refuses system-wide installs
+("externally-managed-environment"). Use a virtual environment inside the repo (`.venv/` is git-ignored):
+
+```bash
+brew install python                 # only if `python3 --version` is missing or older than 3.9
+cd pokemon
+python3 -m venv .venv
+source .venv/bin/activate           # prompt shows (.venv); run this in every new terminal
+pip install -e ".[stream,refdata,dev,nn]"
+python -m pytest
+```
+
+With the venv active, every `pip` / `python` command above works unchanged. For step 3, the raw logs can
+also be downloaded by hand from Hugging Face into `~/Downloads` and moved with `python -m vgcparse import-downloads`.
+Use `--workers` no higher than the number of performance cores (e.g. 4 on an M1/M2 Air) in step 4.
+
 Then in R (once):
 
 ```r
