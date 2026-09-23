@@ -206,11 +206,17 @@ def fit(ds: Dataset, seed=0, epochs=30, species_only=False, use_elo=False, train
     return train_binary(model, ds, train_rows=train_rows, epochs=epochs, seed=seed, log=log, **kw)
 
 
-def fit_synergy(ds: Dataset, base: AdditiveRatingNet, kind="transformer", matchup_k=0, seed=0, epochs=30,
-                log=print, **kw) -> SynergyNet:
-    """Model 2: model 1 frozen, synergy (and optionally matchup) term trained on top."""
+def fit_synergy(ds: Dataset, base: Optional[AdditiveRatingNet], kind="transformer", matchup_k=0, seed=0,
+                epochs=30, log=print, **kw) -> SynergyNet:
+    """Model 2: model 1 frozen, synergy (and optionally matchup) term trained on top.  With
+    ``base=None`` the additive and synergy parts are trained jointly from scratch instead (a check
+    that freezing f is not what keeps the synergy term small; its f is not identified)."""
     torch.manual_seed(seed)
-    model = SynergyNet(base, {k: len(v) for k, v in ds.vocab.items()}, kind=kind, matchup_k=matchup_k)
+    vs = {k: len(v) for k, v in ds.vocab.items()}
+    joint = base is None
+    if joint:
+        base = AdditiveRatingNet(vs, len(ds.side_groups))
+    model = SynergyNet(base, vs, kind=kind, matchup_k=matchup_k, freeze_base=not joint)
     return train_binary(model, ds, epochs=epochs, seed=seed, log=log, **kw)
 
 

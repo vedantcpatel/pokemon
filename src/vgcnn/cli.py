@@ -167,16 +167,24 @@ def cmd_synergy(a, log):
     base = _load_base(a, ds)
     te = ds.idx("test")
     res_base = evaluate(base, ds)
-    out = {"model1": res_base}
+    prev = a.out / "synergy_metrics.json"
+    out = json.loads(prev.read_text()) if prev.exists() else {}
+    out["model1"] = res_base
     log(f"model 1 (seed 0) test logloss {res_base['logloss']:.4f}")
     best = None
-    for name, kind, k in (("deepsets", "deepsets", 0), ("transformer", "transformer", 0),
-                          ("transformer_matchup4", "transformer", 4)):
+    variants = (("deepsets", "deepsets", 0), ("transformer", "transformer", 0),
+                ("transformer_matchup4", "transformer", 4), ("joint_transformer", "transformer", 0))
+    wanted = set(a.variants.split(",")) if a.variants else {v[0] for v in variants}
+    for name, kind, k in variants:
+        if name not in wanted:
+            continue
         log(f"\nmodel 2: {name}")
-        m = fit_synergy(ds, base, kind=kind, matchup_k=k, epochs=a.epochs, log=log, tag=f"{name} ")
+        joint = name.startswith("joint")
+        m = fit_synergy(ds, None if joint else base, kind=kind, matchup_k=k, epochs=a.epochs, log=log,
+                        tag=f"{name} ")
         r = evaluate(m, ds)
         r["minus_model1"] = paired_difference(r["_p"], res_base["_p"], ds.y[te], ds.group[te])
-        _, f_sum = _rate_all(base, ds); g = synergy_all(m, ds)
+        _, f_sum = _rate_all(m.base, ds); g = synergy_all(m, ds)
         rows = ds.idx("test")
         s = f_sum[rows] + g[rows]
         r["var_additive_over_var_total"] = float(np.var(f_sum[rows]) / np.var(s))
@@ -185,8 +193,11 @@ def cmd_synergy(a, log):
         log(f"{name}: test logloss {r['logloss']:.4f}; minus model 1 {r['minus_model1']['diff']:+.4f} "
             f"{[round(x, 4) for x in r['minus_model1']['ci']]}; Var(sum f)/Var(s) {r['var_additive_over_var_total']:.3f}")
         torch.save(m.state_dict(), a.out / f"synergy_{name}.pt")
-        if k == 0 and (best is None or r["logloss"] < best[0]):
+        if k == 0 and not joint and (best is None or r["logloss"] < best[0]):
             best = (r["logloss"], name, m)
+    if best is None:                       # only non-rating variants were run: keep the earlier tables
+        (a.out / "synergy_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+        return
     name, m = best[1], best[2]
     teams = team_ratings(m, ds)
     teams.to_csv(a.out / "team_ratings_synergy.csv", index=False)
@@ -274,6 +285,9 @@ def main(argv=None) -> int:
             s.add_argument("--seeds", type=int, default=5)
             s.add_argument("--no-ablation", action="store_true")
             s.add_argument("--no-elo", action="store_true")
+        if name == "synergy":
+            s.add_argument("--variants", default=None,
+                           help="comma list from deepsets,transformer,transformer_matchup4,joint_transformer (default all)")
         if name == "bootstrap":
             s.add_argument("--reps", type=int, default=20)
             s.add_argument("--seed", type=int, default=0)

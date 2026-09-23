@@ -112,11 +112,13 @@ class SynergyNet(nn.Module):
     u(A).v(B) - u(B).v(A) (Blade-Chest), which lets the model express non-transitive matchups."""
 
     def __init__(self, base: AdditiveRatingNet, vocab_sizes: Dict[str, int], kind="transformer", d_model=64,
-                 n_layers=2, n_heads=4, dropout=0.1, matchup_k=0, species_dropout=0.1):
+                 n_layers=2, n_heads=4, dropout=0.1, matchup_k=0, species_dropout=0.1, freeze_base=True):
         super().__init__()
         self.base = base
-        for p in self.base.parameters():
-            p.requires_grad_(False)
+        self.freeze_base = freeze_base
+        if freeze_base:
+            for p in self.base.parameters():
+                p.requires_grad_(False)
         self.kind = kind
         self.encoder = PokemonEncoder(vocab_sizes, dropout=dropout)
         self.proj = nn.Linear(self.encoder.out_dim, d_model)
@@ -139,7 +141,8 @@ class SynergyNet(nn.Module):
 
     def train(self, mode=True):
         super().train(mode)
-        self.base.eval()                       # the frozen part never uses dropout
+        if self.freeze_base:
+            self.base.eval()                   # the frozen part never uses dropout
         return self
 
     def team_vectors(self, cat, stats, types) -> torch.Tensor:
@@ -159,8 +162,11 @@ class SynergyNet(nn.Module):
 
     def forward(self, b) -> torch.Tensor:
         cat = _species_dropout(b["cat"], self.species_dropout, self.training)
-        with torch.no_grad():
-            f_sum = self.base.team_strength(b["cat"], b["stats"], b["types"])
+        if self.freeze_base:
+            with torch.no_grad():
+                f_sum = self.base.team_strength(b["cat"], b["stats"], b["types"])
+        else:
+            f_sum = self.base.team_strength(cat, b["stats"], b["types"])
         t = self.team_vectors(cat, b["stats"], b["types"])            # (B, 2, d)
         s = f_sum + self.head(t).squeeze(-1)
         logit = s[:, 0] - s[:, 1] + self.base.offset(b)

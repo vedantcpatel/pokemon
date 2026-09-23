@@ -79,9 +79,10 @@ ladder <- map_dfr(regs, function(reg) {
                               acc = m$model_summary$accuracy_mean, n = m$model[[1]]$n)))
   if (has(reg, "synergy_metrics.json")) {
     s <- js(reg, "synergy_metrics.json")
-    for (k in c("deepsets", "transformer", "transformer_matchup4")) {
+    for (k in intersect(c("deepsets", "transformer", "transformer_matchup4", "joint_transformer"), names(s))) {
       lab <- c(deepsets = "model 2, DeepSets synergy", transformer = "model 2, set-transformer synergy",
-               transformer_matchup4 = "model 2, synergy + matchup term")[[k]]
+               transformer_matchup4 = "model 2, synergy + matchup term",
+               joint_transformer = "model 2, additive + synergy trained jointly")[[k]]
       rows <- c(rows, list(tibble(model = lab, logloss = s[[k]]$logloss, acc = s[[k]]$accuracy, n = s[[k]]$n)))
     }
   }
@@ -118,6 +119,7 @@ diffs <- map_dfr(regs, function(reg) {
     add("DeepSets synergy minus model 1", s$deepsets$minus_model1)
     add("set-transformer synergy minus model 1", s$transformer$minus_model1)
     add("synergy + matchup minus model 1", s$transformer_matchup4$minus_model1)
+    add("joint additive + synergy minus model 1", s$joint_transformer$minus_model1)
   }
   bind_rows(out) |> mutate(regulation = reg, .before = 1)
 })
