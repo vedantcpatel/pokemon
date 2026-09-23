@@ -24,7 +24,7 @@ for (pkg in c("tidyverse", "jsonlite", "knitr", "ggrepel")) {
 library(tidyverse)
 library(knitr)
 library(ggrepel)
-theme_set(theme_minimal(base_size = 12))
+theme_set(theme_minimal(base_size = 12) + theme(plot.title.position = "plot"))
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 find_root <- function(start = getwd()) {
@@ -127,8 +127,9 @@ if (nrow(diffs) > 0) {
   ggplot(diffs, aes(diff, fct_rev(comparison), colour = regulation)) +
     geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
     geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.5)) +
-    labs(x = "difference in test log-loss (negative = first model better), 95 % series-bootstrap interval",
-         y = NULL, colour = NULL)
+    labs(x = "difference in test log-loss", y = NULL, colour = NULL,
+         subtitle = "negative = the first model is better; bars are 95 % series-bootstrap intervals") +
+    theme(legend.position = "bottom")
 }
 ```
 
@@ -140,9 +141,10 @@ if (nrow(diffs) > 0) {
 for (reg in regs) {
   sp <- rd(reg, "species_ratings.csv") |> filter(games >= min_slots)
   if (has(reg, "species_ratings_bootstrap.csv")) {
-    bs <- rd(reg, "species_ratings_bootstrap.csv") |> select(species_id, rating_lo90, rating_hi90, rank_lo90, rank_hi90)
-    sp <- sp |> left_join(bs, by = "species_id")
-    interval <- "90 % series-bootstrap interval"
+    bs <- rd(reg, "species_ratings_bootstrap.csv") |>
+      select(species_id, rating_mean, rating_lo90, rating_hi90, rank_lo90, rank_hi90)
+    sp <- sp |> left_join(bs, by = "species_id") |> mutate(rating = coalesce(rating_mean, rating))
+    interval <- "mean and 90 % interval over refits on training sets resampled by Bo3 series"
   } else {
     sp <- sp |> mutate(rating_lo90 = rating - 1.645 * coalesce(rating_sd_seeds, 0),
                        rating_hi90 = rating + 1.645 * coalesce(rating_sd_seeds, 0))
@@ -190,7 +192,7 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "species_ratings_elo.csv"))]) {
     geom_point(colour = "steelblue", alpha = 0.7) +
     geom_text_repel(data = slice_max(both, abs(shift), n = 10), aes(label = name), size = 3) +
     labs(title = paste(reg, "- ratings with and without controlling for Elo"),
-         subtitle = "points below the line: part of the Pokemon's apparent strength was its players' skill",
+         subtitle = "above the line: mostly used by weaker players, so part of its low rating was theirs; below: the reverse",
          x = "rating, model 1", y = "rating, model 1 + Elo")
   print(p)
 }
@@ -204,7 +206,7 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "species_ratings_elo.csv"))]) {
 for (reg in regs[map_lgl(regs, ~ has(.x, "synergy_metrics.json"))]) {
   s <- js(reg, "synergy_metrics.json")
   best <- s$ratings_from
-  cat(sprintf("\n**%s**: ratings from the %s model. Share of test-team strength variance that is additive: %.2f; synergy: %.2f.\n\n",
+  cat(sprintf("\n**%s**: ratings from the %s model. Share of test-team strength variance that is additive: %.3f; synergy alone: %.3f.\n\n",
               reg, best, s[[best]]$var_additive_over_var_total, s[[best]]$var_synergy_over_var_total))
 }
 ```
@@ -257,7 +259,8 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "species_bring.csv"))]) {
     geom_point(colour = "steelblue", alpha = 0.7) +
     geom_text_repel(data = bind_rows(slice_max(sb, p_bring_sd, n = 10), slice_min(sb, p_bring_sd, n = 5)),
                     aes(label = name), size = 3) +
-    labs(title = paste(reg, "- how much the opponent changes whether a Pokemon is brought"),
+    labs(title = paste(reg, "- how much the opponent decides whether a Pokemon is brought"),
+         subtitle = "species with 300+ team slots in the test games",
          x = "mean predicted bring probability", y = "sd of predicted bring probability across test games")
   print(p)
 }
