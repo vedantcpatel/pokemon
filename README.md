@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 20 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 21 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -35,7 +35,7 @@ python -m vgcdata bt --unit species      --team sheet   --out data/bt/species_sh
 python -m vgcdata bt --unit species_role --team sheet   --out data/bt/species_role_sheet
 python -m vgcdata bt --unit species      --team brought --out data/bt/species_brought
 
-# 6. Neural rating model -> outputs/nn/<regulation>/   (pip install torch scikit-learn; ~15 min per big regulation on CPU)
+# 6. Neural models -> outputs/nn/<regulation>/   (see "Neural models" below for the full sequence)
 python -m vgcnn fit --regulation 2026regf --out outputs/nn/2026regf
 ```
 
@@ -78,14 +78,14 @@ git-ignored and reproducible from the steps above.
 ```
 src/vgcparse/      Log parser: tokenizer, team-sheet parser, battle parser, extraction CLI, loaders (records only what logs say)
 src/vgcdata/       Derived data: reference tables, role classification, shared cleaning + splits, BT dataset builder
-src/vgcnn/         Neural models: tensorisation of the sheets, additive rating network, training, baselines, ratings
+src/vgcnn/         Neural models: sheet tensorisation, rating / synergy / bring-lead networks, training, baselines
 tests/             pytest suite (parser, derived data, neural model) with small real-battle fixtures
 analysis/          Quarto notebooks: eda.qmd (shared EDA), bt.qmd (Bradley–Terry fit), data_audit.qmd (split leakage, side bias, Elo, baselines per format)
 data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
 data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse download`)
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
 data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
-outputs/nn/        Fitted models, metrics and rating tables from `python -m vgcnn fit` (git-ignored, reproducible)
+outputs/nn/        Fitted models, metrics and rating tables from `python -m vgcnn` (git-ignored, reproducible)
 docs/              data-inventory.md, bradley-terry-notes.md, model notes (LaTeX), intro draft, reference PDFs
 ```
 
@@ -141,16 +141,39 @@ Regulation I (2026), Bo1 and Bo3 ladders plus tournament rooms, all with Open Te
 from the Showdown replay database for the VGC-Bench paper (Angliss et al., AAMAS 2026).
 Rated ladder games carry each player's Elo; tournament/unrated games do not.
 
-## Neural rating model
+## Neural models
 
-`python -m vgcnn fit` pools the Bo1 and Bo3 files of one regulation and fits model 1: every Pokémon
-on a sheet is scored by one shared network from its species, item, ability, moves, tera type, base
-stats and types; a team's strength is the sum of its six scores; P(A wins) = sigmoid(s(A) − s(B) +
-side term). The per-Pokémon score is the Pokémon rating (log-odds per team slot, centred on the
-average slot), the sum is the team rating. Output folder: `metrics.json` (baselines on the same test
-games, per-seed test log-loss with series-clustered bootstrap intervals, seen/unseen-sheet split,
-species-only ablation), `species_ratings.csv`, `config_ratings.csv`, `team_ratings.csv`,
-`model_seed<k>.pt`.
+All commands pool the Bo1 and Bo3 files of one regulation and write to the `--out` folder
+(git-ignored). Run them in this order; each takes ~10–60 min per large regulation on a laptop CPU.
+
+```bash
+python -m vgcnn fit       --regulation 2026regf --out outputs/nn/2026regf   # model 1 (+ baselines, ablation, Elo variant)
+python -m vgcnn synergy   --regulation 2026regf --out outputs/nn/2026regf   # model 2, needs model_seed0.pt from fit
+python -m vgcnn bringlead --regulation 2026regf --out outputs/nn/2026regf   # model 3
+python -m vgcnn bootstrap --regulation 2026regf --out outputs/nn/2026regf   # rating intervals (20 refits)
+```
+
+**Model 1 — additive ratings** (`fit`). Every Pokémon on a sheet is scored by one shared network from
+its species, item, ability, moves, tera type, base stats and types; a team's strength is the sum of
+its six scores; P(A wins) = sigmoid(s(A) − s(B) + side term). The per-Pokémon score is the rating
+(log-odds per team slot, 0 = the average slot). Also fits the baselines on the same test games (side
+rate, Elo only, ridge logistic on species, team memorisation), a species-only ablation, and a
+variant with an Elo term evaluated on the rated games. Writes `metrics.json`, `species_ratings.csv`,
+`species_ratings_elo.csv`, `config_ratings.csv`, `team_ratings.csv`, `model_seed<k>.pt`.
+
+**Model 2 — synergy and matchups** (`synergy`). Model 1 is frozen and a set network over the six
+Pokémon adds g(team) (DeepSets, then self-attention); a third variant adds a low-rank antisymmetric
+matchup term u(A)·v(B) − u(B)·v(A). Reports the log-loss gain over model 1 with a series-clustered
+interval and the share of team-strength variance that is additive. Writes `synergy_metrics.json`,
+`team_ratings_synergy.csv` (strength = additive + synergy), `pair_synergy.csv`.
+
+**Model 3 — bring / lead** (`bringlead`). Given both sheets, predicts which 4 of 6 a player brings
+and which 2 lead (softmax over the 15 possible sets each), against the "bring your most-brought
+species" baseline. Writes `bringlead_metrics.json` and `species_bring.csv` (how much each species'
+predicted bring probability depends on the opponent).
+
+**Intervals** (`bootstrap`). Refits model 1 on training sets resampled by Bo3 series and writes
+`species_ratings_bootstrap.csv` with 90 % intervals for each species' rating and rank.
 
 ## Shared cleaning rules
 
