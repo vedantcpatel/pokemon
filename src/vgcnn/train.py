@@ -1,10 +1,8 @@
-"""Training, evaluation, baselines and rating extraction for model 1."""
+"""Training, evaluation, baselines and rating extraction for the outcome models (models 1 and 2)."""
 
 from __future__ import annotations
 
-import json
 import time
-from pathlib import Path
 from typing import Dict, Optional
 
 import numpy as np
@@ -13,7 +11,7 @@ import torch
 import torch.nn.functional as F
 
 from .data import Dataset
-from .model import AdditiveRatingNet
+from .model import AdditiveRatingNet, SynergyNet
 
 
 # ----------------------------------------------------------------------------- metrics
@@ -43,6 +41,23 @@ def cluster_bootstrap(p: np.ndarray, y: np.ndarray, group: np.ndarray, n_boot=30
             "accuracy_ci": [float(np.percentile(out_acc, 2.5)), float(np.percentile(out_acc, 97.5))]}
 
 
+def paired_difference(p_a: np.ndarray, p_b: np.ndarray, y: np.ndarray, group: np.ndarray, n_boot=500,
+                      seed=0) -> Dict[str, float]:
+    """Log-loss of model a minus model b on the same games, with a series-clustered 95 % interval.
+    Negative = a is better."""
+    rng = np.random.default_rng(seed)
+    ll = lambda p: -(y * np.log(np.clip(p, 1e-6, 1 - 1e-6)) + (1 - y) * np.log(np.clip(1 - p, 1e-6, 1)))
+    d = ll(p_a) - ll(p_b)
+    codes, inv = np.unique(group, return_inverse=True)
+    g_d = np.bincount(inv, weights=d); g_n = np.bincount(inv)
+    boots = []
+    for _ in range(n_boot):
+        w = rng.multinomial(len(codes), np.full(len(codes), 1 / len(codes)))
+        boots.append((w * g_d).sum() / (w * g_n).sum())
+    return {"diff": float(d.mean()), "ci": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
+            "n": int(len(y))}
+
+
 # ----------------------------------------------------------------------------- baselines
 
 def baselines(ds: Dataset) -> Dict[str, Dict[str, float]]:
@@ -65,10 +80,11 @@ def baselines(ds: Dataset) -> Dict[str, Dict[str, float]]:
         m = LogisticRegression().fit(ds.elo_diff[tr_e, None], ds.y[tr_e])
         out["elo_only"] = metrics(m.predict_proba(ds.elo_diff[te_e, None])[:, 1], ds.y[te_e])
         out["elo_only"]["note"] = "rated games only"
+        out["elo_only"]["_p"] = m.predict_proba(ds.elo_diff[te_e, None])[:, 1]
 
     V = len(ds.vocab["species"])
     def species_matrix(rows):
-        a = ds.cat["species"][rows]                                     # (n, 2, 6)
+        a = ds.cat["species"][rows]
         n = len(rows)
         data = np.concatenate([np.ones(n * 6), -np.ones(n * 6)])
         ii = np.concatenate([np.repeat(np.arange(n), 6)] * 2)
@@ -77,48 +93,48 @@ def baselines(ds: Dataset) -> Dict[str, Dict[str, float]]:
         G = sparse.csr_matrix((np.ones(n), (np.arange(n), ds.side_group[rows])), shape=(n, len(ds.side_groups)))
         return sparse.hstack([X, G]).tocsr()
     best = None
+    va = ds.idx("valid")
     for C in (0.01, 0.03, 0.1, 0.3, 1.0):
         m = LogisticRegression(C=C, fit_intercept=False, max_iter=2000).fit(species_matrix(tr), y_tr)
-        va = ds.idx("valid")
         ll = metrics(m.predict_proba(species_matrix(va))[:, 1], ds.y[va])["logloss"]
         if best is None or ll < best[0]:
             best = (ll, C, m)
     out["ridge_species"] = metrics(best[2].predict_proba(species_matrix(te))[:, 1], y_te)
     out["ridge_species"]["C"] = best[1]
 
-    wr = {}
+    wins: Dict[str, list] = {}
     for i in tr:
         for s in (0, 1):
-            k = ds.sheet_key[i, s]; w = ds.y[i] if s == 0 else 1 - ds.y[i]
-            a = wr.setdefault(k, [0.0, 0])
-            a[0] += w; a[1] += 1
+            a = wins.setdefault(ds.sheet_key[i, s], [0.0, 0])
+            a[0] += ds.y[i] if s == 0 else 1 - ds.y[i]
+            a[1] += 1
     def team_wr(k):
-        a = wr.get(k); return 0.5 if a is None else (a[0] + 2.5) / (a[1] + 5)
+        a = wins.get(k); return 0.5 if a is None else (a[0] + 2.5) / (a[1] + 5)
     p1 = np.array([team_wr(ds.sheet_key[i, 0]) for i in te]); p2 = np.array([team_wr(ds.sheet_key[i, 1]) for i in te])
     out["team_memorisation"] = metrics(np.clip(p1 / (p1 + p2), 0.02, 0.98), y_te)
     return out
 
 
-# ----------------------------------------------------------------------------- training
+# ----------------------------------------------------------------------------- batches and prediction
 
-def _tensors(ds: Dataset, rows: np.ndarray):
-    cat = {k: torch.from_numpy(v[rows]) for k, v in ds.cat.items()}
-    return cat, torch.from_numpy(ds.stats[rows]), torch.from_numpy(ds.types[rows]), \
-        torch.from_numpy(ds.side_group[rows]), torch.from_numpy(ds.y[rows])
+def batch(ds: Dataset, rows: np.ndarray) -> Dict[str, object]:
+    return {"cat": {k: torch.from_numpy(v[rows]) for k, v in ds.cat.items()},
+            "stats": torch.from_numpy(ds.stats[rows]),
+            "types": torch.from_numpy(ds.types[rows]),
+            "side_group": torch.from_numpy(ds.side_group[rows]),
+            "elo": torch.from_numpy(np.nan_to_num(ds.elo_diff[rows], nan=0.0)),
+            "y": torch.from_numpy(ds.y[rows])}
 
 
 @torch.no_grad()
-def predict(model: AdditiveRatingNet, ds: Dataset, rows: np.ndarray, batch=8192) -> np.ndarray:
+def predict(model, ds: Dataset, rows: np.ndarray, size=8192) -> np.ndarray:
     model.eval()
-    out = []
-    for i in range(0, len(rows), batch):
-        cat, stats, types, sg, _ = _tensors(ds, rows[i:i + batch])
-        out.append(torch.sigmoid(model(cat, stats, types, sg)).numpy())
-    return np.concatenate(out)
+    out = [torch.sigmoid(model(batch(ds, rows[i:i + size]))).numpy() for i in range(0, len(rows), size)]
+    return np.concatenate(out) if out else np.zeros(0)
 
 
-def evaluate(model: AdditiveRatingNet, ds: Dataset, split="test") -> Dict[str, object]:
-    rows = ds.idx(split)
+def evaluate(model, ds: Dataset, split="test", rows: Optional[np.ndarray] = None) -> Dict[str, object]:
+    rows = ds.idx(split) if rows is None else rows
     p = predict(model, ds, rows); y = ds.y[rows]
     res = metrics(p, y)
     res.update(cluster_bootstrap(p, y, ds.group[rows]))
@@ -127,33 +143,38 @@ def evaluate(model: AdditiveRatingNet, ds: Dataset, split="test") -> Dict[str, o
     unseen = np.array([ds.sheet_key[i, 0] not in train_sheets and ds.sheet_key[i, 1] not in train_sheets for i in rows])
     res["both_sheets_seen"] = metrics(p[seen], y[seen]) if seen.any() else None
     res["neither_sheet_seen"] = metrics(p[unseen], y[unseen]) if unseen.any() else None
+    res["_p"] = p
     return res
 
 
-def fit(ds: Dataset, seed=0, epochs=30, batch=1024, lr=1e-3, weight_decay=1e-4, patience=6,
-        species_only=False, log=print) -> AdditiveRatingNet:
-    torch.manual_seed(seed); np.random.seed(seed)
-    vocab_sizes = {k: len(v) for k, v in ds.vocab.items()}
-    model = AdditiveRatingNet(vocab_sizes, len(ds.side_groups), species_only=species_only)
-    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=weight_decay)
+# ----------------------------------------------------------------------------- training
+
+def train_binary(model, ds: Dataset, train_rows: Optional[np.ndarray] = None, epochs=30, size=1024, lr=1e-3,
+                 weight_decay=1e-4, patience=6, seed=0, log=print, tag=""):
+    """Minimise binary cross-entropy on the winner; keep the epoch with the best validation log-loss.
+    ``train_rows`` may repeat rows (bootstrap)."""
+    torch.manual_seed(seed); rng = np.random.default_rng(seed)
+    scalars = [p for n, p in model.named_parameters() if p.requires_grad and (n.endswith("elo_coef") or "side_bias" in n)]
+    rest = [p for n, p in model.named_parameters() if p.requires_grad and not (n.endswith("elo_coef") or "side_bias" in n)]
+    opt = torch.optim.AdamW([{"params": rest, "weight_decay": weight_decay},
+                             {"params": scalars, "weight_decay": 0.0, "lr": 10 * lr}], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
-    tr, va = ds.idx("train"), ds.idx("valid")
+    tr = ds.idx("train") if train_rows is None else train_rows
+    va = ds.idx("valid")
     best_state, best_ll, bad = None, np.inf, 0
     for ep in range(epochs):
         t0 = time.time()
         model.train()
-        perm = np.random.permutation(tr)
+        perm = rng.permutation(tr)
         tot = 0.0
-        for i in range(0, len(perm), batch):
-            cat, stats, types, sg, y = _tensors(ds, perm[i:i + batch])
-            logit = model(cat, stats, types, sg)
-            loss = F.binary_cross_entropy_with_logits(logit, y)
+        for i in range(0, len(perm), size):
+            b = batch(ds, perm[i:i + size])
+            loss = F.binary_cross_entropy_with_logits(model(b), b["y"])
             opt.zero_grad(); loss.backward(); opt.step()
-            tot += loss.item() * len(y)
+            tot += loss.item() * len(b["y"])
         sched.step()
-        p_va = predict(model, ds, va)
-        ll = metrics(p_va, ds.y[va])["logloss"]
-        log(f"epoch {ep + 1:2d}  train {tot / len(tr):.4f}  valid {ll:.4f}  ({time.time() - t0:.0f}s)")
+        ll = metrics(predict(model, ds, va), ds.y[va])["logloss"]
+        log(f"{tag}epoch {ep + 1:2d}  train {tot / len(tr):.4f}  valid {ll:.4f}  ({time.time() - t0:.0f}s)")
         if ll < best_ll - 1e-4:
             best_ll, bad = ll, 0
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
@@ -166,22 +187,61 @@ def fit(ds: Dataset, seed=0, epochs=30, batch=1024, lr=1e-3, weight_decay=1e-4, 
     return model
 
 
+def fit(ds: Dataset, seed=0, epochs=30, species_only=False, use_elo=False, train_rows=None, log=print,
+        **kw) -> AdditiveRatingNet:
+    """Model 1."""
+    torch.manual_seed(seed)
+    model = AdditiveRatingNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups),
+                              species_only=species_only, use_elo=use_elo)
+    if use_elo:
+        # start the Elo coefficient at its logistic-regression value on the rated training games; a
+        # single scalar moves too slowly under the network's learning rate otherwise
+        from sklearn.linear_model import LogisticRegression
+        tr = ds.idx("train") if train_rows is None else train_rows
+        rated = tr[~np.isnan(ds.elo_diff[tr])]
+        if len(rated) > 100:
+            lr_fit = LogisticRegression().fit(ds.elo_diff[rated, None], ds.y[rated])
+            with torch.no_grad():
+                model.elo_coef.fill_(float(lr_fit.coef_[0, 0]))
+    return train_binary(model, ds, train_rows=train_rows, epochs=epochs, seed=seed, log=log, **kw)
+
+
+def fit_synergy(ds: Dataset, base: AdditiveRatingNet, kind="transformer", matchup_k=0, seed=0, epochs=30,
+                log=print, **kw) -> SynergyNet:
+    """Model 2: model 1 frozen, synergy (and optionally matchup) term trained on top."""
+    torch.manual_seed(seed)
+    model = SynergyNet(base, {k: len(v) for k, v in ds.vocab.items()}, kind=kind, matchup_k=matchup_k)
+    return train_binary(model, ds, epochs=epochs, seed=seed, log=log, **kw)
+
+
 # ----------------------------------------------------------------------------- ratings
 
 @torch.no_grad()
-def _rate_all(model: AdditiveRatingNet, ds: Dataset, batch=4096):
-    """f(p) for every slot of every game, (N, 2, 6), and s(team) for every side, (N, 2)."""
+def _rate_all(model: AdditiveRatingNet, ds: Dataset, size=4096):
+    """f(p) for every slot of every game, (N, 2, 6), and the sum per side, (N, 2)."""
     model.eval()
     f = np.empty((ds.n(), 2, 6), dtype=np.float32)
-    for i in range(0, ds.n(), batch):
-        rows = np.arange(i, min(i + batch, ds.n()))
-        cat, stats, types, _, _ = _tensors(ds, rows)
-        f[rows] = model.pokemon_rating(cat, stats, types).numpy()
+    for i in range(0, ds.n(), size):
+        rows = np.arange(i, min(i + size, ds.n()))
+        b = batch(ds, rows)
+        f[rows] = model.pokemon_rating(b["cat"], b["stats"], b["types"]).numpy()
     return f, f.sum(-1)
 
 
+@torch.no_grad()
+def synergy_all(model: SynergyNet, ds: Dataset, size=4096) -> np.ndarray:
+    """g(team) for every side of every game, (N, 2)."""
+    model.eval()
+    g = np.empty((ds.n(), 2), dtype=np.float32)
+    for i in range(0, ds.n(), size):
+        rows = np.arange(i, min(i + size, ds.n()))
+        b = batch(ds, rows)
+        g[rows] = model.synergy(b["cat"], b["stats"], b["types"]).numpy()
+    return g
+
+
 def pokemon_ratings(model: AdditiveRatingNet, ds: Dataset) -> pd.DataFrame:
-    """f(p) for every distinct configuration in the data, with how many games it appeared in."""
+    """f(p) for every distinct configuration in the data, with how many team slots it filled."""
     f, _ = _rate_all(model, ds)
     f = f - f.mean()                       # 0 = the average team slot; only differences are identified
     keys = ds.config_key.ravel()
@@ -193,9 +253,11 @@ def pokemon_ratings(model: AdditiveRatingNet, ds: Dataset) -> pd.DataFrame:
 
 
 def species_ratings(config_df: pd.DataFrame) -> pd.DataFrame:
-    g = config_df.groupby("species_id")
+    """Usage-weighted mean of f over a species' configurations, plus its best configuration."""
+    d = config_df.assign(w=config_df["rating"] * config_df["games"])
+    g = d.groupby("species_id")
     out = pd.DataFrame({
-        "rating": g.apply(lambda d: np.average(d["rating"], weights=d["games"])),
+        "rating": g["w"].sum() / g["games"].sum(),
         "best_config_rating": g["rating"].max(),
         "n_configs": g.size(),
         "games": g["games"].sum(),
@@ -204,11 +266,41 @@ def species_ratings(config_df: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values("rating", ascending=False)
 
 
-def team_ratings(model: AdditiveRatingNet, ds: Dataset) -> pd.DataFrame:
-    """s(team) for every distinct sheet in the data."""
-    _, s = _rate_all(model, ds)
-    s = s - s.mean()
-    df = pd.DataFrame({"sheet": ds.sheet_key.ravel(), "strength": s.ravel()})
+def team_ratings(model, ds: Dataset) -> pd.DataFrame:
+    """s(team) for every distinct sheet (and, for model 2, its additive and synergy parts)."""
+    if isinstance(model, SynergyNet):
+        _, f_sum = _rate_all(model.base, ds)
+        g = synergy_all(model, ds)
+    else:
+        _, f_sum = _rate_all(model, ds)
+        g = np.zeros_like(f_sum)
+    s = f_sum + g
+    df = pd.DataFrame({"sheet": ds.sheet_key.ravel(), "strength": (s - s.mean()).ravel(),
+                       "additive": (f_sum - f_sum.mean()).ravel(), "synergy": (g - g.mean()).ravel()})
     games = df.groupby("sheet").size().rename("games")
     df = df.drop_duplicates("sheet").set_index("sheet").join(games).reset_index()
     return df.sort_values("strength", ascending=False)
+
+
+def pair_synergy(teams: pd.DataFrame, min_teams=30) -> pd.DataFrame:
+    """For each pair of species, mean synergy g of the distinct sheets that contain both, minus what
+    the two species' own average synergies predict (an interaction contrast; weighted by games)."""
+    rows = []
+    for sheet, g, n in zip(teams["sheet"], teams["synergy"], teams["games"]):
+        sp = sheet.split("|")
+        for i in range(len(sp)):
+            for j in range(i + 1, len(sp)):
+                rows.append((sp[i], sp[j], g, n))
+    pairs = pd.DataFrame(rows, columns=["a", "b", "g", "n"])
+    pairs["gw"] = pairs["g"] * pairs["n"]
+    agg = pairs.groupby(["a", "b"]).agg(gw=("gw", "sum"), games=("n", "sum"), teams=("g", "size")).reset_index()
+    agg["pair_mean"] = agg["gw"] / agg["games"]
+    single = pd.concat([pairs[["a", "gw", "n"]].rename(columns={"a": "sp"}),
+                        pairs[["b", "gw", "n"]].rename(columns={"b": "sp"})])
+    single = single.groupby("sp").agg(gw=("gw", "sum"), n=("n", "sum"))
+    single_mean = single["gw"] / single["n"]
+    overall = float((teams["synergy"] * teams["games"]).sum() / teams["games"].sum())
+    agg["expected"] = agg["a"].map(single_mean) + agg["b"].map(single_mean) - overall
+    agg["interaction"] = agg["pair_mean"] - agg["expected"]
+    agg = agg[agg["teams"] >= min_teams]
+    return agg.drop(columns="gw").sort_values("interaction", ascending=False)

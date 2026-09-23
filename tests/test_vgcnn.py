@@ -9,8 +9,9 @@ torch = pytest.importorskip("torch")
 
 from vgcparse.extract import extract_file
 from vgcnn.data import build_dataset
-from vgcnn.model import AdditiveRatingNet
-from vgcnn.train import fit, evaluate, pokemon_ratings, species_ratings, team_ratings
+from vgcnn.model import AdditiveRatingNet, SynergyNet, BringLeadNet
+from vgcnn.train import fit, fit_synergy, evaluate, pokemon_ratings, species_ratings, team_ratings, batch
+from vgcnn.bringlead import samples, evaluate_sets, fit_bringlead
 
 FIXTURE = Path(__file__).parent / "fixtures" / "sample_logs.json"
 
@@ -34,28 +35,45 @@ def test_dataset_shapes_and_vocab(ds):
     assert all(k.count("|") == 4 for k in ds.config_key.ravel())
 
 
+def _swap(b):
+    return dict(b, cat={k: v.flip(1) for k, v in b["cat"].items()}, stats=b["stats"].flip(1),
+                types=b["types"].flip(1), elo=-b["elo"])
+
+
 def test_antisymmetry(ds):
     torch.manual_seed(0)
-    model = AdditiveRatingNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
-    model.eval()
-    cat = {k: torch.from_numpy(v) for k, v in ds.cat.items()}
-    stats, types = torch.from_numpy(ds.stats), torch.from_numpy(ds.types)
-    sg = torch.zeros(ds.n(), dtype=torch.long)
+    vs = {k: len(v) for k, v in ds.vocab.items()}
+    rows = np.arange(ds.n())
+    b = batch(ds, rows)
+    b["side_group"] = torch.zeros(ds.n(), dtype=torch.long)
+    b["elo"] = torch.linspace(-1, 1, ds.n())
+    base = AdditiveRatingNet(vs, len(ds.side_groups), use_elo=True)
     with torch.no_grad():
-        fwd = model(cat, stats, types, sg)
-        swapped = model({k: v.flip(1) for k, v in cat.items()}, stats.flip(1), types.flip(1), sg)
-        f = model.pokemon_rating(cat, stats, types)
-        perm = torch.randperm(6)
-        f_perm = model.pokemon_rating({k: v[:, :, perm] for k, v in cat.items()}, stats[:, :, perm], types[:, :, perm])
-    assert torch.allclose(fwd, -swapped, atol=1e-5), "swapping the sides must flip the logit"
-    assert torch.allclose(f[:, :, perm], f_perm, atol=1e-6), "the rating of a Pokemon must not depend on its slot"
-    assert f.shape == (ds.n(), 2, 6)
+        base.elo_coef.fill_(0.7)
+    models = [base, SynergyNet(base, vs, kind="deepsets"), SynergyNet(base, vs, kind="transformer", matchup_k=3)]
+    for m in models[1:]:
+        with torch.no_grad():
+            m.head[-1].weight.normal_()        # zero-initialised: make the synergy term non-trivial
+    for m in models:
+        m.eval()
+        with torch.no_grad():
+            assert torch.allclose(m(b), -m(_swap(b)), atol=1e-5), f"{type(m).__name__}: swapping sides must flip the logit"
+    perm = torch.randperm(6)
+    with torch.no_grad():
+        f = base.pokemon_rating(b["cat"], b["stats"], b["types"])
+        f_perm = base.pokemon_rating({k: v[:, :, perm] for k, v in b["cat"].items()}, b["stats"][:, :, perm],
+                                     b["types"][:, :, perm])
+        g = models[2].synergy(b["cat"], b["stats"], b["types"])
+        g_perm = models[2].synergy({k: v[:, :, perm] for k, v in b["cat"].items()}, b["stats"][:, :, perm],
+                                   b["types"][:, :, perm])
+    assert torch.allclose(f[:, :, perm], f_perm, atol=1e-6), "a Pokemon's rating must not depend on its slot"
+    assert torch.allclose(g, g_perm, atol=1e-5), "team synergy must not depend on slot order"
 
 
 def test_fit_and_ratings(ds):
     ds.split[:] = "train"
     ds.split[-1] = "valid"
-    model = fit(ds, epochs=2, batch=2, log=lambda *_: None)
+    model = fit(ds, epochs=2, size=2, log=lambda *_: None)
     res = evaluate(model, ds, split="valid")
     assert 0 < res["logloss"] < 2 and res["n"] == 1
     cfg = pokemon_ratings(model, ds)
@@ -65,3 +83,17 @@ def test_fit_and_ratings(ds):
     assert set(sp.columns) >= {"rating", "best_config_rating", "n_configs", "games"}
     teams = team_ratings(model, ds)
     assert teams["games"].sum() == ds.n() * 2
+
+
+def test_synergy_and_bringlead(ds):
+    base = fit(ds, epochs=1, size=2, log=lambda *_: None)
+    m = fit_synergy(ds, base, kind="transformer", matchup_k=2, epochs=1, size=2, log=lambda *_: None)
+    assert all(not p.requires_grad for p in m.base.parameters()), "model 1 stays frozen inside model 2"
+    teams = team_ratings(m, ds)
+    assert np.allclose(teams["strength"], teams["additive"] + teams["synergy"], atol=1e-4)
+    g, side, bt, lt = samples(ds, np.arange(ds.n()))
+    assert (lt >= 0).all(), "both leads are always known"
+    assert ((bt >= 0) == (ds.brought[g, side].sum(1) == 4)).all()
+    bl = fit_bringlead(ds, epochs=1, size=2, log=lambda *_: None)
+    res = evaluate_sets(bl, ds, ds.idx("valid"))
+    assert 0 <= res["lead"]["exact"] <= 1 and res["lead"]["overlap"] <= 2

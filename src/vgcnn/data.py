@@ -42,12 +42,26 @@ class Dataset:
     side_groups: List[str]
     sheet_key: np.ndarray            # (N, 2) str  sorted species ids, for seen/unseen checks
     config_key: np.ndarray           # (N, 2, 6) str  species|item|ability|moves|tera
+    brought: np.ndarray              # (N, 2, 6) bool  seen in battle
+    lead: np.ndarray                 # (N, 2, 6) bool  one of the two leads
+    game_number: np.ndarray          # (N,) int  game within a Bo3 series (1 for Bo1)
 
     def n(self) -> int:
         return len(self.y)
 
     def idx(self, split: str) -> np.ndarray:
         return np.flatnonzero(self.split == split)
+
+    def subset(self, rows: np.ndarray) -> "Dataset":
+        """A copy restricted to ``rows`` (same vocabulary)."""
+        take = lambda a: a[rows]
+        return Dataset(regulation=self.regulation, battle_id=take(self.battle_id), group=take(self.group),
+                       split=take(self.split), y=take(self.y), side_group=take(self.side_group),
+                       elo_diff=take(self.elo_diff), cat={k: take(v) for k, v in self.cat.items()},
+                       stats=take(self.stats), types=take(self.types), vocab=self.vocab,
+                       side_groups=self.side_groups, sheet_key=take(self.sheet_key),
+                       config_key=take(self.config_key), brought=take(self.brought), lead=take(self.lead),
+                       game_number=take(self.game_number))
 
     def save_vocab(self, path: Path) -> None:
         path.write_text(json.dumps({"vocab": self.vocab, "side_groups": self.side_groups}, indent=1))
@@ -74,7 +88,7 @@ def build_dataset(regulation: str, processed: Optional[Path] = None, reference: 
 
     battles = load_table("battles", formats=fmts, processed_dir=processed,
                          columns=["battle_id", "format_id", "rated_kind", "winner_side", "series_id",
-                                  "upload_ts", "nonstandard_rules", "tie", "result_type"])
+                                  "game_number", "upload_ts", "nonstandard_rules", "tie", "result_type"])
     battles, _ = clean_battles(battles)
     battles = assign_splits(battles)
     battles["group"] = battles["series_id"].fillna(battles["battle_id"])
@@ -90,7 +104,7 @@ def build_dataset(regulation: str, processed: Optional[Path] = None, reference: 
 
     mons = load_table("pokemon", formats=fmts, processed_dir=processed,
                       columns=["battle_id", "side", "member_slot", "species_id", "item", "ability",
-                               "move_ids", "tera_type"])
+                               "move_ids", "tera_type", "brought", "lead"])
     mons = mons[mons["battle_id"].isin(battles["battle_id"])]
     mons["item"] = mons["item"].fillna("")
     mons["ability"] = mons["ability"].fillna("")
@@ -135,6 +149,11 @@ def build_dataset(regulation: str, processed: Optional[Path] = None, reference: 
     types[r, s, k, 0] = ref["type1"].reindex(mons["species_id"]).map(TYPE_INDEX).fillna(0).astype(int).to_numpy()
     types[r, s, k, 1] = ref["type2"].reindex(mons["species_id"]).map(TYPE_INDEX).fillna(0).astype(int).to_numpy()
 
+    brought = np.zeros((n, 2, 6), dtype=bool)
+    lead = np.zeros((n, 2, 6), dtype=bool)
+    brought[r, s, k] = mons["brought"].fillna(False).astype(bool).to_numpy()
+    lead[r, s, k] = mons["lead"].fillna(False).astype(bool).to_numpy()
+
     sheet_key = np.empty((n, 2), dtype=object)
     config_key = np.empty((n, 2, 6), dtype=object)
     config_key[r, s, k] = (mons["species_id"] + "|" + mons["item"] + "|" + mons["ability"] + "|"
@@ -154,5 +173,6 @@ def build_dataset(regulation: str, processed: Optional[Path] = None, reference: 
         side_group=battles["side_group_idx"].to_numpy(),
         elo_diff=battles["elo_diff"].to_numpy().astype(np.float32),
         cat=cat, stats=stats, types=types, vocab=vocab, side_groups=side_groups,
-        sheet_key=sheet_key, config_key=config_key,
+        sheet_key=sheet_key, config_key=config_key, brought=brought, lead=lead,
+        game_number=pd.to_numeric(battles["game_number"], errors="coerce").fillna(1).astype(int).to_numpy(),
     )
