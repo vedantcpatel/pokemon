@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 22 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 24 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -153,6 +153,8 @@ python -m vgcnn bringlead --regulation 2026regf --out outputs/nn/2026regf   # mo
 python -m vgcnn bootstrap --regulation 2026regf --out outputs/nn/2026regf   # rating intervals (20 refits)
 python -m vgcnn preview   --regulation 2026regf --out outputs/nn/2026regf   # model 4, needs fit + bringlead
 python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf   # best set per species, needs fit
+python -m vgcnn matchup   --regulation 2026regf --out outputs/nn/2026regf   # model 5 + transitivity, needs fit
+python -m vgcnn turns     --regulation 2026regf --out outputs/nn/2026regf   # model 6, needs fit and turns.parquet
 ```
 
 **Model 1 — additive ratings** (`fit`). Every Pokémon on a sheet is scored by one shared network from
@@ -184,6 +186,18 @@ best of the 90 legal choices, overall and by the player's Elo. Writes `preview_m
 **Sets** (`sets`). For every species with 2,000+ team slots, compares the most-used configuration with
 the best-rated configuration played 30+ times and with the best one found by searching the items,
 abilities, tera types and moves seen on that species. Writes `set_recommendations.csv`.
+
+**Model 5 — team versus team** (`matchup`). The additive ratings plus a term in which every Pokémon on
+one sheet attends to every Pokémon on the other (and its own team) before scoring: the most the two
+sheets can predict. Also the transitivity checks: observed head-to-head results among the most-played
+sheets split into one-strength-per-sheet and cyclic parts, tested against sampling noise, and the
+same split of model 5's predicted matchup matrix. Writes `matchup_metrics.json`.
+
+**Model 6 — turn by turn** (`turns`). Win probability from the state at the start of each turn:
+each Pokémon's HP, status, boosts, whether it is active, fainted or not yet revealed, and whether it
+has terastallized; weather, terrain, Trick Room, Gravity and side conditions; plus both sheets.
+Compared turn by turn with the sheets-only model and the "more Pokémon left wins" rule. Writes
+`turn_metrics.json`, `turn_by_turn.csv`, `win_probability_examples.csv`.
 
 **Intervals** (`bootstrap`). Refits model 1 on training sets resampled by Bo3 series and writes
 `species_ratings_bootstrap.csv` with 90 % intervals for each species' rating and rank.

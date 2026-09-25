@@ -369,3 +369,92 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "set_recommendations.csv"))]) {
   print(kable(st, caption = paste(reg, "- most-used set vs best-rated played set for the 15 most-used species (uses in brackets)")))
 }
 ```
+
+## Team versus team (model 5) and transitivity
+
+Model 5 lets every Pokémon on one sheet attend to every Pokémon on the other before scoring, on top of
+the additive ratings: the most any model here can get from the two sheets. The transitivity check
+uses no model: among the most-played sheets, the observed head-to-head log-odds are split into a part
+explained by one strength per sheet (transitive) and a remainder (cycles), and the remainder is
+compared with what sampling noise alone produces.
+
+```{r}
+#| label: matchup
+mu <- map_dfr(regs[map_lgl(regs, ~ has(.x, "matchup_metrics.json"))], function(reg) {
+  m <- js(reg, "matchup_metrics.json")
+  rows <- list(tibble(regulation = reg, check = "team-vs-team minus model 1 (test log-loss)",
+                      value = sprintf("%+.4f [%+.4f, %+.4f]", m$team_vs_team$minus_model1$diff,
+                                      m$team_vs_team$minus_model1$ci[[1]], m$team_vs_team$minus_model1$ci[[2]])),
+               tibble(regulation = reg, check = "team-vs-team predictions: transitive share",
+                      value = sprintf("%.3f", m$transitivity_model$team_vs_team$transitive_share)))
+  for (k in names(m$transitivity_empirical)) {
+    e <- m$transitivity_empirical[[k]]
+    if (!is.null(e$p_value))
+      rows <- c(rows, list(tibble(regulation = reg, check = paste0("observed, ", e$sheets, " most-played sheets (",
+                                                                 e$edges, " pairs, ", scales::comma(e$games), " games)"),
+                                  value = sprintf("transitive share %.2f; excess over noise %.1f (p = %.2f)",
+                                                  e$transitive_share, e$excess_rss, e$p_value))))
+  }
+  bind_rows(rows)
+})
+if (nrow(mu) > 0) kable(mu, caption = "Is there matchup structure beyond one strength per team?")
+```
+
+## Turn by turn (model 6)
+
+Model 6 predicts the winner from the state of the game at the start of each turn (who is on the
+field, HP, status, boosts, who has fainted, weather, terrain, Trick Room, side conditions) plus both
+sheets. Comparing it with the sheets-only model turn by turn shows how quickly the game itself takes
+over from team building.
+
+```{r}
+#| label: turns
+tb <- map_dfr(regs[map_lgl(regs, ~ has(.x, "turn_by_turn.csv"))], ~ rd(.x, "turn_by_turn.csv") |> mutate(regulation = .x))
+if (nrow(tb) > 0) {
+  tb |>
+    filter(share_of_games >= 0.1) |>
+    select(regulation, turn, `turn model` = turn_model_acc, `sheets only (model 1)` = sheets_only_acc,
+           `more Pokemon left` = heuristic_acc) |>
+    pivot_longer(-c(regulation, turn), names_to = "model", values_to = "accuracy") |>
+    ggplot(aes(turn, accuracy, colour = model)) +
+    geom_hline(yintercept = 0.5, colour = "grey50", linetype = "dashed") +
+    geom_line() + geom_point(size = 1.2) +
+    facet_wrap(~ regulation) +
+    scale_colour_manual(values = c(`turn model` = "steelblue", `sheets only (model 1)` = "darkorange",
+                                   `more Pokemon left` = "grey50")) +
+    scale_y_continuous(labels = scales::percent) +
+    labs(title = "How predictable is the winner at the start of each turn?",
+         subtitle = "test games still going at that turn (turns reached by at least 10% of games)",
+         x = "turn", y = "accuracy", colour = NULL) +
+    theme(legend.position = "bottom")
+}
+```
+
+```{r}
+#| label: turn-summary
+ts <- map_dfr(regs[map_lgl(regs, ~ has(.x, "turn_metrics.json"))], function(reg) {
+  m <- js(reg, "turn_metrics.json")
+  tibble(regulation = reg, `test games` = m$test_games,
+         `log-loss, all turns (turn model)` = m$game_weighted_logloss$turn_model,
+         `log-loss, all turns (sheets only)` = m$game_weighted_logloss$model1_sheets_only,
+         `turn 1: turn model minus sheets only` = m$turn1_minus_sheets_only$diff)
+})
+if (nrow(ts) > 0) kable(ts, digits = 4, caption = "Log-loss over all turns (each game weighted equally) and at turn 1")
+```
+
+```{r}
+#| label: wp-curves
+for (reg in regs[map_lgl(regs, ~ has(.x, "win_probability_examples.csv"))][1]) {
+  ex <- rd(reg, "win_probability_examples.csv") |>
+    mutate(game = factor(game), outcome = if_else(p1_won == 1, "p1 won", "p2 won"))
+  p <- ggplot(ex, aes(turn, p, group = game, colour = outcome)) +
+    geom_hline(yintercept = 0.5, colour = "grey50", linetype = "dashed") +
+    geom_line(alpha = 0.8) + geom_point(size = 1) +
+    scale_colour_manual(values = c(`p1 won` = "steelblue", `p2 won` = "firebrick")) +
+    scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+    labs(title = paste(reg, "- win-probability curves for 12 random test games"),
+         x = "turn", y = "P(p1 wins) at the start of the turn", colour = NULL) +
+    theme(legend.position = "bottom")
+  print(p)
+}
+```
