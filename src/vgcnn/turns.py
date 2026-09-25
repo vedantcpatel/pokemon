@@ -137,6 +137,8 @@ def build_turns(ds: Dataset, processed=None) -> TurnData:
             side[:, s, j] = conds.str.contains("," + c + ",", regex=False).to_numpy()
         side[:, s, 0] |= t[f"{p}_tailwind"].fillna(False).astype(bool).to_numpy()
     n_turns = pd.Series(turn).groupby(g).transform("size").to_numpy()
+    del t, obs_hp, obs_st, last_hp, last_st, seen, mons
+    import gc; gc.collect()
     return TurnData(game=game, turn=turn, hp=hp, status=status, boosts=boosts, flags=flags, field=field,
                     side=side, n_turns=n_turns)
 
