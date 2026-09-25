@@ -8,6 +8,9 @@
     python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn matchup   --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn turns     --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn checks    --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn forfeits  --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn seeds     --regulation 2026regf --out outputs/nn/2026regf [--seeds 3]
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -26,6 +29,13 @@ matchup    model 5, the unconstrained team-vs-team network, and the transitivity
 turns      model 6, win probability from the game state at the start of each turn, against the
            sheets-only model and the "more Pokemon left" rule turn by turn; writes turn_metrics.json,
            turn_by_turn.csv, win_probability_examples.csv
+checks     calibration of model 1, model 1 + Elo and the turn model (calibration.csv), and which state
+           features the turn model relies on (turn_features.csv); writes checks_metrics.json
+forfeits   model 1 refitted on games that ended by knock-out, compared on all and on knock-out test
+           games, with the change in species ratings; writes forfeit_metrics.json, species_ratings_ko.csv
+seeds      the synergy, team-vs-team and leads-only models refitted with further seeds, each against
+           model 1 with the same seed, to see whether their small gains exceed seed-to-seed noise;
+           writes seed_metrics.json
 """
 
 from __future__ import annotations
@@ -506,6 +516,160 @@ def cmd_turns(a, log):
     log(pd.DataFrame(table).round(3).to_string(index=False))
 
 
+def cmd_checks(a, log):
+    from .checks import calibration_table, calibration_summary, turn_feature_importance
+    from .turns import build_turns, TurnNet, predict_turns
+    from .train import predict
+    from .model import AdditiveRatingNet
+    ds = _dataset(a, log)
+    te = ds.idx("test")
+    out, tables = {}, []
+
+    def add(name, p, y, pv=None, yv=None):
+        out[name] = calibration_summary(p, y, p_valid=pv, y_valid=yv)
+        tables.append(calibration_table(p, y).assign(model=name))
+        c = out[name]
+        log(f"{name:<22} n {c['n']:>7,}  ECE {c['ece']:.4f}  largest bin gap {c['max_bin_gap']:.4f}  "
+            f"calibration intercept {c['calibration_intercept']:+.3f}, slope {c['calibration_slope']:.3f}" +
+            (f"  (validation slope {c['valid_calibration_slope']:.3f}; test log-loss {c['logloss']:.4f} -> "
+             f"{c['logloss_recalibrated_on_valid']:.4f} recalibrated on validation)" if pv is not None else ""))
+
+    base = _load_base(a, ds)
+    va = ds.idx("valid")
+    add("model 1", predict(base, ds, te), ds.y[te], predict(base, ds, va), ds.y[va])
+    path = a.out / "model_elo.pt"
+    if path.exists():
+        me = AdditiveRatingNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups), use_elo=True)
+        me.load_state_dict(torch.load(path)); me.eval()
+        rated = te[~np.isnan(ds.elo_diff[te])]
+        add("model 1 + Elo (rated)", predict(me, ds, rated), ds.y[rated])
+
+    if (a.out / "turns.pt").exists():
+        td = build_turns(ds, processed=a.processed)
+        tm = TurnNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
+        tm.load_state_dict(torch.load(a.out / "turns.pt")); tm.eval()
+        rows = td.rows(ds, "test"); vrows = td.rows(ds, "valid")
+        p = predict_turns(tm, ds, td, rows); y = ds.y[td.game[rows]]; t = td.turn[rows]
+        add("turn model, all turns", p, y, predict_turns(tm, ds, td, vrows), ds.y[td.game[vrows]])
+        add("turn model, turns 1-3", p[t <= 3], y[t <= 3])
+        add("turn model, turns 6+", p[t >= 6], y[t >= 6])
+        log("\nturn model: permutation importance (test, shuffled within turn number, 3 shuffles)")
+        imp = turn_feature_importance(tm, ds, td, rows, reps=a.reps)
+        out["turn_feature_importance"] = {"base_logloss": imp.attrs["base_logloss"],
+                                          "table": imp.to_dict(orient="records")}
+        imp.to_csv(a.out / "turn_features.csv", index=False)
+        log(f"base game-weighted log-loss {imp.attrs['base_logloss']:.4f}")
+        log(imp.round(4).to_string(index=False))
+    else:
+        log("turns.pt not found: run `vgcnn turns` first for the turn-model checks")
+    pd.concat(tables).to_csv(a.out / "calibration.csv", index=False)
+    (a.out / "checks_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+
+
+def cmd_forfeits(a, log):
+    from .train import fit, evaluate, paired_difference, predict, metrics, pokemon_ratings, species_ratings
+    ds = _dataset(a, log)
+    ko = ds.result == "ko"
+    tr, te = ds.idx("train"), ds.idx("test")
+    out = {"forfeit_share": {s: float(1 - ko[ds.idx(s)].mean()) for s in ("train", "valid", "test")}}
+    log(f"forfeits: {out['forfeit_share']['train']:.1%} of training games, {out['forfeit_share']['test']:.1%} of test games")
+    base = _reload(a, ds, 0)
+    p_all = predict(base, ds, te)
+    out["model1_by_result"] = {r: metrics(p_all[ds.result[te] == r], ds.y[te][ds.result[te] == r])
+                               for r in ("ko", "forfeit")}
+    log("\nmodel 1 refitted on knock-out games only (train and validation)")
+    m = fit(ds.subset(np.flatnonzero(ko)), seed=0, epochs=a.epochs, log=log)
+    torch.save(m.state_dict(), a.out / "model_ko_only.pt")
+    p_ko = predict(m, ds, te)
+    kt = ko[te]
+    out["all_test"] = {"model1": metrics(p_all, ds.y[te]), "ko_only_fit": metrics(p_ko, ds.y[te]),
+                       "ko_only_minus_model1": paired_difference(p_ko, p_all, ds.y[te], ds.group[te])}
+    out["ko_test"] = {"model1": metrics(p_all[kt], ds.y[te][kt]), "ko_only_fit": metrics(p_ko[kt], ds.y[te][kt]),
+                      "ko_only_minus_model1": paired_difference(p_ko[kt], p_all[kt], ds.y[te][kt], ds.group[te][kt])}
+    for k in ("all_test", "ko_test"):
+        d = out[k]
+        log(f"{k}: model 1 {d['model1']['logloss']:.4f}, KO-only fit {d['ko_only_fit']['logloss']:.4f}; "
+            f"difference {d['ko_only_minus_model1']['diff']:+.4f} {[round(x, 4) for x in d['ko_only_minus_model1']['ci']]}")
+    sp0 = species_ratings(pokemon_ratings(base, ds))
+    sp1 = species_ratings(pokemon_ratings(_reload(a, ds, 1), ds)) if (a.out / "model_seed1.pt").exists() else None
+    spk = species_ratings(pokemon_ratings(m, ds))
+    tab = pd.DataFrame({"slots": sp0["games"], "rating_all_games": sp0["rating"], "rating_ko_only": spk["rating"]})
+    tab["difference"] = tab["rating_ko_only"] - tab["rating_all_games"]
+    tab = tab.sort_values("slots", ascending=False)
+    tab.to_csv(a.out / "species_ratings_ko.csv")
+    common = tab.index[tab["slots"] >= 500]
+    rho = lambda u, v: float(u.loc[common].rank().corr(v.loc[common].rank()))
+    top = lambda r: set(r.loc[common].sort_values(ascending=False).index[:20])
+    out["ratings"] = {"species_500plus": int(len(common)),
+                      "spearman_ko_vs_all": rho(spk["rating"], sp0["rating"]),
+                      "top20_overlap_ko_vs_all": len(top(spk["rating"]) & top(sp0["rating"]))}
+    if sp1 is not None:
+        out["ratings"]["spearman_seed1_vs_seed0"] = rho(sp1["rating"], sp0["rating"])
+        out["ratings"]["top20_overlap_seed1_vs_seed0"] = len(top(sp1["rating"]) & top(sp0["rating"]))
+    r = out["ratings"]
+    log(f"species ratings ({r['species_500plus']} species with 500+ slots): rank correlation KO-only vs all games "
+        f"{r['spearman_ko_vs_all']:.3f} (two seeds of the same fit: {r.get('spearman_seed1_vs_seed0', float('nan')):.3f}); "
+        f"top-20 overlap {r['top20_overlap_ko_vs_all']} ({r.get('top20_overlap_seed1_vs_seed0', '-')})")
+    log("\nlargest rating changes, species with 500+ slots:")
+    log(tab.loc[common].reindex(tab.loc[common, "difference"].abs().sort_values(ascending=False).index).head(10)
+        .round(3).to_string())
+    (a.out / "forfeit_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+
+
+def cmd_seeds(a, log):
+    """Refit the small add-ons with more seeds, each against model 1 with the same seed."""
+    from .train import fit_synergy, train_binary, paired_difference, predict
+    from .preview import fit_preview
+    from .model import MatchupNet
+    ds = _dataset(a, log)
+    te = ds.idx("test"); y, grp = ds.y[te], ds.group[te]
+    path = a.out / "seed_metrics.json"
+    out = json.loads(path.read_text()) if path.exists() else {}
+    out.setdefault("runs", [])
+    done = {(r["model"], r["seed"]) for r in out["runs"]}
+    prev = {"synergy (transformer)": ("synergy_metrics.json", ["transformer", "minus_model1"]),
+            "team vs team": ("matchup_metrics.json", ["team_vs_team", "minus_model1"]),
+            "preview (leads)": ("preview_metrics.json", ["leads_all_games", "minus_model1"])}
+    for name, (fn, keys) in prev.items():
+        if (name, 0) not in done and (a.out / fn).exists():
+            d = json.loads((a.out / fn).read_text())
+            for k in keys:
+                d = d[k]
+            out["runs"].append({"model": name, "seed": 0, **d}); done.add((name, 0))
+    vs = {k: len(v) for k, v in ds.vocab.items()}
+
+    def matchup(seed):
+        torch.manual_seed(seed)
+        return train_binary(MatchupNet(vs, len(ds.side_groups)), ds, epochs=a.epochs, patience=4, seed=seed,
+                            log=log, tag=f"team-vs-team seed {seed} ")
+
+    for seed in range(a.seeds):
+        base = _reload(a, ds, seed)
+        p_base = predict(base, ds, te)
+        builders = {"synergy (transformer)": lambda: fit_synergy(ds, base, kind="transformer", seed=seed, epochs=a.epochs,
+                                                                 log=log, tag=f"synergy seed {seed} "),
+                    "team vs team": lambda: matchup(seed),
+                    "preview (leads)": lambda: fit_preview(ds, leads_only=True, seed=seed, epochs=a.epochs, log=log)}
+        for name, build in builders.items():
+            if (name, seed) in done:
+                continue
+            d = paired_difference(predict(build(), ds, te), p_base, y, grp)
+            out["runs"].append({"model": name, "seed": seed, **d}); done.add((name, seed))
+            log(f"{name}, seed {seed}: minus model 1 (seed {seed}) {d['diff']:+.4f} {[round(x, 4) for x in d['ci']]}")
+            path.write_text(json.dumps(out, indent=1, default=float))
+    runs = pd.DataFrame(out["runs"])
+    runs["ci_excludes_0"] = runs["ci"].map(lambda c: c[1] < 0 or c[0] > 0)
+    out["summary"] = (runs.groupby("model").agg(seeds=("seed", "size"), mean_diff=("diff", "mean"),
+                                                sd_diff=("diff", "std"), min_diff=("diff", "min"),
+                                                max_diff=("diff", "max"), ci_excludes_0=("ci_excludes_0", "sum"))
+                      .reset_index().to_dict(orient="records"))
+    m1 = json.loads((a.out / "metrics.json").read_text()).get("model_summary", {})
+    out["model1_logloss_sd_over_seeds"] = m1.get("logloss_sd")
+    path.write_text(json.dumps(out, indent=1, default=float))
+    log(f"\nmodel 1 test log-loss sd over its seeds: {out['model1_logloss_sd_over_seeds']}")
+    log(pd.DataFrame(out["summary"]).round(4).to_string(index=False))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -516,7 +680,10 @@ def main(argv=None) -> int:
                            ("preview", "model 4: outcome given team-preview choices; decision analysis"),
                            ("sets", "best-rated set per species under model 1"),
                            ("matchup", "model 5: unconstrained team-vs-team network; transitivity checks"),
-                           ("turns", "model 6: win probability from the state at the start of each turn")):
+                           ("turns", "model 6: win probability from the state at the start of each turn"),
+                           ("checks", "calibration of models 1 and 6; turn-model feature importance"),
+                           ("forfeits", "model 1 refitted on knock-out games only"),
+                           ("seeds", "synergy, team-vs-team and leads models refitted with more seeds")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -538,13 +705,18 @@ def main(argv=None) -> int:
                            help="reuse matchup.pt and only recompute the transitivity checks")
         if name == "bootstrap":
             s.add_argument("--reps", type=int, default=20)
+        if name == "checks":
+            s.add_argument("--reps", type=int, default=3, help="shuffles per feature group")
+        if name == "seeds":
+            s.add_argument("--seeds", type=int, default=3, help="seeds 0..n-1 (needs model_seed<k>.pt)")
             s.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
     log = _logger(a.out)
     t0 = time.time()
     log(f"\n=== vgcnn {a.cmd} {a.regulation} ===")
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
-     "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns}[a.cmd](a, log)
+     "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
+     "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

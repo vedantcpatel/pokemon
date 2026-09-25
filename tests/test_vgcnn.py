@@ -171,3 +171,18 @@ def test_turn_model(ds):
     with torch.no_grad():
         assert torch.allclose(m(b), -m(sw), atol=1e-5), "swapping sides must flip the logit"
     assert set(np.unique(heuristic(td, np.arange(len(td.game))))) <= {0.0, 0.5, 1.0}
+
+
+def test_checks(ds):
+    from vgcnn.checks import calibration_summary, calibration_table, turn_feature_importance, TURN_GROUPS
+    from vgcnn.turns import build_turns, TurnNet
+    assert set(ds.result) <= {"ko", "forfeit"}
+    rng = np.random.default_rng(0)
+    p = rng.uniform(0.05, 0.95, 20000); y = (rng.uniform(size=p.size) < p).astype(float)
+    c = calibration_summary(p, y)
+    assert c["ece"] < 0.02 and abs(c["calibration_slope"] - 1) < 0.1, "a calibrated forecast should look calibrated"
+    assert calibration_table(p, y)["n"].sum() == p.size
+    td = build_turns(ds, processed=Path(ds_processed_dir(ds)))
+    m = TurnNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups)).eval()
+    imp = turn_feature_importance(m, ds, td, np.arange(len(td.game)), reps=1)
+    assert len(imp) == len(TURN_GROUPS) and np.isfinite(imp["logloss_increase"]).all()

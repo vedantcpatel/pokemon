@@ -46,6 +46,7 @@ class Dataset:
     brought: np.ndarray              # (N, 2, 6) bool  seen in battle
     lead: np.ndarray                 # (N, 2, 6) bool  one of the two leads
     game_number: np.ndarray          # (N,) int  game within a Bo3 series (1 for Bo1)
+    result: np.ndarray               # (N,) str  how the game ended: ko or forfeit
 
     def n(self) -> int:
         return len(self.y)
@@ -62,7 +63,7 @@ class Dataset:
                        stats=take(self.stats), types=take(self.types), vocab=self.vocab,
                        side_groups=self.side_groups, sheet_key=take(self.sheet_key),
                        config_key=take(self.config_key), brought=take(self.brought), lead=take(self.lead),
-                       game_number=take(self.game_number))
+                       game_number=take(self.game_number), result=take(self.result))
 
     def save_vocab(self, path: Path) -> None:
         path.write_text(json.dumps({"vocab": self.vocab, "side_groups": self.side_groups}, indent=1))
@@ -177,4 +178,5 @@ def build_dataset(regulation: str, processed: Optional[Path] = None, reference: 
         cat=cat, stats=stats, types=types, vocab=vocab, side_groups=side_groups,
         sheet_key=sheet_key, config_key=config_key, brought=brought, lead=lead,
         game_number=pd.to_numeric(battles["game_number"], errors="coerce").fillna(1).astype(int).to_numpy(),
+        result=battles["result_type"].fillna("unknown").astype(str).to_numpy(),
     )
