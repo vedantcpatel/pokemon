@@ -465,3 +465,113 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "win_probability_examples.csv"))][1]) {
   print(p)
 }
 ```
+
+```{r}
+#| label: turn-features
+tf <- map_dfr(regs[map_lgl(regs, ~ has(.x, "turn_features.csv"))], ~ rd(.x, "turn_features.csv") |> mutate(regulation = .x))
+if (nrow(tf) > 0) {
+  tf |>
+    select(regulation, features, `turns 1-3` = increase_turns_1_3, `turns 6+` = increase_turns_6_plus) |>
+    pivot_longer(c(`turns 1-3`, `turns 6+`), names_to = "when", values_to = "increase") |>
+    mutate(features = fct_reorder(features, increase, .fun = mean)) |>
+    ggplot(aes(increase, features, fill = when)) +
+    geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+    facet_wrap(~ regulation) +
+    scale_fill_manual(values = c(`turns 1-3` = "lightsteelblue", `turns 6+` = "steelblue")) +
+    labs(title = "What the turn model relies on",
+         subtitle = "rise in test log-loss when a group of inputs is shuffled between games at the same turn",
+         x = "increase in log-loss", y = NULL, fill = NULL) +
+    theme(legend.position = "bottom")
+}
+```
+
+Shuffling HP or fainted alone understates them, because each partly stands in for the other (a
+fainted Pokémon has 0 HP); the "together" row is what the model loses without either.
+
+## Checks
+
+### Calibration
+
+Within tenths of the predicted probability, the observed win rate against the average prediction.
+The calibration slope is the coefficient from regressing the outcome on the predicted log-odds: 1 for
+a calibrated model, below 1 when predictions are too far from 50 %.
+
+```{r}
+#| label: calibration
+cal <- map_dfr(regs[map_lgl(regs, ~ has(.x, "calibration.csv"))], ~ rd(.x, "calibration.csv") |> mutate(regulation = .x))
+if (nrow(cal) > 0) {
+  cal |>
+    filter(model %in% c("model 1", "turn model, all turns")) |>
+    ggplot(aes(mean_pred, observed, colour = model)) +
+    geom_abline(colour = "grey50", linetype = "dashed") +
+    geom_pointrange(aes(ymin = observed - 2 * se, ymax = observed + 2 * se), size = 0.25) +
+    geom_line() +
+    facet_wrap(~ regulation) +
+    scale_colour_manual(values = c(`model 1` = "darkorange", `turn model, all turns` = "steelblue")) +
+    scale_x_continuous(labels = scales::percent) + scale_y_continuous(labels = scales::percent) +
+    labs(title = "Calibration on the test games", subtitle = "deciles of predicted P(p1 wins); bars are ±2 SE",
+         x = "predicted", y = "observed", colour = NULL) +
+    theme(legend.position = "bottom")
+}
+```
+
+```{r}
+#| label: calibration-table
+ct <- map_dfr(regs[map_lgl(regs, ~ has(.x, "checks_metrics.json"))], function(reg) {
+  m <- js(reg, "checks_metrics.json")
+  m$turn_feature_importance <- NULL
+  imap_dfr(m, ~ tibble(regulation = reg, model = .y, n = .x$n, ECE = .x$ece, slope = .x$calibration_slope,
+                       `validation slope` = .x$valid_calibration_slope %||% NA_real_,
+                       `log-loss` = .x$logloss, `recalibrated on validation` = .x$logloss_recalibrated_on_valid %||% NA_real_))
+})
+if (nrow(ct) > 0) kable(ct, digits = 4, format.args = list(big.mark = ","),
+                        caption = "Calibration on the test games (ECE = mean |predicted - observed| over deciles)")
+```
+
+### Forfeits
+
+About a quarter to a third of games end in a forfeit. Model 1 is refitted on the games that ended
+by knock-out only and compared with the fit on all games.
+
+```{r}
+#| label: forfeits
+ff <- map_dfr(regs[map_lgl(regs, ~ has(.x, "forfeit_metrics.json"))], function(reg) {
+  m <- js(reg, "forfeit_metrics.json")
+  d <- function(x) sprintf("%+.4f [%+.4f, %+.4f]", x$diff, x$ci[[1]], x$ci[[2]])
+  tibble(regulation = reg, `forfeits (test)` = scales::percent(m$forfeit_share$test, 1),
+         `KO-only minus all-games, all test games` = d(m$all_test$ko_only_minus_model1),
+         `same, KO test games` = d(m$ko_test$ko_only_minus_model1),
+         `rating rank correlation (vs two seeds)` = sprintf("%.3f (%.3f)", m$ratings$spearman_ko_vs_all,
+                                                            m$ratings$spearman_seed1_vs_seed0 %||% NA_real_),
+         `top-20 overlap (vs two seeds)` = sprintf("%d (%s)", m$ratings$top20_overlap_ko_vs_all,
+                                                   m$ratings$top20_overlap_seed1_vs_seed0 %||% "-"))
+})
+if (nrow(ff) > 0) kable(ff, caption = "Model 1 fitted on knock-out games only (log-loss differences with 95% series-bootstrap intervals; species with 500+ slots)")
+```
+
+### Seeds
+
+The synergy, team-vs-team and leads-only models gain very little over model 1. Each is refitted
+with further seeds, each time against model 1 with the same seed, to see whether the gain survives
+the randomness of training.
+
+```{r}
+#| label: seeds
+sd_runs <- map_dfr(regs[map_lgl(regs, ~ has(.x, "seed_metrics.json"))], function(reg) {
+  m <- js(reg, "seed_metrics.json")
+  map_dfr(m$runs, ~ tibble(regulation = reg, model = .x$model, seed = .x$seed, diff = .x$diff,
+                           lo = .x$ci[[1]], hi = .x$ci[[2]]))
+})
+if (nrow(sd_runs) > 0) {
+  sd_runs |>
+    mutate(seed = factor(seed)) |>
+    ggplot(aes(diff, model, colour = seed)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.6), size = 0.3) +
+    facet_wrap(~ regulation) +
+    scale_colour_manual(values = c("steelblue", "darkorange", "seagreen", "firebrick", "grey40")) +
+    labs(title = "Gain over model 1 by training seed", subtitle = "test log-loss difference with 95% series-bootstrap interval; negative = better",
+         x = "log-loss minus model 1 (same seed)", y = NULL, colour = "seed") +
+    theme(legend.position = "bottom")
+}
+```
