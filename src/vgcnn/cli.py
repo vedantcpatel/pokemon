@@ -4,6 +4,8 @@
     python -m vgcnn synergy   --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn bootstrap --regulation 2026regf --out outputs/nn/2026regf [--reps 20]
     python -m vgcnn bringlead --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn preview   --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -13,6 +15,9 @@ synergy    model 2 on top of model_seed0.pt: DeepSets and set-transformer synerg
 bootstrap  refits model 1 on training sets resampled by Bo3 series; writes species_ratings_bootstrap.csv
            with 90 % intervals for each species' rating and rank
 bringlead  model 3; writes bringlead_metrics.json, species_bring.csv
+preview    model 4 (needs model_seed0.pt, and bringlead.pt for the decision analysis); writes
+           preview_metrics.json, preview_species.csv, preview_decisions.csv
+sets       best-rated configuration per species under model_seed0.pt; writes set_recommendations.csv
 """
 
 from __future__ import annotations
@@ -268,13 +273,104 @@ def cmd_bringlead(a, log):
     log(tab[tab.slots >= 300].sort_values("p_bring_sd", ascending=False).head(12).round(3).to_string())
 
 
+def cmd_preview(a, log):
+    from .preview import fit_preview, full_rows, decision_analysis, species_status_table
+    from .train import evaluate, paired_difference, predict
+    from .model import BringLeadNet
+    ds = _dataset(a, log)
+    base = _load_base(a, ds)
+    out = {}
+    te = ds.idx("test")
+    p_base = predict(base, ds, te)
+
+    log("\nmodel 4, leads only (all games)")
+    ml = fit_preview(ds, leads_only=True, epochs=a.epochs, log=log)
+    r = evaluate(ml, ds)
+    r["minus_model1"] = paired_difference(r["_p"], p_base, ds.y[te], ds.group[te])
+    out["leads_all_games"] = r
+    log(f"leads: test logloss {r['logloss']:.4f} (model 1 {evaluate(base, ds)['logloss']:.4f}); "
+        f"minus model 1 {r['minus_model1']['diff']:+.4f} {[round(x, 4) for x in r['minus_model1']['ci']]}")
+
+    fr = full_rows(ds)
+    dsf = ds.subset(fr)
+    tf = dsf.idx("test")
+    log(f"\nmodel 4, full brings: {len(fr):,} of {ds.n():,} games have both players' four revealed")
+    mf = fit_preview(dsf, leads_only=False, epochs=a.epochs, log=log)
+    r_full = evaluate(mf, dsf)
+    p_b, p_l = predict(base, dsf, tf), predict(ml, dsf, tf)
+    y, grp = dsf.y[tf], dsf.group[tf]
+    from .train import metrics
+    out["full_subset"] = {
+        "n_games": int(len(fr)), "model1": metrics(p_b, y), "leads": metrics(p_l, y), "full": _clean(r_full),
+        "leads_minus_model1": paired_difference(p_l, p_b, y, grp),
+        "full_minus_leads": paired_difference(r_full["_p"], p_l, y, grp),
+        "full_minus_model1": paired_difference(r_full["_p"], p_b, y, grp)}
+    f = out["full_subset"]
+    log(f"same {len(tf):,} test games: model 1 {f['model1']['logloss']:.4f} (acc {f['model1']['accuracy']:.3f}) -> "
+        f"+ leads {f['leads']['logloss']:.4f} ({f['leads']['accuracy']:.3f}) -> + full brings "
+        f"{f['full']['logloss']:.4f} ({f['full']['accuracy']:.3f})")
+    torch.save(mf.state_dict(), a.out / "preview_full.pt")
+
+    bl_path = a.out / "bringlead.pt"
+    if bl_path.exists():
+        bl = BringLeadNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
+        bl.load_state_dict(torch.load(bl_path)); bl.eval()
+        d = decision_analysis(mf, bl, dsf, tf)
+        d.to_csv(a.out / "preview_decisions.csv", index=False)
+        summ = {"sides": int(len(d)), "p_actual": float(d.p_actual.mean()), "p_model3": float(d.p_model3.mean()),
+                "p_best": float(d.p_best.mean()), "share_same_as_model3": float(d.same_as_model3.mean()),
+                "actual_minus_model3": float((d.p_actual - d.p_model3).mean()),
+                "best_minus_actual": float((d.p_best - d.p_actual).mean())}
+        rated = d.dropna(subset=["elo"]).copy()
+        if len(rated) > 500:
+            rated["elo_band"] = pd.qcut(rated["elo"], 4, labels=["Q1 (lowest)", "Q2", "Q3", "Q4 (highest)"])
+            summ["by_elo"] = (rated.groupby("elo_band", observed=True)
+                              .apply(lambda g: pd.Series({"sides": len(g), "elo_median": g.elo.median(),
+                                                          "actual_minus_model3": (g.p_actual - g.p_model3).mean(),
+                                                          "best_minus_actual": (g.p_best - g.p_actual).mean(),
+                                                          "same_as_model3": g.same_as_model3.mean()}))
+                              .reset_index().to_dict(orient="records"))
+        out["decisions"] = summ
+        log(f"\nteam-preview decisions on {len(d):,} test sides: P(win) actual {summ['p_actual']:.3f}, with model 3's "
+            f"likeliest choice {summ['p_model3']:.3f}, best under model 4 {summ['p_best']:.3f}; "
+            f"same choice as model 3 {summ['share_same_as_model3']:.1%}")
+        for rec in summ.get("by_elo", []):
+            log(f"  {rec['elo_band']:<13} median Elo {rec['elo_median']:.0f}: actual - model 3 {rec['actual_minus_model3']:+.4f}, "
+                f"best - actual {rec['best_minus_actual']:+.4f}")
+    else:
+        log("bringlead.pt not found: run `vgcnn bringlead` first for the decision analysis")
+
+    tab = species_status_table(mf, dsf, tf)
+    tab.to_csv(a.out / "preview_species.csv")
+    (a.out / "preview_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+    log("\nspecies whose value depends most on leading (300+ test slots; log-odds, lead minus benched):")
+    log(tab[tab.slots >= 300].sort_values("lead_minus_bench", ascending=False).head(10).round(3).to_string())
+
+
+def cmd_sets(a, log):
+    from .sets import recommend_sets
+    ds = _dataset(a, log)
+    base = _load_base(a, ds)
+    t = recommend_sets(base, ds, min_species_slots=a.min_slots)
+    t.to_csv(a.out / "set_recommendations.csv", index=False)
+    log(f"{len(t)} species with {a.min_slots}+ slots; median gain over the most-used set: best played "
+        f"{t.gain_best_played.median():+.3f}, searched {t.gain_searched.median():+.3f} (log-odds per slot)")
+    show = t.sort_values("gain_best_played", ascending=False).head(10)
+    for _, r in show.iterrows():
+        log(f"\n{r.species_id} ({r.slots:,} slots)\n  most used   {r.most_used_rating:+.3f}  {r.most_used}  ({r.most_used_slots})"
+            f"\n  best played {r.best_played_rating:+.3f}  {r.best_played}  ({r.best_played_slots})"
+            f"\n  searched    {r.searched_rating:+.3f}  {r.searched}  ({r.searched_slots} played)")
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, helptext in (("fit", "model 1: additive ratings, baselines, ablation, Elo variant"),
                            ("synergy", "model 2: synergy and matchup terms on top of model 1"),
                            ("bootstrap", "series-bootstrap intervals for the species ratings"),
-                           ("bringlead", "model 3: bring / lead prediction")):
+                           ("bringlead", "model 3: bring / lead prediction"),
+                           ("preview", "model 4: outcome given team-preview choices; decision analysis"),
+                           ("sets", "best-rated set per species under model 1")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -288,6 +384,8 @@ def main(argv=None) -> int:
         if name == "synergy":
             s.add_argument("--variants", default=None,
                            help="comma list from deepsets,transformer,transformer_matchup4,joint_transformer (default all)")
+        if name == "sets":
+            s.add_argument("--min-slots", type=int, default=2000)
         if name == "bootstrap":
             s.add_argument("--reps", type=int, default=20)
             s.add_argument("--seed", type=int, default=0)
@@ -295,7 +393,8 @@ def main(argv=None) -> int:
     log = _logger(a.out)
     t0 = time.time()
     log(f"\n=== vgcnn {a.cmd} {a.regulation} ===")
-    {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead}[a.cmd](a, log)
+    {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
+     "preview": cmd_preview, "sets": cmd_sets}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 
