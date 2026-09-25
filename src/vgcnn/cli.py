@@ -7,6 +7,7 @@
     python -m vgcnn preview   --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn matchup   --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn turns     --regulation 2026regf --out outputs/nn/2026regf
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -22,6 +23,9 @@ sets       best-rated configuration per species under model_seed0.pt; writes set
 matchup    model 5, the unconstrained team-vs-team network, and the transitivity checks (observed
            head-to-head results among the most-played sheets, and the model's predicted matrix);
            writes matchup_metrics.json
+turns      model 6, win probability from the game state at the start of each turn, against the
+           sheets-only model and the "more Pokemon left" rule turn by turn; writes turn_metrics.json,
+           turn_by_turn.csv, win_probability_examples.csv
 """
 
 from __future__ import annotations
@@ -40,7 +44,8 @@ import torch
 def _clean(d):
     """Drop the private prediction arrays before writing JSON."""
     if isinstance(d, dict):
-        return {k: _clean(v) for k, v in d.items() if not k.startswith("_")}
+        return {(k if isinstance(k, str) else str(k)): _clean(v) for k, v in d.items()
+                if not (isinstance(k, str) and k.startswith("_"))}
     if isinstance(d, list):
         return [_clean(v) for v in d]
     return d
@@ -430,6 +435,62 @@ def cmd_matchup(a, log):
     (a.out / "matchup_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
 
 
+def cmd_turns(a, log):
+    from .turns import build_turns, fit_turns, predict_turns, heuristic, _game_weighted_logloss
+    from .train import predict, metrics, paired_difference
+    ds = _dataset(a, log)
+    t0 = time.time()
+    td = build_turns(ds, processed=a.processed)
+    log(f"{len(td.game):,} turn snapshots from {len(np.unique(td.game)):,} games ({time.time() - t0:.0f}s)")
+    base = _load_base(a, ds)
+    m = fit_turns(ds, td, epochs=a.epochs, log=log)
+    torch.save(m.state_dict(), a.out / "turns.pt")
+
+    rows = td.rows(ds, "test")
+    y = ds.y[td.game[rows]]
+    p_turn = predict_turns(m, ds, td, rows)
+    p_sheet = predict(base, ds, td.game[rows])
+    p_heur = heuristic(td, rows)
+    w = 1.0 / td.n_turns[rows]
+    out = {"test_turns": int(len(rows)), "test_games": int(len(np.unique(td.game[rows]))),
+           "game_weighted_logloss": {"turn_model": _game_weighted_logloss(p_turn, y, w),
+                                     "model1_sheets_only": _game_weighted_logloss(p_sheet, y, w)}}
+    table = []
+    for t in range(1, 16):
+        sel = td.turn[rows] == t
+        if sel.sum() < 200:
+            break
+        mt, ms = metrics(p_turn[sel], y[sel]), metrics(p_sheet[sel], y[sel])
+        acc_h = float(np.mean(np.where(p_heur[sel] == 0.5, 0.5, (p_heur[sel] > 0.5) == (y[sel] > 0.5))))
+        table.append({"turn": t, "games": int(sel.sum()), "share_of_games": float(sel.sum() / out["test_games"]),
+                      "turn_model_logloss": mt["logloss"], "turn_model_acc": mt["accuracy"],
+                      "sheets_only_logloss": ms["logloss"], "sheets_only_acc": ms["accuracy"], "heuristic_acc": acc_h})
+    out["by_turn"] = table
+    first = td.turn[rows] == 1
+    out["turn1_minus_sheets_only"] = paired_difference(p_turn[first], p_sheet[first], y[first],
+                                                      ds.group[td.game[rows][first]])
+    pd.DataFrame(table).to_csv(a.out / "turn_by_turn.csv", index=False)
+
+    # win-probability swings: how much P(p1 wins) moves between consecutive turn snapshots
+    df = pd.DataFrame({"game": td.game[rows], "turn": td.turn[rows], "p": p_turn})
+    df["swing"] = df.groupby("game")["p"].diff().abs()
+    out["mean_swing_by_turn"] = df.groupby("turn")["swing"].mean().dropna().head(15).to_dict()
+    biggest = df.dropna(subset=["swing"]).loc[lambda d: d.groupby("game")["swing"].idxmax()]
+    out["turn_of_biggest_swing"] = biggest["turn"].value_counts(normalize=True).sort_index().head(15).to_dict()
+    ex = np.random.default_rng(0).choice(np.unique(td.game[rows]), size=min(12, out["test_games"]), replace=False)
+    df[df.game.isin(ex)].assign(battle_id=lambda d: ds.battle_id[d.game], p1_won=lambda d: ds.y[d.game]) \
+        .to_csv(a.out / "win_probability_examples.csv", index=False)
+    (a.out / "turn_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+
+    g = out["game_weighted_logloss"]
+    log(f"\ntest games {out['test_games']:,}: game-weighted log-loss over all turns — turn model "
+        f"{g['turn_model']:.4f}, sheets only {g['model1_sheets_only']:.4f}")
+    d = out["turn1_minus_sheets_only"]
+    log(f"at turn 1 (leads on the field, nothing has happened): turn model minus sheets only {d['diff']:+.4f} "
+        f"{[round(x, 4) for x in d['ci']]}")
+    log(pd.DataFrame(table).round(3).to_string(index=False))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -439,7 +500,8 @@ def main(argv=None) -> int:
                            ("bringlead", "model 3: bring / lead prediction"),
                            ("preview", "model 4: outcome given team-preview choices; decision analysis"),
                            ("sets", "best-rated set per species under model 1"),
-                           ("matchup", "model 5: unconstrained team-vs-team network; transitivity checks")):
+                           ("matchup", "model 5: unconstrained team-vs-team network; transitivity checks"),
+                           ("turns", "model 6: win probability from the state at the start of each turn")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -464,7 +526,7 @@ def main(argv=None) -> int:
     t0 = time.time()
     log(f"\n=== vgcnn {a.cmd} {a.regulation} ===")
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
-     "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup}[a.cmd](a, log)
+     "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

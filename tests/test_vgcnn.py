@@ -16,11 +16,20 @@ from vgcnn.bringlead import samples, evaluate_sets, fit_bringlead
 FIXTURE = Path(__file__).parent / "fixtures" / "sample_logs.json"
 
 
+_PROCESSED = {}
+
+
+def ds_processed_dir(ds):
+    return _PROCESSED[id(ds)]
+
+
 @pytest.fixture(scope="module")
 def ds(tmp_path_factory):
     out = tmp_path_factory.mktemp("processed")
     extract_file(FIXTURE, out, keep_events=False, format_id="gen9vgc2023regd")   # 5 games from 3 formats
-    return build_dataset("2023regd", processed=out, min_count=1)
+    d = build_dataset("2023regd", processed=out, min_count=1)
+    _PROCESSED[id(d)] = out
+    return d
 
 
 def test_dataset_shapes_and_vocab(ds):
@@ -144,3 +153,21 @@ def test_matchup_and_transitivity(ds):
     assert np.abs(r).sum() > 1
     mm = model_matrix(fit(ds, epochs=1, size=2, log=lambda *_: None), ds, k=8)
     assert abs(mm["transitive_share"] - 1) < 1e-4, "model 1 is transitive by construction"
+
+
+def test_turn_model(ds):
+    from vgcnn.turns import build_turns, TurnNet, turn_batch, fit_turns, heuristic
+    td = build_turns(ds, processed=Path(ds_processed_dir(ds)))
+    assert len(td.game) > ds.n() and (td.turn >= 1).all()
+    first = td.turn == 1
+    assert (td.flags[first][..., 2].sum(-1) == 2).all(), "exactly two revealed per side at turn 1 (the leads)"
+    assert (td.flags[first][..., 1] == 0).all() and (td.hp[first] == 100).all()
+    m = TurnNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups)).eval()
+    b = turn_batch(ds, td, np.arange(len(td.game)))
+    b["side_group"] = torch.zeros(len(td.game), dtype=torch.long)
+    b["elo"] = torch.zeros(len(td.game))
+    sw = dict(_swap(b), hp=b["hp"].flip(1), status=b["status"].flip(1), boosts=b["boosts"].flip(1),
+              flags=b["flags"].flip(1), side=b["side"].flip(1))
+    with torch.no_grad():
+        assert torch.allclose(m(b), -m(sw), atol=1e-5), "swapping sides must flip the logit"
+    assert set(np.unique(heuristic(td, np.arange(len(td.game))))) <= {0.0, 0.5, 1.0}
