@@ -35,6 +35,7 @@ class Dataset:
     y: np.ndarray                    # (N,) float p1 won
     side_group: np.ndarray           # (N,) int   index of (format, rated kind) for the side term
     elo_diff: np.ndarray             # (N,) float (p1 - p2) / 400, nan where either is missing
+    elo: np.ndarray                  # (N, 2) float  each player's rating before the game, nan if unrated
     cat: Dict[str, np.ndarray]       # species/item/ability/tera: (N, 2, 6) int; move: (N, 2, 6, 4) int
     stats: np.ndarray                # (N, 2, 6, 6) float
     types: np.ndarray                # (N, 2, 6, 2) int
@@ -57,7 +58,7 @@ class Dataset:
         take = lambda a: a[rows]
         return Dataset(regulation=self.regulation, battle_id=take(self.battle_id), group=take(self.group),
                        split=take(self.split), y=take(self.y), side_group=take(self.side_group),
-                       elo_diff=take(self.elo_diff), cat={k: take(v) for k, v in self.cat.items()},
+                       elo_diff=take(self.elo_diff), elo=take(self.elo), cat={k: take(v) for k, v in self.cat.items()},
                        stats=take(self.stats), types=take(self.types), vocab=self.vocab,
                        side_groups=self.side_groups, sheet_key=take(self.sheet_key),
                        config_key=take(self.config_key), brought=take(self.brought), lead=take(self.lead),
@@ -172,6 +173,7 @@ def build_dataset(regulation: str, processed: Optional[Path] = None, reference: 
         y=(battles["winner_side"] == "p1").to_numpy().astype(np.float32),
         side_group=battles["side_group_idx"].to_numpy(),
         elo_diff=battles["elo_diff"].to_numpy().astype(np.float32),
+        elo=elo.reindex(battles["battle_id"])[["p1", "p2"]].to_numpy().astype(np.float32),
         cat=cat, stats=stats, types=types, vocab=vocab, side_groups=side_groups,
         sheet_key=sheet_key, config_key=config_key, brought=brought, lead=lead,
         game_number=pd.to_numeric(battles["game_number"], errors="coerce").fillna(1).astype(int).to_numpy(),

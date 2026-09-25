@@ -97,3 +97,29 @@ def test_synergy_and_bringlead(ds):
     bl = fit_bringlead(ds, epochs=1, size=2, log=lambda *_: None)
     res = evaluate_sets(bl, ds, ds.idx("valid"))
     assert 0 <= res["lead"]["exact"] <= 1 and res["lead"]["overlap"] <= 2
+
+
+def test_preview_and_sets(ds):
+    from vgcnn.model import PreviewNet
+    from vgcnn.preview import CHOICES, fit_preview, status_scores
+    from vgcnn.sets import recommend_sets
+    assert CHOICES.shape == (90, 6) and len({tuple(c) for c in CHOICES}) == 90
+    assert ((CHOICES > 0).sum(1) == 4).all() and ((CHOICES == 2).sum(1) == 2).all()
+    vs = {k: len(v) for k, v in ds.vocab.items()}
+    m = PreviewNet(vs, len(ds.side_groups)).eval()
+    b = batch(ds, np.arange(ds.n()))
+    b["side_group"] = torch.zeros(ds.n(), dtype=torch.long)
+    swapped = dict(_swap(b), status=b["status"].flip(1))
+    with torch.no_grad():
+        assert torch.allclose(m(b), -m(swapped), atol=1e-5), "swapping sides must flip the logit"
+    assert (b["status"].numpy() == np.where(ds.lead, 2, np.where(ds.brought, 1, 0))).all()
+    lead_only = PreviewNet(vs, len(ds.side_groups), leads_only=True).eval()
+    with torch.no_grad():
+        s1 = lead_only.rating_with_status(b["cat"], b["stats"], b["types"], torch.ones_like(b["status"]))
+        s0 = lead_only.rating_with_status(b["cat"], b["stats"], b["types"], torch.zeros_like(b["status"]))
+    assert torch.allclose(s1, s0), "the leads-only variant must not see who was brought"
+    mp = fit_preview(ds, leads_only=False, epochs=1, size=2, log=lambda *_: None)
+    assert status_scores(mp, ds, np.arange(ds.n())).shape == (ds.n(), 2, 6, 3)
+    base = fit(ds, epochs=1, size=2, log=lambda *_: None)
+    sets = recommend_sets(base, ds, min_species_slots=1, min_config_slots=1, min_option_slots=1, rounds=1)
+    assert len(sets) > 0 and (sets["searched_rating"] >= sets["most_used_rating"] - 1e-6).all()

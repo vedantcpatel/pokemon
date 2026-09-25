@@ -123,7 +123,13 @@ def batch(ds: Dataset, rows: np.ndarray) -> Dict[str, object]:
             "types": torch.from_numpy(ds.types[rows]),
             "side_group": torch.from_numpy(ds.side_group[rows]),
             "elo": torch.from_numpy(np.nan_to_num(ds.elo_diff[rows], nan=0.0)),
+            "status": torch.from_numpy(preview_status(ds, rows)),
             "y": torch.from_numpy(ds.y[rows])}
+
+
+def preview_status(ds: Dataset, rows: np.ndarray) -> np.ndarray:
+    """Team-preview status per Pokemon, (n, 2, 6): 0 = not brought / not seen, 1 = brought, 2 = lead."""
+    return np.where(ds.lead[rows], 2, np.where(ds.brought[rows], 1, 0)).astype(np.int64)
 
 
 @torch.no_grad()

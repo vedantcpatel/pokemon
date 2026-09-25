@@ -212,3 +212,34 @@ class BringLeadNet(nn.Module):
     def forward(self, b, own):
         bring, lead = self.member_scores(b, own)
         return bring @ BRING_SETS.T.to(bring), lead @ LEAD_SETS.T.to(lead)   # (B, 15) each
+
+
+class PreviewNet(AdditiveRatingNet):
+    """Model 4: model 1 plus what each player chose at team preview.
+
+    Each Pokemon's score depends on its status: 0 = not brought (or not revealed), 1 = brought but
+    not leading, 2 = lead.  s(team) = sum over the six of f(p, status), logit = s(A) - s(B) + side.
+    With ``leads_only`` the brought-but-not-lead status is folded into 0, so only the leads (always
+    visible) are used and every game can be scored."""
+
+    def __init__(self, vocab_sizes: Dict[str, int], n_side_groups: int, leads_only=False, d_status=8, **kw):
+        super().__init__(vocab_sizes, n_side_groups, **kw)
+        self.leads_only = leads_only
+        self.status_emb = nn.Embedding(3, d_status)
+        d = self.encoder.out_dim
+        self.rating = nn.Sequential(nn.Linear(d + d_status, d), nn.ReLU(), nn.Linear(d, 1))
+
+    def _status(self, status):
+        return torch.where(status == 1, torch.zeros_like(status), status) if self.leads_only else status
+
+    def rating_with_status(self, cat, stats, types, status) -> torch.Tensor:
+        h = self.encoder(cat, stats, types)
+        return self.rating(torch.cat([h, self.status_emb(self._status(status))], -1)).squeeze(-1)
+
+    def pokemon_rating(self, cat, stats, types) -> torch.Tensor:
+        raise NotImplementedError("model 4 ratings depend on status; use rating_with_status")
+
+    def forward(self, b) -> torch.Tensor:
+        cat = _species_dropout(b["cat"], self.species_dropout, self.training)
+        s = self.rating_with_status(cat, b["stats"], b["types"], b["status"]).sum(-1)
+        return s[:, 0] - s[:, 1] + self.offset(b)
