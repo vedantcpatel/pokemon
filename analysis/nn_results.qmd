@@ -508,8 +508,10 @@ if (nrow(cal) > 0) {
     geom_line() +
     facet_wrap(~ regulation) +
     scale_colour_manual(values = c(`model 1` = "darkorange", `turn model, all turns` = "steelblue")) +
-    scale_x_continuous(labels = scales::percent) + scale_y_continuous(labels = scales::percent) +
-    labs(title = "Calibration on the test games", subtitle = "deciles of predicted P(p1 wins); bars are ±2 SE",
+    scale_x_continuous(labels = scales::percent, breaks = c(0.25, 0.5, 0.75)) +
+    scale_y_continuous(labels = scales::percent) +
+    theme(panel.spacing.x = unit(1.5, "lines")) +
+    labs(title = "Calibration on the test games", subtitle = "deciles of predicted P(p1 wins); bars are 2 standard errors either side",
          x = "predicted", y = "observed", colour = NULL) +
     theme(legend.position = "bottom")
 }
@@ -530,7 +532,7 @@ if (nrow(ct) > 0) kable(ct, digits = 4, format.args = list(big.mark = ","),
 
 ### Forfeits
 
-About a quarter to a third of games end in a forfeit. Model 1 is refitted on the games that ended
+About a third of the games in these regulations end in a forfeit. Model 1 is refitted on the games that ended
 by knock-out only and compared with the fit on all games.
 
 ```{r}
