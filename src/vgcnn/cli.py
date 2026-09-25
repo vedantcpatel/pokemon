@@ -400,7 +400,7 @@ def cmd_sets(a, log):
 def cmd_matchup(a, log):
     from .model import MatchupNet
     from .train import train_binary, evaluate, paired_difference, predict
-    from .transitivity import empirical, model_matrix
+    from .transitivity import empirical, empirical_elo, model_matrix
     ds = _dataset(a, log)
     base = _load_base(a, ds)
     te = ds.idx("test")
@@ -435,6 +435,14 @@ def cmd_matchup(a, log):
                 f"{e['rss_expected_if_transitive']:.1f} expected from noise alone (p = {e['p_value']:.3f})")
         else:
             log(f"top {k}: {e.get('note')}")
+    e = empirical_elo(ds, k=60)
+    out["transitivity_elo_adjusted"] = e
+    if "p_value" in e:
+        log(f"skill-adjusted (rated first games, {e['sheets']} sheets, {e['pairs']} pairs, {e['games']:,} games): "
+            f"a separate effect per pair improves the deviance by {e['deviance_pairs_vs_transitive']:.1f} vs "
+            f"{e['deviance_expected_if_transitive']:.1f} expected if matchups were transitive (p = {e['p_value']:.3f})")
+    else:
+        log(f"skill-adjusted check: {e.get('note')}")
     out["transitivity_model"] = {"team_vs_team": model_matrix(m, ds, k=60), "model1": model_matrix(base, ds, k=60)}
     t = out["transitivity_model"]["team_vs_team"]
     log(f"team-vs-team predictions among the top {t['k']} sheets: transitive share {t['transitive_share']:.3f}; "

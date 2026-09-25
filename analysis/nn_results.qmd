@@ -387,6 +387,12 @@ mu <- map_dfr(regs[map_lgl(regs, ~ has(.x, "matchup_metrics.json"))], function(r
                                       m$team_vs_team$minus_model1$ci[[1]], m$team_vs_team$minus_model1$ci[[2]])),
                tibble(regulation = reg, check = "team-vs-team predictions: transitive share",
                       value = sprintf("%.3f", m$transitivity_model$team_vs_team$transitive_share)))
+  e2 <- m$transitivity_elo_adjusted
+  if (!is.null(e2$p_value))
+    rows <- c(rows, list(tibble(regulation = reg, check = paste0("rated first games, ", e2$sheets, " sheets, Elo-adjusted (",
+                                                               scales::comma(e2$games), " games)"),
+                                value = sprintf("pair effects improve deviance by %.1f vs %.1f expected (p = %.2f)",
+                                                e2$deviance_pairs_vs_transitive, e2$deviance_expected_if_transitive, e2$p_value))))
   for (k in names(m$transitivity_empirical)) {
     e <- m$transitivity_empirical[[k]]
     if (!is.null(e$p_value))

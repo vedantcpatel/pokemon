@@ -130,3 +130,64 @@ def model_matrix(model, ds: Dataset, k=60) -> Dict[str, float]:
     off = ~np.eye(K, dtype=bool)
     return {"k": K, "transitive_share": float(1 - (resid[off] ** 2).sum() / (L[off] ** 2).sum()),
             "mean_abs_logodds": float(np.abs(L[off]).mean()), "mean_abs_nontransitive": float(np.abs(resid[off]).mean())}
+
+
+def _fit_logistic(idx_pos, idx_neg, n_par, x, y, ridge, beta0=0.0):
+    """Maximise sum log-lik of y ~ Bernoulli(sigmoid(theta[idx_pos] - theta[idx_neg] + beta * x)) minus
+    ridge/2 * |theta|^2.  idx_neg may be -1 (no term).  Returns (theta, beta, log-lik)."""
+    from scipy.optimize import minimize
+    neg = idx_neg >= 0
+
+    def f(params):
+        th, b = params[:-1], params[-1]
+        z = th[idx_pos] - np.where(neg, th[np.maximum(idx_neg, 0)], 0.0) + b * x
+        p = 1 / (1 + np.exp(-z))
+        ll = np.sum(y * z - np.logaddexp(0, z))
+        r = y - p
+        g = np.bincount(idx_pos, weights=r, minlength=n_par) - np.bincount(np.maximum(idx_neg, 0), weights=r * neg, minlength=n_par)
+        g = np.append(g - ridge * th, np.sum(r * x))
+        return -(ll - 0.5 * ridge * np.sum(th ** 2)), -g
+
+    res = minimize(f, np.append(np.zeros(n_par), beta0), jac=True, method="L-BFGS-B")
+    th, b = res.x[:-1], res.x[-1]
+    z = th[idx_pos] - np.where(neg, th[np.maximum(idx_neg, 0)], 0.0) + b * x
+    return th, b, float(np.sum(y * z - np.logaddexp(0, z)))
+
+
+def empirical_elo(ds: Dataset, k=60, min_games=5, n_boot=200, ridge=0.1, seed=0) -> Dict[str, float]:
+    """Skill-adjusted version of the empirical check, on rated first games of series between two of
+    the k most-played sheets: one strength per sheet + Elo difference (transitive) against a separate
+    effect for every pair of sheets + Elo difference (anything goes).  The deviance difference is
+    compared with a parametric bootstrap from the transitive model."""
+    top = set(top_sheets(ds, k))
+    keep = (ds.game_number == 1) & ~np.isnan(ds.elo_diff)
+    a, b = ds.sheet_key[:, 0], ds.sheet_key[:, 1]
+    keep &= np.isin(a, list(top)) & np.isin(b, list(top)) & (a != b)
+    rows = np.flatnonzero(keep)
+    lo = np.where(a[rows] < b[rows], a[rows], b[rows]); hi = np.where(a[rows] < b[rows], b[rows], a[rows])
+    sign = np.where(a[rows] < b[rows], 1.0, -1.0)                       # +1 when p1 holds the "lo" sheet
+    y = np.where(sign > 0, ds.y[rows], 1 - ds.y[rows])                  # did the "lo" sheet win
+    x = sign * ds.elo_diff[rows]                                        # Elo advantage of the "lo" sheet's player
+    pair = pd.Series(list(zip(lo, hi)))
+    counts = pair.map(pair.value_counts())
+    ok = (counts >= min_games).to_numpy()
+    lo, hi, y, x, pair = lo[ok], hi[ok], y[ok], x[ok], pair[ok].reset_index(drop=True)
+    if len(y) < 200:
+        return {"k": k, "games": int(len(y)), "note": "too few rated games between top sheets"}
+    nodes = sorted(set(lo) | set(hi)); ni = {s: i for i, s in enumerate(nodes)}
+    i_lo = np.array([ni[s] for s in lo]); i_hi = np.array([ni[s] for s in hi])
+    pairs = sorted(set(pair)); pi = {p: i for i, p in enumerate(pairs)}
+    i_pair = np.array([pi[p] for p in pair]); none = np.full(len(y), -1)
+
+    def both(yy):
+        th, b, ll_a = _fit_logistic(i_lo, i_hi, len(nodes), x, yy, ridge)
+        _, _, ll_b = _fit_logistic(i_pair, none, len(pairs), x, yy, ridge, beta0=b)
+        return th, b, 2 * (ll_b - ll_a)
+
+    th, beta, dev = both(y.astype(float))
+    p_a = 1 / (1 + np.exp(-(th[i_lo] - th[i_hi] + beta * x)))
+    rng = np.random.default_rng(seed)
+    boot = np.array([both(rng.binomial(1, p_a).astype(float))[2] for _ in range(n_boot)])
+    return {"k": k, "sheets": len(nodes), "pairs": len(pairs), "games": int(len(y)), "elo_coef_per_400": float(beta),
+            "deviance_pairs_vs_transitive": float(dev), "deviance_expected_if_transitive": float(boot.mean()),
+            "p_value": float((np.sum(boot >= dev) + 1) / (n_boot + 1))}
