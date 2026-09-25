@@ -1,14 +1,25 @@
 ---
-title: "Neural models: results"
+title: "Neural models for VGC battle outcomes"
+subtitle: "Methods, reasoning and results"
 author: "Jacob You"
-date: today
+date: "`r format(Sys.Date(), '%d %B %Y')`"
 format:
   html:
     toc: true
+    toc-depth: 3
     number-sections: true
     embed-resources: true
     fig-width: 9
     fig-height: 5.5
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float: true
+    number_sections: true
+    self_contained: true
+    fig_width: 9
+    fig_height: 5.5
 execute:
   echo: false
   warning: false
@@ -21,9 +32,11 @@ execute:
 for (pkg in c("tidyverse", "jsonlite", "knitr", "ggrepel")) {
   if (!requireNamespace(pkg, quietly = TRUE)) stop("install.packages(\"", pkg, "\") first")
 }
-library(tidyverse)
-library(knitr)
-library(ggrepel)
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(knitr)
+  library(ggrepel)
+})
 theme_set(theme_minimal(base_size = 12) + theme(plot.title.position = "plot"))
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
@@ -53,16 +66,133 @@ name_of <- function(id) coalesce(species_ref$species[match(id, species_ref$speci
 min_slots <- 500
 ```
 
-Results for: `r paste(regs, collapse = ", ")`. Ratings are in log-odds per team slot: a Pokémon
-rated +0.10 adds 0.10 to its team's log-odds of winning relative to the average team slot of the
-regulation. Species ratings average a species' configurations (item, ability, moves, tera)
-weighted by use. Only species with at least `r min_slots` team slots are plotted.
+This notebook collects every neural model fitted for the project: what each one is for, how it is
+built and why, the results, and what they mean. Every table and figure is read from
+`outputs/nn/<regulation>/`, which `bash scripts/run_nn.sh` regenerates; the numbers quoted in the
+text are from the run tagged `v1-results`. Regulations in this run: `r paste(regs, collapse = ", ")`.
 
-## How well each model predicts
+# Summary
 
-Test log-loss on the same held-out games (the latest 10 % of each regulation by upload time,
-Bo3 series kept together). Lower is better; 0.6931 is a coin flip. Elo rows use only the rated
-games, so compare them with each other, not with the rest.
+1. Before a game starts, the outcome is explained almost entirely by an **additive rating of the six
+   Pokémon on each team sheet**, plus player skill where Elo is available. Test log-loss is 0.67–0.69
+   and accuracy 55–57 %; the outcome of a VGC game is close to a coin flip from the sheets alone.
+2. Rating each Pokémon **by its full configuration** (item, ability, moves, tera type) beats
+   Bradley–Terry on species in every regulation, and the team sheet adds information beyond Elo.
+3. **Synergy, the specific pairing of the two teams, and team-preview choices each add at most about
+   0.003** in log-loss. They help consistently across training seeds, but by less than 0.4 %.
+4. Head-to-head results between the most popular teams are **more cyclic than chance** (p 0.01–0.05
+   after removing repeated Bo3 games and adjusting for Elo), but no model can learn cycles that carry
+   over to new pairs of teams, so one ranking of teams is a fair summary.
+5. Once the game starts, **the game state takes over within two or three turns**: accuracy rises from
+   about 56 % at turn 1 to 81–82 % by turn 7, driven by HP and knock-outs.
+6. The models are close to calibrated, and the conclusions hold without forfeited games.
+
+# The question and the data
+
+The project asks how well the outcome of a competitive Pokémon doubles (VGC) battle can be predicted,
+and how Pokémon and teams should be ranked. The companion Bradley–Terry analysis ranks species with
+one strength each and a team strength equal to their sum. The neural models are free to use
+everything visible in the battle logs and are judged on out-of-sample prediction.
+
+**Data.** Pokémon Showdown replays with open team sheets (the VGC-Bench scrape), parsed into tables
+by `vgcparse`. Each regulation pools its best-of-one and best-of-three files. Because of open team
+sheets, the species, item, ability, four moves and tera type of all six Pokémon on both sides are
+visible before the game. Games with rule changes (Inverse, Scalemons, ...), ties, timeouts and games
+without an identifiable winner are dropped; forfeits are kept (the checks section tests this). The
+same cleaning rules are used by the Bradley–Terry analysis.
+
+```{r}
+#| label: data-overview
+ov <- map_dfr(regs, function(reg) {
+  m <- js(reg, "metrics.json")
+  ff <- if (has(reg, "forfeit_metrics.json")) js(reg, "forfeit_metrics.json")$forfeit_share$test else NA_real_
+  rated <- if (!is.null(m$elo_team)) m$elo_team$rated_test$n / m$model[[1]]$n else NA_real_
+  tibble(regulation = reg, games = m$n_games, train = m$splits$train, validation = m$splits$valid,
+         test = m$splits$test, `species in vocabulary` = m$vocab_sizes$species,
+         items = m$vocab_sizes$item, moves = m$vocab_sizes$move,
+         `rated (test)` = scales::percent(rated, 1), `forfeits (test)` = scales::percent(ff, 1))
+})
+kable(ov, format.args = list(big.mark = ","), caption = "Games per regulation after cleaning, the split, vocabulary sizes (tokens seen 20+ times in training) and the share of rated and forfeited test games")
+```
+
+**Why rankings come from the inputs, not the outputs.** One design would give the network one output
+per Pokémon. With 400–670 species per regulation and an outcome close to a coin flip, such an output
+has nothing to learn from. Instead both team sheets go in, the network predicts the probability that
+player 1 wins, and the rating of a Pokémon is a quantity the network computes along the way. This also
+makes the models direct generalisations of Bradley–Terry, so the two halves of the project can be
+compared.
+
+# How models are evaluated
+
+- **Time-ordered split.** Within each format the earliest 80 % of games (by upload time) are training
+  data, the next 10 % validation and the latest 10 % test. The metagame shifts over a regulation, and
+  a random split would let a model learn from games played after the ones it predicts.
+- **Bo3 series stay together.** Games 2 and 3 of a series repeat the same players and sheets, so a
+  series is never split between training and test.
+- **Log-loss is the headline metric**, with accuracy and Brier score alongside. With outcomes this
+  noisy, accuracy moves in coarse steps; log-loss scores the probabilities themselves. A coin flip
+  scores 0.6931.
+- **Paired, series-clustered intervals.** Two models are compared on exactly the same test games: the
+  per-game difference in log-loss is averaged, and whole Bo3 series are resampled (500 times) for a
+  95 % interval. Pairing removes the game-to-game noise both models share; resampling series respects
+  the dependence within a series.
+- **Baselines on the same test games**: player 1's win rate in that format (side rate), memorising
+  each exact team sheet's training win rate, ridge logistic regression on species (this is
+  Bradley–Terry), and logistic regression on the Elo difference for rated games.
+- **Training.** Binary cross-entropy, AdamW (learning rate 0.001, weight decay 0.0001), batches of
+  1,024, cosine learning-rate schedule, up to 30 epochs, early stopping on validation log-loss, keeping
+  the best epoch. Everything runs on a laptop-class CPU.
+
+# The shared building block: the Pokémon encoder
+
+Every model turns each of the twelve Pokémon in a game into a vector with the same encoder:
+embeddings of the species (32 dimensions), item (16), ability (16), each move (16, averaged over the
+four moves), tera type (8) and the two types (8 each), plus the six base stats (z-scored), followed by
+two dense layers (64 and 32 units, ReLU, dropout 0.1).
+
+- Items, abilities, moves and tera types are visible before the game, and they change what a Pokémon
+  does; Bradley–Terry on species ignores them.
+- Embeddings let rare items or moves borrow strength from similar ones, and base stats and types give
+  a sensible encoding even to a rarely used species.
+- The vocabulary is built on the training games only, with a minimum count of 20; rarer tokens share
+  an "other" entry, so the model never sees tokens that exist only in the test games.
+- Moves are averaged because their order on the sheet carries no meaning.
+
+# Model 1: additive ratings
+
+**Structure.** Each Pokémon's encoder vector is mapped by one linear layer to a single number, its
+rating $f(p)$. A team's strength is the sum of its six ratings, and
+
+$$\operatorname{logit} P(\text{player 1 wins}) = \sum_{p \in A} f(p) - \sum_{p \in B} f(p) + b_{\text{format, rated kind}} \; \left(+ \, \beta \, \frac{\text{Elo}_1 - \text{Elo}_2}{400}\right).$$
+
+**Why this form.**
+
+- *A difference of two strengths* makes the model antisymmetric (swapping the players flips the
+  prediction exactly) and gives every team one strength that does not depend on the opponent, which is
+  what a ranking of teams needs.
+- *A sum over the six Pokémon* makes a rating well defined: $f(p)$ is the log-odds a Pokémon adds to
+  its team, on the same scale as a Bradley–Terry coefficient. With species as the only input and no
+  hidden layers the model is exactly Bradley–Terry, so the comparison is nested.
+- *Ratings are per configuration.* Two Incineroar with different items and moves get different
+  ratings. A species' rating is the usage-weighted mean over its configurations.
+- *The side term depends on the format and on whether the game is rated*, because player 1 wins more
+  than half of tournament-room games but fewer than half of ladder games; one constant would be wrong
+  for both.
+- *Species dropout* (the species embedding is hidden for 10 % of Pokémon during training) makes the
+  model also rate a Pokémon from its item, moves and stats, which helps rare species.
+- *Elo is optional.* The headline model leaves Elo out, because many games are unrated and the
+  question is about teams. A second fit adds the Elo difference; its coefficient starts at the value
+  from a plain logistic regression and gets a larger learning rate, since a single scalar inside a
+  network otherwise barely moves.
+
+Five seeds are fitted on 2026 F and three on the other regulations; reported ratings average the
+seeds. An ablation with the species embedding as the only input measures what the rest of the sheet
+adds.
+
+## How well it predicts
+
+The table lists every pre-game model on the same test games. Elo rows use only the rated games, so
+compare them with each other.
 
 ```{r}
 #| label: ladder
@@ -133,7 +263,18 @@ if (nrow(diffs) > 0) {
 }
 ```
 
-## Pokémon ratings (model 1)
+**Reading.** The full configuration beats species only by 0.004–0.008 and Bradley–Terry by
+0.003–0.007 in every regulation, with intervals that exclude zero. Memorising exact sheets does no
+better than chance: most test sheets never appeared in training and those that did have few games, so
+the model is not winning by memorising popular teams. On rated games, adding the team to Elo improves
+log-loss by 0.003–0.016; in 2025 G and 2025 I the sheets alone predict better than Elo alone.
+
+## Pokémon ratings
+
+A rating is in log-odds per team slot: a Pokémon rated +0.10 adds 0.10 to its team's log-odds of
+winning, relative to the average slot in that regulation. Intervals come from refitting model 1 on
+training sets resampled by Bo3 series (20 refits for 2026 F, 10 for the others). Only species with at
+least `r min_slots` team slots are shown.
 
 ```{r}
 #| label: ratings
@@ -177,9 +318,9 @@ for (reg in regs) {
 }
 ```
 
-The most-used Pokémon sit near zero by construction of what the rating measures: when nearly every
-team runs a Pokémon, having it does not separate winners from losers. A high rating means teams
-with the Pokémon win more often than their other five members predict.
+The most-used Pokémon sit near zero because of what the rating measures: when nearly every team runs
+a Pokémon, having it does not separate winners from losers. A high rating means teams with that
+Pokémon win more often than their other five members predict.
 
 ```{r}
 #| label: elo-shift
@@ -198,7 +339,27 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "species_ratings_elo.csv"))]) {
 }
 ```
 
-## Synergy (model 2)
+Controlling for Elo leaves the order largely unchanged (rank correlation 0.91–0.97). The Pokémon that
+move are the ones mostly used by weaker or stronger players than average: casual favourites such as
+Swampert, Charizard and Snorlax rise once their players' lower ratings are accounted for.
+
+# Model 2: synergy
+
+**Question.** Is a team worth more, or less, than the sum of its six Pokémon? Model 1 cannot express
+interactions such as a Tailwind setter with fast attackers, or rain with Swift Swim.
+
+**Structure.** Model 1 is frozen and a second network adds a team term $g$:
+$s(\text{team}) = \sum f(p) + g(\text{team})$. $g$ has its own Pokémon encoder and combines the six
+Pokémon either by averaging (DeepSets) or with two layers of self-attention across the six (set
+transformer). A third version adds an antisymmetric low-rank matchup term
+$u(A)^\top v(B) - u(B)^\top v(A)$, which can represent rock-paper-scissors between teams. A fourth
+trains $f$ and $g$ together from scratch.
+
+**Why.** Freezing $f$ keeps the ratings fixed and gives synergy a clear meaning: whatever the
+additive part cannot explain. The last layer of $g$ starts at zero, so the model starts exactly at
+model 1 and has to earn any synergy from the data. The jointly trained version checks that freezing
+is not what keeps $g$ small. Self-attention is included because synergy is about pairs and triples of
+Pokémon.
 
 ```{r}
 #| label: synergy
@@ -210,6 +371,15 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "synergy_metrics.json"))]) {
               reg, best, s[[best]]$var_additive_over_var_total, s[[best]]$var_synergy_over_var_total))
 }
 ```
+
+**Reading.** Synergy improves log-loss by at most 0.0013 (see the comparison figure above), and
+77–97 % of the variance in team strength is the additive part. The jointly trained model matches model
+1, and the matchup term adds nothing beyond synergy. The pairs with the strongest synergy are
+recognisable cores (rain teams, Dondozo with Tatsugiri), which is a useful sanity check rather than a
+large effect. Synergy is small for three reasons: most good teams contain some good core, so synergy
+barely separates them; exact team sheets rarely repeat, so team-level effects are hard to learn; and
+because ratings are per configuration, part of what looks like synergy (a set built for rain) is
+already in $f$.
 
 ```{r}
 #| label: pairs
@@ -233,7 +403,21 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "team_ratings_synergy.csv"))]) {
 }
 ```
 
-## Bring and lead choices (model 3)
+# Model 3: bring and lead choices
+
+**Question.** Given both team sheets, which four Pokémon does a player bring and which two lead? This
+is the part of VGC skill that reads the matchup.
+
+**Structure.** The player's six and the opponent's six Pokémon are encoded, marked as "mine" or
+"theirs", and passed through two layers of attention, so each of the player's Pokémon sees its
+teammates and all six opponents. Each Pokémon gets a bring score and a lead score; a set of four is
+scored by the sum of its members' bring scores, with a softmax over the 15 possible sets, and the same
+for the 15 possible lead pairs.
+
+**Why.** Scoring a set as the sum of its members keeps the output to 15 options while letting every
+score depend on the whole matchup. Only sides where all four brought Pokémon were revealed are used
+for the bring label; a game that ends early hides part of the bring, and using those sides would bias
+the label toward short games.
 
 ```{r}
 #| label: bringlead
@@ -266,12 +450,24 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "species_bring.csv"))]) {
 }
 ```
 
-## Team preview (model 4)
+**Reading.** The model picks the exact four in 16–22 % of games against 11–17 % for "bring your four
+most-brought species" (chance is 6.7 %), and the exact leads in 19–24 % against 13–20 %. Players do
+adapt to the opponent, but most of a choice is habit. Support Pokémon such as Tornadus, Rillaboom and
+Whimsicott depend most on the opponent in every regulation. Because choices are largely predictable
+from the two sheets, they cannot carry much extra information about who wins, which model 4 confirms.
 
-Model 4 adds each Pokémon's team-preview status to model 1. The leads-only version uses every game;
-the full version (lead / brought / benched) needs both players' four revealed, so on that subset
-all three models (sheet only, + leads, + full bring) are refitted and compared on the same games.
-Those games are longer and closer than average, which is why every model does worse on them.
+# Model 4: after team preview
+
+**Question.** Does knowing what each player brought and led with improve the prediction?
+
+**Structure.** Model 1 with each Pokémon's team-preview status (lead, brought but not leading, or
+benched) as an extra input to its rating. Leads are always visible, so a leads-only version uses every
+game; the full version uses the games where both players' four were revealed.
+
+**A correction.** The first comparison put the full model, trained on that subset, against model 1
+trained on all games. That subset is longer, closer games that every model finds harder, so the
+apparent gain came from the subset, not from the bring. All three models (sheets only, plus leads,
+plus the full bring) are now refitted on the same subset and compared on the same games.
 
 ```{r}
 #| label: preview-ladder
@@ -287,6 +483,15 @@ pv <- map_dfr(regs[map_lgl(regs, ~ has(.x, "preview_metrics.json"))], function(r
 })
 if (nrow(pv) > 0) kable(pv, digits = 4, caption = "Test log-loss on the games where both players' four were revealed: team sheet only, plus the leads, plus the full bring")
 ```
+
+**Reading.** Team-preview choices improve log-loss by at most 0.003, and not detectably in 2026 F and
+2025 G. Almost all of the pre-game signal is in the two sheets.
+
+**Decision analysis.** Using the full model, each player's actual choice is scored against the choice
+model 3 thinks most likely for that matchup and against the best of the 90 legal choices given what
+the opponent did. The "best choice" is a maximum over 90 options and is inflated by noise, so it is
+an upper bound, not room to improve. Because model 4 barely beats model 1, these comparisons are weak
+and model-dependent.
 
 ```{r}
 #| label: preview-decisions
@@ -320,6 +525,9 @@ if (nrow(by_elo) > 0) {
 }
 ```
 
+Each status value is centred, because every team has two leads, two brought and two benched Pokémon,
+so only differences within a status are identified.
+
 ```{r}
 #| label: preview-species
 for (reg in regs[map_lgl(regs, ~ has(.x, "preview_species.csv"))]) {
@@ -341,14 +549,27 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "preview_species.csv"))]) {
 }
 ```
 
-## Best sets (model 1)
+# Best sets (exploratory)
 
-Sets are rated with model 1 + Elo, because a set used by only a few players otherwise inherits
-those players' skill. For each species with 2,000+ team slots: the most-used configuration, the
-best-rated configuration actually played at least 30 times, and the best configuration found by searching items, abilities,
-tera types and moves seen on that species. The searched set is often one nobody played, so the
-model is extrapolating there; the best *played* set is the safer claim, though picking the maximum
-over many sets also favours sets that got lucky.
+```{r}
+#| label: sets-summary
+ss <- map_dfr(regs[map_lgl(regs, ~ has(.x, "set_recommendations.csv"))], function(reg) {
+  st <- rd(reg, "set_recommendations.csv")
+  tibble(regulation = reg, species = nrow(st),
+         `median gain, best played over most used` = median(st$gain_best_played),
+         `median gain, searched over most used` = median(st$gain_searched))
+})
+if (nrow(ss) > 0) kable(ss, digits = 3, caption = "Gain in rating (log-odds per slot) of the best-rated set over the most-used set, species with 2,000+ slots")
+```
+
+Sets are rated with model 1 + Elo, because a set used by only a few players otherwise inherits their
+skill. For each species with 2,000+ team slots: the most-used configuration, the best-rated
+configuration played at least 30 times, and the best found by searching the items, abilities, tera
+types and moves seen on that species. The searched set is often one nobody played, so the model is
+extrapolating there; the best *played* set is the safer claim, though picking the maximum over many
+sets also favours sets that got lucky. The typical gain of the best played set is about one
+seed-to-seed standard deviation of a set rating, so for most species the popular set is as good as
+anything the model can tell apart.
 
 ```{r}
 #| label: sets
@@ -370,13 +591,38 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "set_recommendations.csv"))]) {
 }
 ```
 
-## Team versus team (model 5) and transitivity
+# Model 5: team versus team
 
-Model 5 lets every Pokémon on one sheet attend to every Pokémon on the other before scoring, on top of
-the additive ratings: the most any model here can get from the two sheets. The transitivity check
-uses no model: among the most-played sheets, the observed head-to-head log-odds are split into a part
-explained by one strength per sheet (transitive) and a remainder (cycles), and the remainder is
-compared with what sampling noise alone produces.
+**Question.** Model 1 gives each team one strength. Does the specific pairing of two teams predict
+more?
+
+**Structure.** Model 1 plus a matchup term $m(A \mid B) - m(B \mid A)$. For $m(A \mid B)$ all twelve
+Pokémon pass through a separate encoder and two layers of attention, so every Pokémon on one team
+attends to every Pokémon on the other; team A's six are then pooled and scored. The difference keeps
+the model antisymmetric, but nothing forces it to be transitive, so this is the most this architecture
+can extract from the two sheets. The matchup head starts at zero, so training starts from model 1.
+
+# Are matchups transitive?
+
+**Why check.** Players often describe VGC in terms of matchups ("rain beats sun"), which would mean
+rock-paper-scissors cycles that no single ranking can capture. Model 1 is transitive by construction,
+so if the data are strongly cyclic, a single ranking is the wrong summary.
+
+**Method (no model).** Take the 60 (and 150) most-played exact team sheets. For every pair that met at
+least five times, compute the observed log-odds that one beats the other. Fit one strength per sheet
+by weighted least squares, which is the transitive ("gradient") part of a Hodge decomposition; the
+residual is the cyclic part. If matchups were purely transitive, the residual would be sampling noise,
+so its weighted sum of squares is compared with a parametric bootstrap that simulates results from the
+fitted strengths.
+
+**Two corrections.** Only the first game of each Bo3 series is used, because later games repeat the
+same players and sheets and would make the noise model too optimistic. And because the same players
+meet repeatedly on the ladder, an apparent cycle could be player differences rather than teams, so a
+second test compares a logistic model with one strength per sheet plus the Elo difference against one
+with a free effect for every pair of sheets plus Elo (ridge penalty 0.1), again against a bootstrap.
+
+**Model check.** The same decomposition is applied to model 5's predicted matrix of log-odds between
+the 60 most-played sheets: if model 5 had learned cycles, its matrix would have a cyclic part.
 
 ```{r}
 #| label: matchup
@@ -407,12 +653,34 @@ mu <- map_dfr(regs[map_lgl(regs, ~ has(.x, "matchup_metrics.json"))], function(r
 if (nrow(mu) > 0) kable(mu, caption = "Is there matchup structure beyond one strength per team?")
 ```
 
-## Turn by turn (model 6)
+**Reading.** Model 5 improves log-loss by about 0.001 at most, the same size as synergy. Observed
+head-to-head results are more cyclic than noise allows, even after both corrections, but the excess is
+modest (15–25 % above the noise level), and model 5, which is free to learn cycles, predicts a matrix
+that is 99.98–100 % transitive. The cycles are specific to particular pairs of sheets and do not follow
+from the Pokémon in a way that carries over to new pairs, or they reflect player differences that Elo
+misses. Either way, one additive strength per team is a fair summary for ranking.
 
-Model 6 predicts the winner from the state of the game at the start of each turn (who is on the
-field, HP, status, boosts, who has fainted, weather, terrain, Trick Room, side conditions) plus both
-sheets. Comparing it with the sheets-only model turn by turn shows how quickly the game itself takes
-over from team building.
+# Model 6: win probability turn by turn
+
+**Question.** Once the game starts, how quickly does the state of the game take over from team
+building?
+
+**Inputs.** For each game and turn, the state at the start of that turn: each of the twelve Pokémon's
+HP (current if active, last seen if benched, 0 if fainted, 100 if not yet revealed), status condition,
+stat boosts (active Pokémon only), and whether it is active, fainted, revealed or terastallized; the
+weather, terrain, Trick Room and Gravity; and each side's conditions (Tailwind, screens, hazards). The
+team sheets enter through the same Pokémon encoder as model 1.
+
+**Structure.** Each Pokémon's encoding and state pass through a shared layer and are summed per team;
+a head scores the two teams, their side conditions, the number fainted and revealed on each side, the
+field and the turn number. The logit is that score minus the same score with the teams swapped, so
+the model is antisymmetric like the others.
+
+**Why.** Everything is taken strictly before the turn being predicted (a Pokémon counts as fainted
+only if it fainted on an earlier turn; a test confirms none is ever flagged on its own faint turn), so
+the model cannot see the outcome of the turn. Training samples two random turns per game per epoch and
+evaluation weights each game equally, so long games do not dominate. Summing over Pokémon keeps the
+model independent of slot order.
 
 ```{r}
 #| label: turns
@@ -438,6 +706,19 @@ if (nrow(tb) > 0) {
 ```
 
 ```{r}
+#| label: turn-table
+if (nrow(tb) > 0) {
+  tb |>
+    filter(turn %in% c(1, 3, 5, 7, 10)) |>
+    transmute(regulation, turn, `games reaching it` = scales::percent(share_of_games, 1),
+              `turn model` = scales::percent(turn_model_acc, 0.1),
+              `more Pokemon left` = scales::percent(heuristic_acc, 0.1),
+              `sheets only` = scales::percent(sheets_only_acc, 0.1)) |>
+    kable(caption = "Accuracy at the start of selected turns, on test games still going at that turn")
+}
+```
+
+```{r}
 #| label: turn-summary
 ts <- map_dfr(regs[map_lgl(regs, ~ has(.x, "turn_metrics.json"))], function(reg) {
   m <- js(reg, "turn_metrics.json")
@@ -448,6 +729,11 @@ ts <- map_dfr(regs[map_lgl(regs, ~ has(.x, "turn_metrics.json"))], function(reg)
 })
 if (nrow(ts) > 0) kable(ts, digits = 4, caption = "Log-loss over all turns (each game weighted equally) and at turn 1")
 ```
+
+**Reading.** At turn 1, with only the leads on the field, the turn model is no better than the
+sheets-only model, consistent with model 4. From turn 2 it pulls ahead, beats the "more Pokémon left,
+then more HP" rule by 4–7 points and levels off at 81–82 %. Over a whole game its log-loss is about
+0.50 against 0.68 for the sheets alone.
 
 ```{r}
 #| label: wp-curves
@@ -465,6 +751,12 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "win_probability_examples.csv"))][1]) {
   print(p)
 }
 ```
+
+## What the turn model relies on
+
+Permutation importance: one group of inputs is shuffled between test snapshots at the same turn
+number (three times), and the rise in log-loss is recorded. Shuffling within a turn number keeps the
+turn distribution fixed.
 
 ```{r}
 #| label: turn-features
@@ -485,16 +777,20 @@ if (nrow(tf) > 0) {
 }
 ```
 
-Shuffling HP or fainted alone understates them, because each partly stands in for the other (a
-fainted Pokémon has 0 HP); the "together" row is what the model loses without either.
+HP and knock-outs together carry most of the in-game signal, rising from about 0.15 in turns 1–3 to
+about 0.70 from turn 6. Shuffling HP or fainted alone understates each, because each partly stands
+in for the other (a fainted Pokémon has 0 HP). The team sheets come second and matter about as much
+early as late. Status conditions, screens, Tailwind and terastallization matter least, probably
+because their effect shows up in the HP totals a turn later.
 
-## Checks
+# Checks
 
-### Calibration
+## Calibration
 
-Within tenths of the predicted probability, the observed win rate against the average prediction.
-The calibration slope is the coefficient from regressing the outcome on the predicted log-odds: 1 for
-a calibrated model, below 1 when predictions are too far from 50 %.
+Within tenths of the predicted probability, the observed win rate is compared with the average
+prediction. The calibration slope is the coefficient from regressing the outcome on the predicted
+log-odds: 1 for a calibrated model, below 1 when predictions are too far from 50 %. Recalibrating on
+the validation games shows how much could be gained by correcting it.
 
 ```{r}
 #| label: calibration
@@ -530,10 +826,18 @@ if (nrow(ct) > 0) kable(ct, digits = 4, format.args = list(big.mark = ","),
                         caption = "Calibration on the test games (ECE = mean |predicted - observed| over deciles)")
 ```
 
-### Forfeits
+**Reading.** Both models are close to calibrated and slightly over-confident (model 1 slope 0.78–0.92,
+turn model 0.87–0.90, mostly in turns 1–3). Recalibrating on the validation games improves test
+log-loss by at most 0.002, so the models are left as they are. For model 1 the validation slope is
+closer to 1 than the test slope in 2026 F and 2025 I, which points to metagame drift between the
+validation and test periods.
 
-About a third of the games in these regulations end in a forfeit. Model 1 is refitted on the games that ended
-by knock-out only and compared with the fit on all games.
+## Forfeits
+
+About a third of the games end in a forfeit. The data audit found the player who forfeits is behind
+on Pokémon in about three quarters of cases, and forfeits are more common at higher Elo, so dropping
+them would remove many of the strongest players' games. As a check, model 1 is refitted on the games
+that ended by knock-out only.
 
 ```{r}
 #| label: forfeits
@@ -551,11 +855,15 @@ ff <- map_dfr(regs[map_lgl(regs, ~ has(.x, "forfeit_metrics.json"))], function(r
 if (nrow(ff) > 0) kable(ff, caption = "Model 1 fitted on knock-out games only (log-loss differences with 95% series-bootstrap intervals; species with 500+ slots)")
 ```
 
-### Seeds
+**Reading.** Without forfeits the model predicts worse on all test games and no better on the games
+that ended by knock-out, and the species ranking moves only slightly more than it does between two
+training seeds. Forfeits stay in.
 
-The synergy, team-vs-team and leads-only models gain very little over model 1. Each is refitted
-with further seeds, each time against model 1 with the same seed, to see whether the gain survives
-the randomness of training.
+## Seeds
+
+The synergy, team-vs-team and leads-only models gain very little over model 1. Each is refitted with
+further seeds, each time against model 1 with the same seed, to see whether the gain survives the
+randomness of training.
 
 ```{r}
 #| label: seeds
@@ -577,3 +885,63 @@ if (nrow(sd_runs) > 0) {
     theme(legend.position = "bottom")
 }
 ```
+
+```{r}
+#| label: seeds-table
+st <- map_dfr(regs[map_lgl(regs, ~ has(.x, "seed_metrics.json"))], function(reg) {
+  m <- js(reg, "seed_metrics.json")
+  map_dfr(m$summary, ~ tibble(regulation = reg, model = .x$model, seeds = .x$seeds, `mean gain` = .x$mean_diff,
+                              `sd over seeds` = .x$sd_diff, `intervals excluding 0` = .x$ci_excludes_0)) |>
+    mutate(`model 1 sd over seeds` = m$model1_logloss_sd_over_seeds)
+})
+if (nrow(st) > 0) kable(st, digits = 4, format.args = list(scientific = FALSE), caption = "Log-loss minus model 1 with the same seed, summarised over seeds (negative = better)")
+```
+
+**Reading.** Almost every run is below zero, so the add-ons help consistently, but the gains are about
+the size of model 1's own variation between seeds, and which add-on helps most changes with the seed
+and the regulation.
+
+# How the analysis developed
+
+The order of work, and the corrections made along the way, since several of them changed a result:
+
+1. **Data audit first.** Before any network was built, the parsed data were checked for the things the
+   design depends on: how often exact team sheets repeat across the split, player 1's win rate by
+   format, how many games are rated, how often all four brought Pokémon are revealed, and whether test
+   players appear in training (mostly they do not, so player-specific terms were ruled out).
+2. **Model 1**, with the baselines and the species-only ablation. On a small file (about 23,000 games)
+   early stopping fired after one or two epochs because the validation set was too small to be
+   reliable; the large Bo3 files fixed this, and they are the regulations reported here.
+3. **Elo term.** The Elo coefficient barely moved from zero during training; it now starts at the
+   logistic-regression estimate.
+4. **Models 2 and 3, and bootstrap intervals** for the ratings.
+5. **Model 4.** The first comparison was unfair (different training games); fixed by refitting every
+   model on the same subset.
+6. **Set recommender.** Sets were first rated with the Elo-free model, which let a set inherit its
+   players' skill; now rated with model 1 + Elo.
+7. **Model 5 and the transitivity check.** The first version counted every game of a Bo3 series; now
+   only game 1, plus the Elo-adjusted test.
+8. **Model 6**, then the checks: calibration, forfeits, extra seeds and feature importance.
+
+# What was not done, and why
+
+- **One output per Pokémon**: nothing to learn with an outcome this close to a coin flip.
+- **Player-specific terms**: most test players never appear in training; Elo is used instead where it
+  exists.
+- **Margin of victory as a second label**: the winner has two Pokémon left in about half of knock-out
+  games, so it adds little information.
+- **Win probability added per Pokémon or per move** from model 6, which would rate how well Pokémon
+  are played rather than how strong they are on paper: a natural next step.
+- **Scoring the Bradley–Terry model from the companion analysis on these exact test games**: ridge
+  logistic regression on species plays that role here.
+
+# Reproducing this notebook
+
+```bash
+bash scripts/run_nn.sh             # every model and check for the four regulations, then renders this file
+bash scripts/run_nn.sh 2025regg    # one regulation
+```
+
+Each command can also be run on its own (`python -m vgcnn fit | synergy | bringlead | bootstrap |
+preview | sets | matchup | turns | checks | forfeits | seeds --regulation <reg> --out
+outputs/nn/<reg>`); see the README for what each writes.
