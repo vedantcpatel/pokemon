@@ -410,20 +410,27 @@ def cmd_matchup(a, log):
 
     torch.manual_seed(0)
     m = MatchupNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
-    m = train_binary(m, ds, epochs=a.epochs, patience=4, log=log, tag="team-vs-team ")
-    torch.save(m.state_dict(), a.out / "matchup.pt")
-    r = evaluate(m, ds)
-    r["minus_model1"] = paired_difference(r["_p"], r_base["_p"], ds.y[te], ds.group[te])
-    out["team_vs_team"] = r
+    prev = a.out / "matchup_metrics.json"
+    if a.transitivity_only and (a.out / "matchup.pt").exists() and prev.exists():
+        m.load_state_dict(torch.load(a.out / "matchup.pt")); m.eval()
+        out.update({k: v for k, v in json.loads(prev.read_text()).items() if k == "team_vs_team"})
+        r = out["team_vs_team"]
+    else:
+        m = train_binary(m, ds, epochs=a.epochs, patience=4, log=log, tag="team-vs-team ")
+        torch.save(m.state_dict(), a.out / "matchup.pt")
+        r = evaluate(m, ds)
+        r["minus_model1"] = paired_difference(r["_p"], r_base["_p"], ds.y[te], ds.group[te])
+        out["team_vs_team"] = r
     log(f"team-vs-team: test logloss {r['logloss']:.4f} (acc {r['accuracy']:.3f}); minus model 1 "
         f"{r['minus_model1']['diff']:+.4f} {[round(x, 4) for x in r['minus_model1']['ci']]}")
 
     out["transitivity_empirical"] = {}
-    for k in (60, 150):
-        e = empirical(ds, k=k)
-        out["transitivity_empirical"][f"top{k}"] = e
+    for k, first in ((60, True), (150, True), (60, False)):
+        e = empirical(ds, k=k, first_game_only=first)
+        out["transitivity_empirical"][f"top{k}" + ("" if first else "_all_games")] = e
         if "p_value" in e:
-            log(f"observed matchups among the {e['sheets']} most-played sheets ({e['edges']} pairs, {e['games']:,} games): "
+            log(f"observed matchups among the {e['sheets']} most-played sheets ({e['edges']} pairs, {e['games']:,} "
+                f"{'first games of series' if first else 'games incl. Bo3 games 2-3'}): "
                 f"transitive share {e['transitive_share']:.3f}; weighted RSS {e['rss_weighted']:.1f} vs "
                 f"{e['rss_expected_if_transitive']:.1f} expected from noise alone (p = {e['p_value']:.3f})")
         else:
@@ -518,6 +525,9 @@ def main(argv=None) -> int:
         if name == "sets":
             s.add_argument("--min-slots", type=int, default=2000)
             s.add_argument("--no-elo", action="store_true", help="rate sets with model 1 instead of model 1 + Elo")
+        if name == "matchup":
+            s.add_argument("--transitivity-only", action="store_true",
+                           help="reuse matchup.pt and only recompute the transitivity checks")
         if name == "bootstrap":
             s.add_argument("--reps", type=int, default=20)
             s.add_argument("--seed", type=int, default=0)

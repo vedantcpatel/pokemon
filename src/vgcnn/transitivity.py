@@ -24,9 +24,12 @@ from .data import Dataset
 from .train import batch
 
 
-def _sheet_games(ds: Dataset):
-    """One row per game: sheet of p1, sheet of p2, p1 won."""
-    return pd.DataFrame({"a": ds.sheet_key[:, 0], "b": ds.sheet_key[:, 1], "y": ds.y})
+def _sheet_games(ds: Dataset, first_game_only=True):
+    """One row per game: sheet of p1, sheet of p2, p1 won.  By default only game 1 of each Bo3
+    series is kept: later games repeat the same two players and sheets, so they are not independent
+    results and would make the binomial noise model too optimistic."""
+    g = pd.DataFrame({"a": ds.sheet_key[:, 0], "b": ds.sheet_key[:, 1], "y": ds.y})
+    return g[ds.game_number == 1] if first_game_only else g
 
 
 def top_sheets(ds: Dataset, k: int) -> list:
@@ -59,9 +62,9 @@ def _fit_gradient(i, j, y, w, n_nodes):
     return s, r
 
 
-def empirical(ds: Dataset, k=60, min_games=5, n_boot=500, seed=0) -> Dict[str, float]:
+def empirical(ds: Dataset, k=60, min_games=5, n_boot=500, seed=0, first_game_only=True) -> Dict[str, float]:
     top = set(top_sheets(ds, k))
-    g = _sheet_games(ds)
+    g = _sheet_games(ds, first_game_only)
     g = g[g.a.isin(top) & g.b.isin(top) & (g.a != g.b)]
     lo = np.where(g.a < g.b, g.a, g.b); hi = np.where(g.a < g.b, g.b, g.a)
     lo_won = np.where(g.a < g.b, g.y, 1 - g.y)
@@ -86,7 +89,8 @@ def empirical(ds: Dataset, k=60, min_games=5, n_boot=500, seed=0) -> Dict[str, f
     rng = np.random.default_rng(seed)
     p_fit = 1 / (1 + np.exp(-(s[i] - s[j])))
     boot = np.array([stats(rng.binomial(n.astype(int), p_fit).astype(float))[1] for _ in range(n_boot)])
-    return {"k": k, "sheets": len(nodes), "edges": int(len(pairs)), "games": int(n.sum()),
+    return {"k": k, "first_game_only": first_game_only, "sheets": len(nodes), "edges": int(len(pairs)),
+            "games": int(n.sum()),
             "transitive_share": 1 - rss / tss, "rss_weighted": rss, "df": int(len(pairs) - len(nodes) + 1),
             "rss_expected_if_transitive": float(boot.mean()),
             "excess_rss": rss - float(boot.mean()),

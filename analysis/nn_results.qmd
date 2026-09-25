@@ -391,7 +391,8 @@ mu <- map_dfr(regs[map_lgl(regs, ~ has(.x, "matchup_metrics.json"))], function(r
     e <- m$transitivity_empirical[[k]]
     if (!is.null(e$p_value))
       rows <- c(rows, list(tibble(regulation = reg, check = paste0("observed, ", e$sheets, " most-played sheets (",
-                                                                 e$edges, " pairs, ", scales::comma(e$games), " games)"),
+                                                                 e$edges, " pairs, ", scales::comma(e$games),
+                                                                 if (isTRUE(e$first_game_only)) " first games of series)" else " games incl. Bo3 games 2-3)"),
                                   value = sprintf("transitive share %.2f; excess over noise %.1f (p = %.2f)",
                                                   e$transitive_share, e$excess_rss, e$p_value))))
   }
