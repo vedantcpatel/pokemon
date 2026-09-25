@@ -265,3 +265,105 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "species_bring.csv"))]) {
   print(p)
 }
 ```
+
+## Team preview (model 4)
+
+Model 4 adds each Pokémon's team-preview status to model 1. The leads-only version uses every game;
+the full version (lead / brought / benched) needs both players' four revealed, so on that subset
+all three models (sheet only, + leads, + full bring) are refitted and compared on the same games.
+Those games are longer and closer than average, which is why every model does worse on them.
+
+```{r}
+#| label: preview-ladder
+pv <- map_dfr(regs[map_lgl(regs, ~ has(.x, "preview_metrics.json"))], function(reg) {
+  m <- js(reg, "preview_metrics.json")
+  f <- m$full_subset
+  tibble(regulation = reg,
+         `games (full subset)` = f$n_games,
+         `model 1` = f$model1$logloss, `+ leads` = f$leads$logloss, `+ full brings` = f$full$logloss,
+         `acc model 1` = f$model1$accuracy, `acc + full` = f$full$accuracy,
+         `leads - model 1 (all games)` = m$leads_all_games$minus_model1$diff,
+         `full - leads` = f$full_minus_leads$diff)
+})
+if (nrow(pv) > 0) kable(pv, digits = 4, caption = "Test log-loss on the games where both players' four were revealed: team sheet only, plus the leads, plus the full bring")
+```
+
+```{r}
+#| label: preview-decisions
+dec <- map_dfr(regs[map_lgl(regs, ~ has(.x, "preview_metrics.json"))], function(reg) {
+  d <- js(reg, "preview_metrics.json")$decisions
+  if (is.null(d)) return(tibble())
+  tibble(regulation = reg, sides = d$sides, `P(win) actual` = d$p_actual, `P(win) model 3's pick` = d$p_model3,
+         `P(win) best pick` = d$p_best, `same as model 3` = d$share_same_as_model3)
+})
+if (nrow(dec) > 0) kable(dec, digits = 3, caption = "Win probability under model 4 for each player's actual bring/lead, for model 3's most likely choice in that matchup, and for the best of the 90 legal choices given the opponent's actual choice")
+
+by_elo <- map_dfr(regs[map_lgl(regs, ~ has(.x, "preview_metrics.json"))], function(reg) {
+  d <- js(reg, "preview_metrics.json")$decisions
+  if (is.null(d$by_elo)) return(tibble())
+  map_dfr(d$by_elo, as_tibble) |> mutate(regulation = reg)
+})
+if (nrow(by_elo) > 0) {
+  by_elo |>
+    pivot_longer(c(actual_minus_model3, best_minus_actual), names_to = "measure", values_to = "value") |>
+    mutate(measure = recode(measure, actual_minus_model3 = "actual choice minus model 3's choice",
+                            best_minus_actual = "best choice minus actual choice (room to improve)"),
+           elo_band = factor(elo_band, levels = c("Q1 (lowest)", "Q2", "Q3", "Q4 (highest)"))) |>
+    ggplot(aes(elo_band, value, colour = regulation, group = regulation)) +
+    geom_hline(yintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_line() + geom_point() +
+    facet_wrap(~ measure, scales = "free_y") +
+    labs(x = "chooser's Elo quartile (rated games)", y = "difference in P(win)", colour = NULL,
+         title = "Do stronger players make better team-preview choices?") +
+    theme(legend.position = "bottom")
+}
+```
+
+```{r}
+#| label: preview-species
+for (reg in regs[map_lgl(regs, ~ has(.x, "preview_species.csv"))]) {
+  ps <- rd(reg, "preview_species.csv") |> filter(slots >= 300) |> mutate(name = name_of(species_id))
+  show <- bind_rows(slice_max(ps, lead_minus_bench, n = 12), slice_min(ps, lead_minus_bench, n = 6)) |> distinct(species_id, .keep_all = TRUE)
+  p <- show |>
+    select(name, lead, brought, bench) |>
+    pivot_longer(-name, names_to = "status", values_to = "rating") |>
+    mutate(status = factor(status, levels = c("bench", "brought", "lead"))) |>
+    ggplot(aes(rating, reorder(name, rating), colour = status)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_point(size = 2.5) +
+    scale_colour_manual(values = c(bench = "grey60", brought = "steelblue", lead = "darkorange")) +
+    labs(title = paste(reg, "- a Pokemon's value depends on whether it leads, is brought, or sits out"),
+         subtitle = "each status relative to the average Pokemon in that status",
+         x = "rating (log-odds)", y = NULL, colour = NULL) +
+    theme(legend.position = "bottom")
+  print(p)
+}
+```
+
+## Best sets (model 1)
+
+For each species with 2,000+ team slots: the most-used configuration, the best-rated configuration
+actually played at least 30 times, and the best configuration found by searching items, abilities,
+tera types and moves seen on that species. The searched set is often one nobody played, so the
+model is extrapolating there; the best *played* set is the safer claim, though picking the maximum
+over many sets also favours sets that got lucky.
+
+```{r}
+#| label: sets
+#| results: asis
+short <- function(cfg) {
+  p <- str_split_fixed(cfg, "\\|", 5)
+  paste0(p[, 2], " / ", p[, 3], " / tera ", p[, 5], " / ", str_replace_all(p[, 4], ",", ", "))
+}
+for (reg in regs[map_lgl(regs, ~ has(.x, "set_recommendations.csv"))]) {
+  st <- rd(reg, "set_recommendations.csv") |>
+    slice_max(slots, n = 15) |>
+    transmute(Pokemon = name_of(species_id), slots,
+              `most used` = paste0(short(most_used), " (", most_used_slots, ")"),
+              `rating` = round(most_used_rating, 3),
+              `best played` = paste0(short(best_played), " (", best_played_slots, ")"),
+              `rating ` = round(best_played_rating, 3),
+              `gain` = round(gain_best_played, 3))
+  print(kable(st, caption = paste(reg, "- most-used set vs best-rated played set for the 15 most-used species (uses in brackets)")))
+}
+```

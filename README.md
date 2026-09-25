@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 21 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 22 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -151,6 +151,8 @@ python -m vgcnn fit       --regulation 2026regf --out outputs/nn/2026regf   # mo
 python -m vgcnn synergy   --regulation 2026regf --out outputs/nn/2026regf   # model 2, needs model_seed0.pt from fit
 python -m vgcnn bringlead --regulation 2026regf --out outputs/nn/2026regf   # model 3
 python -m vgcnn bootstrap --regulation 2026regf --out outputs/nn/2026regf   # rating intervals (20 refits)
+python -m vgcnn preview   --regulation 2026regf --out outputs/nn/2026regf   # model 4, needs fit + bringlead
+python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf   # best set per species, needs fit
 ```
 
 **Model 1 — additive ratings** (`fit`). Every Pokémon on a sheet is scored by one shared network from
@@ -171,6 +173,17 @@ interval and the share of team-strength variance that is additive. Writes `syner
 and which 2 lead (softmax over the 15 possible sets each), against the "bring your most-brought
 species" baseline. Writes `bringlead_metrics.json` and `species_bring.csv` (how much each species'
 predicted bring probability depends on the opponent).
+
+**Model 4 — after team preview** (`preview`). Model 1 plus each Pokémon's team-preview status (lead /
+brought / benched), fitted once with the leads only (always visible, all games) and once with the
+full bring (games where both players' four were revealed), each compared with model 1 on the same
+test games. Each player's actual choice is then scored against model 3's most likely choice and the
+best of the 90 legal choices, overall and by the player's Elo. Writes `preview_metrics.json`,
+`preview_species.csv` (value of each species when leading / brought / benched), `preview_decisions.csv`.
+
+**Sets** (`sets`). For every species with 2,000+ team slots, compares the most-used configuration with
+the best-rated configuration played 30+ times and with the best one found by searching the items,
+abilities, tera types and moves seen on that species. Writes `set_recommendations.csv`.
 
 **Intervals** (`bootstrap`). Refits model 1 on training sets resampled by Bo3 series and writes
 `species_ratings_bootstrap.csv` with 90 % intervals for each species' rating and rank.

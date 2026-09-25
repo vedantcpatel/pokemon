@@ -294,21 +294,26 @@ def cmd_preview(a, log):
     fr = full_rows(ds)
     dsf = ds.subset(fr)
     tf = dsf.idx("test")
-    log(f"\nmodel 4, full brings: {len(fr):,} of {ds.n():,} games have both players' four revealed")
+    log(f"\nmodel 4 on the {len(fr):,} of {ds.n():,} games where both players' four were revealed; "
+        f"sheet-only, leads and full models all refitted on this subset so they compare like for like")
+    from .train import fit, metrics
+    m1f = fit(dsf, seed=0, epochs=a.epochs, log=log)
+    mlf = fit_preview(dsf, leads_only=True, epochs=a.epochs, log=log)
     mf = fit_preview(dsf, leads_only=False, epochs=a.epochs, log=log)
-    r_full = evaluate(mf, dsf)
-    p_b, p_l = predict(base, dsf, tf), predict(ml, dsf, tf)
+    p_b, p_l, p_f = predict(m1f, dsf, tf), predict(mlf, dsf, tf), predict(mf, dsf, tf)
     y, grp = dsf.y[tf], dsf.group[tf]
-    from .train import metrics
     out["full_subset"] = {
-        "n_games": int(len(fr)), "model1": metrics(p_b, y), "leads": metrics(p_l, y), "full": _clean(r_full),
+        "n_games": int(len(fr)), "n_test": int(len(tf)),
+        "model1": metrics(p_b, y), "leads": metrics(p_l, y), "full": metrics(p_f, y),
+        "model1_trained_on_all_games": metrics(predict(base, dsf, tf), y),
         "leads_minus_model1": paired_difference(p_l, p_b, y, grp),
-        "full_minus_leads": paired_difference(r_full["_p"], p_l, y, grp),
-        "full_minus_model1": paired_difference(r_full["_p"], p_b, y, grp)}
+        "full_minus_leads": paired_difference(p_f, p_l, y, grp),
+        "full_minus_model1": paired_difference(p_f, p_b, y, grp)}
     f = out["full_subset"]
     log(f"same {len(tf):,} test games: model 1 {f['model1']['logloss']:.4f} (acc {f['model1']['accuracy']:.3f}) -> "
         f"+ leads {f['leads']['logloss']:.4f} ({f['leads']['accuracy']:.3f}) -> + full brings "
-        f"{f['full']['logloss']:.4f} ({f['full']['accuracy']:.3f})")
+        f"{f['full']['logloss']:.4f} ({f['full']['accuracy']:.3f}); full minus model 1 "
+        f"{f['full_minus_model1']['diff']:+.4f} {[round(x, 4) for x in f['full_minus_model1']['ci']]}")
     torch.save(mf.state_dict(), a.out / "preview_full.pt")
 
     bl_path = a.out / "bringlead.pt"
@@ -343,7 +348,8 @@ def cmd_preview(a, log):
     tab = species_status_table(mf, dsf, tf)
     tab.to_csv(a.out / "preview_species.csv")
     (a.out / "preview_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
-    log("\nspecies whose value depends most on leading (300+ test slots; log-odds, lead minus benched):")
+    log("\nspecies whose value depends most on leading (300+ test slots; log-odds relative to the average "
+        "Pokemon in the same status):")
     log(tab[tab.slots >= 300].sort_values("lead_minus_bench", ascending=False).head(10).round(3).to_string())
 
 

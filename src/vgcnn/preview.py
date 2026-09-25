@@ -91,12 +91,17 @@ def decision_analysis(m4: PreviewNet, bringlead, ds: Dataset, rows: np.ndarray) 
 
 @torch.no_grad()
 def species_status_table(m4: PreviewNet, ds: Dataset, rows: np.ndarray) -> pd.DataFrame:
-    """Per species: average rating when led, when brought but not led, and when benched."""
+    """Per species: average rating when led, when brought but not led, and when benched, each relative
+    to the average Pokemon in that status (log-odds)."""
     F = status_scores(m4, ds, rows)
     sp = np.array(ds.vocab["species"])[ds.cat["species"][rows]]
     df = pd.DataFrame({"species_id": sp.ravel(), "bench": F[..., 0].ravel(), "brought": F[..., 1].ravel(),
                        "lead": F[..., 2].ravel()})
     df = df[df["species_id"] != ""]
+    # every team has two of each status, so a constant per status cancels between the teams: only
+    # differences between Pokemon within a status are identified.  Centre each on the average slot.
+    for c in ("bench", "brought", "lead"):
+        df[c] = df[c] - df[c].mean()
     out = df.groupby("species_id").agg(slots=("lead", "size"), lead=("lead", "mean"), brought=("brought", "mean"),
                                        bench=("bench", "mean"))
     out["lead_minus_bench"] = out["lead"] - out["bench"]
