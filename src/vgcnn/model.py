@@ -243,3 +243,41 @@ class PreviewNet(AdditiveRatingNet):
         cat = _species_dropout(b["cat"], self.species_dropout, self.training)
         s = self.rating_with_status(cat, b["stats"], b["types"], b["status"]).sum(-1)
         return s[:, 0] - s[:, 1] + self.offset(b)
+
+
+class MatchupNet(AdditiveRatingNet):
+    """Model 5: the unconstrained team-vs-team network.
+
+    logit = s(A) - s(B) + m(A | B) - m(B | A) + side, where s is an additive rating as in model 1
+    and m(A | B) reads A's six Pokemon after they have attended to B's six (and to each other)
+    through two layers of self-attention over all twelve.  Every interaction model 2 could express
+    is a special case, so it is the most the two team sheets can predict with this encoder; the
+    difference construction keeps P(A beats B) + P(B beats A) = 1."""
+
+    def __init__(self, vocab_sizes: Dict[str, int], n_side_groups: int, d_model=64, n_layers=2, n_heads=4,
+                 dropout=0.1, **kw):
+        super().__init__(vocab_sizes, n_side_groups, **kw)
+        self.m_encoder = PokemonEncoder(vocab_sizes, dropout=dropout)
+        self.m_proj = nn.Linear(self.m_encoder.out_dim, d_model)
+        self.team_emb = nn.Embedding(2, d_model)                     # "mine" / "theirs"
+        layer = nn.TransformerEncoderLayer(d_model, n_heads, dim_feedforward=2 * d_model, dropout=dropout,
+                                           batch_first=True, norm_first=True)
+        self.mixer = nn.TransformerEncoder(layer, n_layers, enable_nested_tensor=False)
+        self.m_head = nn.Sequential(nn.Linear(d_model, d_model), nn.ReLU(), nn.Linear(d_model, 1))
+        nn.init.zeros_(self.m_head[-1].weight); nn.init.zeros_(self.m_head[-1].bias)
+
+    def matchup(self, cat, stats, types) -> torch.Tensor:
+        """m(A | B) for side 0 and m(B | A) for side 1: (B, 2)."""
+        h = self.m_proj(self.m_encoder(cat, stats, types))            # (B, 2, 6, d)
+        out = []
+        for me in (0, 1):
+            x = torch.cat([h[:, me] + self.team_emb.weight[0], h[:, 1 - me] + self.team_emb.weight[1]], dim=1)
+            x = self.mixer(x)[:, :6]
+            out.append(self.m_head(torch.relu(x).mean(1)).squeeze(-1))
+        return torch.stack(out, 1)
+
+    def forward(self, b) -> torch.Tensor:
+        cat = _species_dropout(b["cat"], self.species_dropout, self.training)
+        s = self.team_strength(cat, b["stats"], b["types"])
+        m = self.matchup(cat, b["stats"], b["types"])
+        return s[:, 0] - s[:, 1] + m[:, 0] - m[:, 1] + self.offset(b)
