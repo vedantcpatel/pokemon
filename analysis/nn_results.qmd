@@ -306,15 +306,16 @@ by_elo <- map_dfr(regs[map_lgl(regs, ~ has(.x, "preview_metrics.json"))], functi
 if (nrow(by_elo) > 0) {
   by_elo |>
     pivot_longer(c(actual_minus_model3, best_minus_actual), names_to = "measure", values_to = "value") |>
-    mutate(measure = recode(measure, actual_minus_model3 = "actual choice minus model 3's choice",
-                            best_minus_actual = "best choice minus actual choice (room to improve)"),
+    mutate(measure = recode(measure, actual_minus_model3 = "actual minus model 3's choice",
+                            best_minus_actual = "best of 90 minus actual (upper bound)"),
            elo_band = factor(elo_band, levels = c("Q1 (lowest)", "Q2", "Q3", "Q4 (highest)"))) |>
     ggplot(aes(elo_band, value, colour = regulation, group = regulation)) +
     geom_hline(yintercept = 0, colour = "grey50", linetype = "dashed") +
     geom_line() + geom_point() +
     facet_wrap(~ measure, scales = "free_y") +
-    labs(x = "chooser's Elo quartile (rated games)", y = "difference in P(win)", colour = NULL,
-         title = "Do stronger players make better team-preview choices?") +
+    labs(x = "chooser's Elo quartile (rated games)", y = "difference in P(win) under model 4", colour = NULL,
+         title = "Do stronger players make better team-preview choices?",
+         subtitle = "model 4 adds little over the sheets, so treat these as small, model-dependent differences") +
     theme(legend.position = "bottom")
 }
 ```
@@ -332,7 +333,7 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "preview_species.csv"))]) {
     geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
     geom_point(size = 2.5) +
     scale_colour_manual(values = c(bench = "grey60", brought = "steelblue", lead = "darkorange")) +
-    labs(title = paste(reg, "- a Pokemon's value depends on whether it leads, is brought, or sits out"),
+    labs(title = paste(reg, "- value when leading, brought or benched"),
          subtitle = "each status relative to the average Pokemon in that status",
          x = "rating (log-odds)", y = NULL, colour = NULL) +
     theme(legend.position = "bottom")
