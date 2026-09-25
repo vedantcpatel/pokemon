@@ -6,6 +6,7 @@
     python -m vgcnn bringlead --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn preview   --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn matchup   --regulation 2026regf --out outputs/nn/2026regf
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -18,6 +19,9 @@ bringlead  model 3; writes bringlead_metrics.json, species_bring.csv
 preview    model 4 (needs model_seed0.pt, and bringlead.pt for the decision analysis); writes
            preview_metrics.json, preview_species.csv, preview_decisions.csv
 sets       best-rated configuration per species under model_seed0.pt; writes set_recommendations.csv
+matchup    model 5, the unconstrained team-vs-team network, and the transitivity checks (observed
+           head-to-head results among the most-played sheets, and the model's predicted matrix);
+           writes matchup_metrics.json
 """
 
 from __future__ import annotations
@@ -388,6 +392,44 @@ def cmd_sets(a, log):
             f"\n  searched    {r.searched_rating:+.3f}  {r.searched}  ({r.searched_slots} played)")
 
 
+def cmd_matchup(a, log):
+    from .model import MatchupNet
+    from .train import train_binary, evaluate, paired_difference, predict
+    from .transitivity import empirical, model_matrix
+    ds = _dataset(a, log)
+    base = _load_base(a, ds)
+    te = ds.idx("test")
+    r_base = evaluate(base, ds)
+    out = {"model1": r_base}
+    log(f"model 1 (seed 0) test logloss {r_base['logloss']:.4f}")
+
+    torch.manual_seed(0)
+    m = MatchupNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
+    m = train_binary(m, ds, epochs=a.epochs, patience=4, log=log, tag="team-vs-team ")
+    torch.save(m.state_dict(), a.out / "matchup.pt")
+    r = evaluate(m, ds)
+    r["minus_model1"] = paired_difference(r["_p"], r_base["_p"], ds.y[te], ds.group[te])
+    out["team_vs_team"] = r
+    log(f"team-vs-team: test logloss {r['logloss']:.4f} (acc {r['accuracy']:.3f}); minus model 1 "
+        f"{r['minus_model1']['diff']:+.4f} {[round(x, 4) for x in r['minus_model1']['ci']]}")
+
+    out["transitivity_empirical"] = {}
+    for k in (60, 150):
+        e = empirical(ds, k=k)
+        out["transitivity_empirical"][f"top{k}"] = e
+        if "p_value" in e:
+            log(f"observed matchups among the {e['sheets']} most-played sheets ({e['edges']} pairs, {e['games']:,} games): "
+                f"transitive share {e['transitive_share']:.3f}; weighted RSS {e['rss_weighted']:.1f} vs "
+                f"{e['rss_expected_if_transitive']:.1f} expected from noise alone (p = {e['p_value']:.3f})")
+        else:
+            log(f"top {k}: {e.get('note')}")
+    out["transitivity_model"] = {"team_vs_team": model_matrix(m, ds, k=60), "model1": model_matrix(base, ds, k=60)}
+    t = out["transitivity_model"]["team_vs_team"]
+    log(f"team-vs-team predictions among the top {t['k']} sheets: transitive share {t['transitive_share']:.3f}; "
+        f"mean |log-odds| {t['mean_abs_logodds']:.3f}, of which non-transitive {t['mean_abs_nontransitive']:.3f}")
+    (a.out / "matchup_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -396,7 +438,8 @@ def main(argv=None) -> int:
                            ("bootstrap", "series-bootstrap intervals for the species ratings"),
                            ("bringlead", "model 3: bring / lead prediction"),
                            ("preview", "model 4: outcome given team-preview choices; decision analysis"),
-                           ("sets", "best-rated set per species under model 1")):
+                           ("sets", "best-rated set per species under model 1"),
+                           ("matchup", "model 5: unconstrained team-vs-team network; transitivity checks")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -421,7 +464,7 @@ def main(argv=None) -> int:
     t0 = time.time()
     log(f"\n=== vgcnn {a.cmd} {a.regulation} ===")
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
-     "preview": cmd_preview, "sets": cmd_sets}[a.cmd](a, log)
+     "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

@@ -123,3 +123,24 @@ def test_preview_and_sets(ds):
     base = fit(ds, epochs=1, size=2, log=lambda *_: None)
     sets = recommend_sets(base, ds, min_species_slots=1, min_config_slots=1, min_option_slots=1, rounds=1)
     assert len(sets) > 0 and (sets["searched_rating"] >= sets["most_used_rating"] - 1e-6).all()
+
+
+def test_matchup_and_transitivity(ds):
+    from vgcnn.model import MatchupNet
+    from vgcnn.transitivity import _fit_gradient, model_matrix
+    vs = {k: len(v) for k, v in ds.vocab.items()}
+    m = MatchupNet(vs, len(ds.side_groups)).eval()
+    with torch.no_grad():
+        m.m_head[-1].weight.normal_()
+    b = batch(ds, np.arange(ds.n()))
+    b["side_group"] = torch.zeros(ds.n(), dtype=torch.long)
+    with torch.no_grad():
+        assert torch.allclose(m(b), -m(_swap(b)), atol=1e-5), "swapping sides must flip the logit"
+    # a perfectly transitive set of results leaves no residual; a pure cycle leaves only residual
+    i = np.array([0, 1, 0]); j = np.array([1, 2, 2]); w = np.ones(3)
+    s, r = _fit_gradient(i, j, np.array([1.0, 1.0, 2.0]), w, 3)
+    assert np.allclose(r, 0, atol=1e-8) and np.isclose(s.sum(), 0)
+    _, r = _fit_gradient(i, j, np.array([1.0, 1.0, -1.0]), w, 3)   # 0 beats 1, 1 beats 2, 2 beats 0
+    assert np.abs(r).sum() > 1
+    mm = model_matrix(fit(ds, epochs=1, size=2, log=lambda *_: None), ds, k=8)
+    assert abs(mm["transitive_share"] - 1) < 1e-4, "model 1 is transitive by construction"
