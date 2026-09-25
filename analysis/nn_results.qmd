@@ -342,8 +342,9 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "preview_species.csv"))]) {
 
 ## Best sets (model 1)
 
-For each species with 2,000+ team slots: the most-used configuration, the best-rated configuration
-actually played at least 30 times, and the best configuration found by searching items, abilities,
+Sets are rated with model 1 + Elo, because a set used by only a few players otherwise inherits
+those players' skill. For each species with 2,000+ team slots: the most-used configuration, the
+best-rated configuration actually played at least 30 times, and the best configuration found by searching items, abilities,
 tera types and moves seen on that species. The searched set is often one nobody played, so the
 model is extrapolating there; the best *played* set is the safer claim, though picking the maximum
 over many sets also favours sets that got lucky.

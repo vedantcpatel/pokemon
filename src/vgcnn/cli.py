@@ -127,6 +127,7 @@ def cmd_fit(a, log):
     if not a.no_elo and "elo_only" in base:
         log("\nmodel 1 + Elo, seed 0")
         me = fit(ds, seed=0, epochs=a.epochs, use_elo=True, log=log)
+        torch.save(me.state_dict(), a.out / "model_elo.pt")
         rated = te[has_elo[te]]
         res_e = evaluate(me, ds, rows=rated)
         res_team_rated = evaluate(_reload(a, ds, 0), ds, rows=rated)
@@ -354,14 +355,33 @@ def cmd_preview(a, log):
 
 
 def cmd_sets(a, log):
-    from .sets import recommend_sets
+    from .sets import recommend_sets, _Scorer
+    from .train import fit
+    from .model import AdditiveRatingNet
     ds = _dataset(a, log)
     base = _load_base(a, ds)
-    t = recommend_sets(base, ds, min_species_slots=a.min_slots)
+    model, label = base, "model 1"
+    if not a.no_elo and (~np.isnan(ds.elo_diff)).sum() > 1000:
+        # a set played by few people partly carries its players' skill: rank sets with the Elo-controlled model
+        path = a.out / "model_elo.pt"
+        me = AdditiveRatingNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups), use_elo=True)
+        if path.exists():
+            me.load_state_dict(torch.load(path)); me.eval()
+        else:
+            log("fitting model 1 + Elo for the set ratings")
+            me = fit(ds, seed=0, epochs=a.epochs, use_elo=True, log=log)
+            torch.save(me.state_dict(), path)
+        model, label = me, "model 1 + Elo"
+    t = recommend_sets(model, ds, min_species_slots=a.min_slots)
+    other = _Scorer(base, ds) if model is not base else None
+    if other is not None:
+        for col in ("most_used", "best_played", "searched"):
+            t[f"{col}_rating_no_elo"] = other(t[col].tolist())
+    t["rated_with"] = label
     t.to_csv(a.out / "set_recommendations.csv", index=False)
-    log(f"{len(t)} species with {a.min_slots}+ slots; median gain over the most-used set: best played "
-        f"{t.gain_best_played.median():+.3f}, searched {t.gain_searched.median():+.3f} (log-odds per slot)")
-    show = t.sort_values("gain_best_played", ascending=False).head(10)
+    log(f"{len(t)} species with {a.min_slots}+ slots, rated with {label}; median gain over the most-used set: "
+        f"best played {t.gain_best_played.median():+.3f}, searched {t.gain_searched.median():+.3f} (log-odds per slot)")
+    show = t.sort_values("slots", ascending=False).head(10)
     for _, r in show.iterrows():
         log(f"\n{r.species_id} ({r.slots:,} slots)\n  most used   {r.most_used_rating:+.3f}  {r.most_used}  ({r.most_used_slots})"
             f"\n  best played {r.best_played_rating:+.3f}  {r.best_played}  ({r.best_played_slots})"
@@ -392,6 +412,7 @@ def main(argv=None) -> int:
                            help="comma list from deepsets,transformer,transformer_matchup4,joint_transformer (default all)")
         if name == "sets":
             s.add_argument("--min-slots", type=int, default=2000)
+            s.add_argument("--no-elo", action="store_true", help="rate sets with model 1 instead of model 1 + Elo")
         if name == "bootstrap":
             s.add_argument("--reps", type=int, default=20)
             s.add_argument("--seed", type=int, default=0)
