@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 24 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 25 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -85,6 +85,7 @@ data/reference/    Static tables: species types / base stats, move categories, t
 data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse download`)
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
 data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
+scripts/run_nn.sh  Refits every neural model and renders the results notebook
 outputs/nn/        Fitted models, metrics and rating tables from `python -m vgcnn` (git-ignored, reproducible)
 docs/              data-inventory.md, bradley-terry-notes.md, model notes (LaTeX), intro draft, reference PDFs
 ```
@@ -155,7 +156,13 @@ python -m vgcnn preview   --regulation 2026regf --out outputs/nn/2026regf   # mo
 python -m vgcnn sets      --regulation 2026regf --out outputs/nn/2026regf   # best set per species, needs fit
 python -m vgcnn matchup   --regulation 2026regf --out outputs/nn/2026regf   # model 5 + transitivity, needs fit
 python -m vgcnn turns     --regulation 2026regf --out outputs/nn/2026regf   # model 6, needs fit and turns.parquet
+python -m vgcnn checks    --regulation 2026regf --out outputs/nn/2026regf   # calibration, turn-model features; needs fit + turns
+python -m vgcnn forfeits  --regulation 2026regf --out outputs/nn/2026regf   # model 1 on knock-out games only, needs fit
+python -m vgcnn seeds     --regulation 2026regf --out outputs/nn/2026regf   # extra seeds for models 2, 4, 5; needs all above
 ```
+
+`bash scripts/run_nn.sh` runs the whole sequence for the four regulations in the results and renders
+`analysis/nn_results.qmd`; `bash scripts/run_nn.sh 2025regg` does one.
 
 **Model 1 — additive ratings** (`fit`). Every Pokémon on a sheet is scored by one shared network from
 its species, item, ability, moves, tera type, base stats and types; a team's strength is the sum of
@@ -198,6 +205,14 @@ each Pokémon's HP, status, boosts, whether it is active, fainted or not yet rev
 has terastallized; weather, terrain, Trick Room, Gravity and side conditions; plus both sheets.
 Compared turn by turn with the sheets-only model and the "more Pokémon left wins" rule. Writes
 `turn_metrics.json`, `turn_by_turn.csv`, `win_probability_examples.csv`.
+
+**Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
+(binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating
+on the validation games); permutation importance of the turn model's state features; model 1 refitted
+on knock-out games only, with the change in species ratings; and the synergy, team-vs-team and
+leads-only models refitted with further seeds against model 1 with the same seed. Writes
+`calibration.csv`, `checks_metrics.json`, `turn_features.csv`, `forfeit_metrics.json`,
+`species_ratings_ko.csv`, `seed_metrics.json`.
 
 **Intervals** (`bootstrap`). Refits model 1 on training sets resampled by Bo3 series and writes
 `species_ratings_bootstrap.csv` with 90 % intervals for each species' rating and rank.
