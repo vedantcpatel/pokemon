@@ -86,6 +86,10 @@ text are from the run tagged `v1-results`. Regulations in this run: `r paste(reg
 5. Once the game starts, **the game state takes over within two or three turns**: accuracy rises from
    about 56 % at turn 1 to 81–82 % by turn 7, driven by HP and knock-outs.
 6. The models are close to calibrated, and the conclusions hold without forfeited games.
+7. A **black-box network** with no per-Pokémon rating, tuned over inputs and size, does no better than
+   the additive model from the team sheets alone. The best pre-game prediction comes from adding what
+   is known about the **players** (Elo, their record in earlier games, the score in a Bo3 series):
+   58–61 % accuracy, against 55–57 % from the sheets.
 
 # The question and the data
 
@@ -783,6 +787,222 @@ in for the other (a fainted Pokémon has 0 HP). The team sheets come second and 
 early as late. Status conditions, screens, Tailwind and terastallization matter least, probably
 because their effect shows up in the HP totals a turn later.
 
+# Model 7: the best black-box predictor
+
+**Question.** Models 1–6 are built so that something can be read off them: a rating per Pokémon, a
+synergy term, a matchup term. If the only goal is the most accurate P(player 1 wins), what is the
+best network, with no per-Pokémon score anywhere, and which inputs does it need?
+
+**Structure.** Each Pokémon is embedded (species, item, ability, tera type, moves, base stats and
+types) and passed through one dense layer to a token vector. The six tokens of a team are pooled
+into one team vector. An MLP takes both team vectors, plus optional player context, and outputs the
+log-odds directly. Nothing in the network is a score per Pokémon; whatever it learns about them
+lives in the hidden layers. By default the output is antisymmetric, $h(A, B) - h(B, A)$, so swapping
+the players flips the prediction; whether that constraint helps is one of the things searched.
+
+**Player context** (all known before the game starts):
+
+- *Elo*: each player's rating before the game, with a flag when the game is unrated.
+- *History*: how many games of this regulation each player had played before this one, and their
+  win rate in those games (shrunk toward 50 %). Only games uploaded before the one being predicted
+  count, so this is what a forecaster would know at the time.
+- *Series*: for games 2 and 3 of a Bo3, how many games of the series each player has already won.
+  The length of the series is not used, because it is only known once the series is over.
+
+**How the search was run.** Everything was tuned on the 2026 F validation games only, one stage at a
+time, and the test games were not looked at until the final configurations were fixed. At each step
+the winner is the *smallest* network whose validation log-loss is within 0.0005 of the best, because
+smaller differences are within seed-to-seed noise (model 1 varies by about that much between seeds).
+
+1. *Team inputs*: species alone, then adding items, abilities and tera, moves, and base stats and
+   types (and species with stats only).
+2. *Structure*: sum, mean or self-attention pooling (attention lets each Pokémon see all twelve);
+   team vectors concatenated, or also compared directly (difference and product); antisymmetric or
+   free output.
+3. *Size*: 1–4 hidden layers × 64–512 units, then dropout and weight decay, then embedding and token
+   size.
+4. *Player context*, on top of the best team model: every combination of Elo, history and series,
+   then the size again; plus a model with player context and no team at all, for reference.
+5. *Confirmation*: both winners refitted with two more seeds.
+
+```{r}
+#| label: bb-search
+#| fig-height: 7
+bb_reg <- regs[map_lgl(regs, ~ has(.x, "blackbox_search.csv"))][1]
+if (!is.na(bb_reg)) {
+  srch <- rd(bb_reg, "blackbox_search.csv")
+  m1v <- if (has(bb_reg, "blackbox_metrics.json")) mean(unlist(js(bb_reg, "blackbox_metrics.json")$model1_valid_logloss)) else NA
+  stage_order <- c("A: team inputs", "B: structure", "C: layers x width", "C: regularisation", "C: embedding size",
+                   "D: context only", "D: player context", "D: size with context")
+  p <- srch |>
+    filter(seed == 0) |>
+    mutate(stage = factor(stage, levels = stage_order),
+           config = str_replace(config, fixed("species+item+ability+tera+move+stats"), "full sheet")) |>
+    arrange(stage) |>
+    ggplot(aes(valid_logloss, fct_rev(fct_inorder(config)), colour = stage)) +
+    geom_vline(xintercept = m1v, colour = "darkorange", linetype = "dashed") +
+    geom_point(size = 2) +
+    scale_colour_manual(values = c("grey50", "steelblue", "seagreen", "firebrick", "darkorchid", "goldenrod",
+                                   "black", "grey70", "grey30")) +
+    labs(title = paste(bb_reg, "- every configuration tried, validation log-loss (seed 0)"),
+         subtitle = "dashed line: model 1 on the same games; full sheet = every part of the team sheet",
+         x = "validation log-loss", y = NULL, colour = NULL) +
+    guides(colour = guide_legend(ncol = 3)) +
+    theme(axis.text.y = element_text(size = 6.5), legend.position = "bottom")
+  print(p)
+}
+```
+
+```{r}
+#| label: bb-size-grid
+if (!is.na(bb_reg)) {
+  base_c <- jsonlite::fromJSON(srch$json[srch$stage == "C: layers x width"][1])
+  same_but_size <- function(j) {
+    x <- jsonlite::fromJSON(j)
+    all(map_lgl(setdiff(names(base_c), c("layers", "width")), ~ identical(x[[.x]], base_c[[.x]])))
+  }
+  grid <- srch |> filter(seed == 0) |> filter(map_lgl(json, same_but_size)) |>
+    mutate(cfg = map(json, jsonlite::fromJSON), layers = map_int(cfg, "layers"), width = map_int(cfg, "width")) |>
+    distinct(layers, width, .keep_all = TRUE)
+  if (nrow(grid) > 0) {
+    print(ggplot(grid, aes(factor(width), factor(layers), fill = valid_logloss)) +
+      geom_tile(colour = "white") +
+      geom_text(aes(label = sprintf("%.4f\n%sk params", valid_logloss, round(params / 1000))), size = 3, colour = "white") +
+      scale_fill_gradient(low = "steelblue", high = "grey80") +
+      labs(title = "Network size barely matters", subtitle = "validation log-loss by hidden layers and width (team inputs only)",
+           x = "units per hidden layer", y = "hidden layers", fill = "log-loss"))
+  }
+}
+```
+
+```{r}
+#| label: bb-chosen
+#| results: asis
+cfg_file <- file.path(nn_dir, "blackbox_configs.json")
+if (file.exists(cfg_file)) {
+  cf <- jsonlite::fromJSON(cfg_file)
+  conf <- srch |> filter(stage %in% c("E: confirm team-only", "E: confirm with context")) |>
+    bind_rows(srch |> filter(seed == 0, config %in% unique(srch$config[srch$stage %in% c("E: confirm team-only", "E: confirm with context")]))) |>
+    group_by(config) |> summarise(seeds = n(), `validation log-loss (mean)` = mean(valid_logloss),
+                                  `sd over seeds` = sd(valid_logloss), parameters = first(params))
+  print(kable(conf, digits = 4, format.args = list(big.mark = ","),
+              caption = "The two chosen configurations, refitted with three seeds on the 2026 F validation games"))
+}
+```
+
+**Reading the search.**
+
+- *Every part of the team sheet helps*: species alone 0.6845, adding items, then abilities and tera,
+  then moves, then base stats and types brings validation log-loss to 0.6784, the same order of gains
+  as model 1.
+- *Structure and size hardly matter.* Mean or sum pooling, attention, comparing the teams directly,
+  dropping antisymmetry, and anything from one hidden layer of 64 units to four of 512 all land within
+  about 0.002, inside the noise between seeds. The rule of taking the smallest network within noise
+  picks **mean pooling, one hidden layer of 64 units, antisymmetric output, larger embeddings**.
+- *Player context is worth far more than any architecture choice.* Adding Elo, history and series
+  together moves validation log-loss from about 0.678 to about 0.661.
+
+### Test results
+
+The two winners, and the player-context-only model, fitted on every regulation with three seeds and
+compared with model 1 with the same seeds (the probabilities of the three seeds are averaged for the
+headline numbers). The configuration was tuned on 2026 F only, so the other three regulations are a
+check that the choice carries over.
+
+```{r}
+#| label: bb-test
+#| results: asis
+bb <- map_dfr(regs[map_lgl(regs, ~ has(.x, "blackbox_metrics.json"))], function(reg) {
+  m <- js(reg, "blackbox_metrics.json")
+  e <- m$ensembles
+  row <- function(lab, x, d = NULL) tibble(regulation = reg, model = lab, `log-loss` = x$logloss, accuracy = x$accuracy,
+                                           `minus model 1` = if (is.null(d)) NA_real_ else d$diff,
+                                           lo = if (is.null(d)) NA_real_ else d$ci[[1]], hi = if (is.null(d)) NA_real_ else d$ci[[2]])
+  bind_rows(row("model 1 (additive ratings)", m$model1_ensemble),
+            if (!is.null(m$model5_seed0)) row("model 5 (team vs team, 1 seed)", m$model5_seed0),
+            row("model 7, teams only", e$team_only, e$team_only$minus_model1_ensemble),
+            row("model 7, player context only", e$context_only, e$context_only$minus_model1_ensemble),
+            row("model 7, teams + player context", e$with_context, e$with_context$minus_model1_ensemble))
+})
+if (nrow(bb) > 0) {
+  bb |>
+    mutate(`log-loss` = round(`log-loss`, 4), accuracy = scales::percent(accuracy, 0.1),
+           `minus model 1` = if_else(is.na(`minus model 1`), "", sprintf("%+.4f [%+.4f, %+.4f]", `minus model 1`, lo, hi))) |>
+    select(-lo, -hi) |>
+    kable(caption = "Test games, all of them; seeds averaged; differences paired with 95% series-bootstrap intervals") |>
+    print()
+  print(bb |> filter(!is.na(lo)) |>
+    ggplot(aes(`minus model 1`, model, colour = regulation)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.5)) +
+    scale_colour_manual(values = c("steelblue", "darkorange", "seagreen", "firebrick")) +
+    labs(title = "Model 7 against model 1 on the test games", subtitle = "negative = better than model 1",
+         x = "difference in test log-loss", y = NULL, colour = NULL) +
+    theme(legend.position = "bottom"))
+}
+```
+
+```{r}
+#| label: bb-rated
+bbr <- map_dfr(regs[map_lgl(regs, ~ has(.x, "blackbox_metrics.json"))], function(reg) {
+  m <- js(reg, "blackbox_metrics.json")
+  if (is.null(m$model1_elo_rated)) return(tibble())
+  w <- m$ensembles$with_context
+  tibble(regulation = reg, `rated test games` = m$model1_elo_rated$n,
+         `model 1 + Elo` = m$model1_elo_rated$logloss, `model 7, teams + context` = w$rated$logloss,
+         difference = sprintf("%+.4f [%+.4f, %+.4f]", w$rated_minus_model1_elo$diff, w$rated_minus_model1_elo$ci[[1]],
+                              w$rated_minus_model1_elo$ci[[2]]),
+         `unrated games: model 7, teams + context` = w$unrated$logloss %||% NA_real_)
+})
+if (nrow(bbr) > 0) kable(bbr, digits = 4, format.args = list(big.mark = ","),
+                         caption = "On rated games, against the best earlier model that uses skill (model 1 + Elo)")
+```
+
+```{r}
+#| label: bb-by-game
+#| results: asis
+bp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "blackbox_test_predictions.csv"))], ~ rd(.x, "blackbox_test_predictions.csv") |> mutate(regulation = .x))
+if (nrow(bp) > 0) {
+  ll <- function(p, y) -mean(y * log(pmax(p, 1e-6)) + (1 - y) * log(pmax(1 - p, 1e-6)))
+  bp |>
+    mutate(game = if_else(game_number == 1, "game 1 (or Bo1)", "games 2-3 of a Bo3")) |>
+    group_by(regulation, game) |>
+    summarise(games = n(), `model 1` = ll(model1, y), `teams only` = ll(team_only, y),
+              `context only` = ll(context_only, y), `teams + context` = ll(with_context, y), .groups = "drop") |>
+    kable(digits = 4, format.args = list(big.mark = ","), caption = "Test log-loss by game of the series") |>
+    print()
+}
+se <- map_dfr(regs[map_lgl(regs, ~ has(.x, "series_effect.csv"))], ~ rd(.x, "series_effect.csv") |> mutate(regulation = .x))
+if (nrow(se) > 0) kable(se |> filter(game_number %in% 2:3) |> select(regulation, game_number, games, previous_winner_wins, se), digits = 3,
+                        format.args = list(big.mark = ","),
+                        caption = "Bo3 series: how often the winner of the previous game wins the next one (all games)")
+```
+
+**Reading.**
+
+1. **With the team sheets alone, no network beats model 1.** The best black box ties model 1 in three
+   regulations and gains 0.002 in 2025 G. The additive structure loses nothing measurable: there are no
+   hidden interactions between the Pokémon that a bigger, less constrained network can find. This is
+   the same conclusion as models 2 and 5, reached from the opposite direction, and it is why model 1
+   (which also gives rankings) remains the headline team model.
+2. **Information about the players predicts more than information about the teams.** Player context
+   alone beats model 1 by 0.009–0.015 in log-loss; teams and context together beat model 1 by
+   0.016–0.024 and reach 58–61 % accuracy, the best pre-game prediction in this project. On rated games
+   the combined model beats model 1 + Elo by 0.015–0.027, because a player's record adds to their Elo.
+   The team sheets still add 0.004–0.010 on top of the player context.
+3. **Most of the gain is in games 2 and 3 of a Bo3.** There the earlier games of the same series, between
+   the same two players with the same two sheets, are already known, and the combined model improves
+   on model 1 by 0.025–0.045. On first games the combined model still beats model 1 by about 0.01.
+4. **In a Bo3, the loser of a game does well in the next one.** The winner of game 1 wins game 2 only
+   40–49 % of the time, depending on the regulation. A model that knew only the players' records would
+   read a game-1 win as evidence of skill and favour that player; the series input corrects this. A
+   plausible reading is that the loser adapts their bring and leads after seeing the opponent play,
+   though it could partly reflect which games were uploaded as replays.
+5. **Caveat.** Player context answers "who will win this game", not "how good is this team". It does not
+   rank Pokémon or teams, and the player record uses earlier games in the test period, which suits a
+   forecast made on the day but not a comparison of team sheets.
+
+
 # Checks
 
 ## Calibration
@@ -922,12 +1142,17 @@ The order of work, and the corrections made along the way, since several of them
 7. **Model 5 and the transitivity check.** The first version counted every game of a Bo3 series; now
    only game 1, plus the Elo-adjusted test.
 8. **Model 6**, then the checks: calibration, forfeits, extra seeds and feature importance.
+9. **Model 7**, the black-box search. The first selection rule took the lowest validation log-loss at
+   every step, which picked self-attention by 0.0001 and would have made every later step ten times
+   slower; the rule is now the smallest network within noise of the best. Two configurations had been
+   given the same name and were skipped; names are now unique and the skipped runs were added (they did
+   not change the winners).
 
 # What was not done, and why
 
 - **One output per Pokémon**: nothing to learn with an outcome this close to a coin flip.
-- **Player-specific terms**: most test players never appear in training; Elo is used instead where it
-  exists.
+- **A learned term per player**: most test players never appear in training. Model 7 instead uses each
+  player's record in the games before the one being predicted, which works for new players too.
 - **Margin of victory as a second label**: the winner has two Pokémon left in about half of knock-out
   games, so it adds little information.
 - **Win probability added per Pokémon or per move** from model 6, which would rate how well Pokémon
