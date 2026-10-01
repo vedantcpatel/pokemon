@@ -113,6 +113,22 @@ def _ctx_columns(cfg: Config):
     return [SIDE_CTX.index(c) for c in names if c in SIDE_CTX], [SHARED_CTX.index(c) for c in names if c in SHARED_CTX]
 
 
+def series_summary(ds: Dataset, processed=None) -> pd.DataFrame:
+    """For games 2 and 3 of Bo3 series (all splits): how often the winner of the previous game wins again."""
+    fmts = _formats_for(ds.regulation, processed)
+    pl = load_table("players", formats=fmts, processed_dir=processed, columns=["battle_id", "name", "won"])
+    bt = load_table("battles", formats=fmts, processed_dir=processed, columns=["battle_id", "series_id", "game_number"])
+    w = pl[pl["won"].astype(bool)].merge(bt, on="battle_id")
+    w = w[w["battle_id"].isin(ds.battle_id) & w["series_id"].notna()].sort_values(["series_id", "game_number"])
+    w["prev_winner"] = w.groupby("series_id")["name"].shift()
+    w["prev_game"] = w.groupby("series_id")["game_number"].shift()
+    w = w[w["prev_winner"].notna() & (w["prev_game"] == w["game_number"] - 1) & w["game_number"].isin([2, 3])]
+    w["prev_winner_wins"] = w["name"] == w["prev_winner"]
+    out = w.groupby("game_number")["prev_winner_wins"].agg(["mean", "size"]).reset_index()
+    out["se"] = np.sqrt(out["mean"] * (1 - out["mean"]) / out["size"])
+    return out.rename(columns={"mean": "previous_winner_wins", "size": "games"})
+
+
 # ----------------------------------------------------------------------------- network
 
 class BlackBoxNet(nn.Module):

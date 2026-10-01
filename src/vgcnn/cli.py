@@ -737,6 +737,11 @@ def cmd_blackbox(a, log):
         mm = MatchupNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
         mm.load_state_dict(torch.load(a.out / "matchup.pt")); mm.eval()
         out["model5_seed0"] = metrics(predict(mm, ds, te), y)
+    pd.DataFrame({"battle_id": ds.battle_id[te], "game_number": ds.game_number[te], "rated": rated, "y": y,
+                  "model1": p_base, **{k: np.mean(v, 0) for k, v in preds.items()}}) \
+        .to_csv(a.out / "blackbox_test_predictions.csv", index=False)
+    from .blackbox import series_summary
+    series_summary(ds, processed=a.processed).to_csv(a.out / "series_effect.csv", index=False)
     (a.out / "blackbox_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
     log(f"\nmodel 1, average of {a.seeds} seeds: test log-loss {out['model1_ensemble']['logloss']:.4f}")
     for k, e in out["ensembles"].items():
