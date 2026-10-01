@@ -62,7 +62,9 @@ class Config:
         team = "+".join(self.fields) + ("+stats" if self.stats else "") if self.fields else "no team"
         ctx = ("; " + "+".join(self.context)) if self.context else ""
         return (f"{team}{ctx} | {self.pooling}, {self.combine}, {'antisym' if self.antisym else 'free'} | "
-                f"{self.layers}x{self.width}, dropout {self.dropout}, emb x{self.emb_scale}")
+                f"{self.layers}x{self.width}, dropout {self.dropout}, emb x{self.emb_scale}"
+                + (f", token {self.d_token}" if self.d_token != 64 else "")
+                + (f", wd {self.weight_decay}" if self.weight_decay != 1e-4 else ""))
 
 
 # ----------------------------------------------------------------------------- player context

@@ -706,6 +706,8 @@ def cmd_blackbox(a, log):
     for seed in range(a.seeds):
         base = _reload(a, ds, seed)
         p1 = predict(base, ds, te); base_preds.append(p1)
+        va = ds.idx("valid")
+        out.setdefault("model1_valid_logloss", []).append(metrics(predict(base, ds, va), ds.y[va])["logloss"])
         for k, cfg in cfgs.items():
             m = fit_blackbox(cfg, ds, ctx, seed=seed, epochs=a.epochs, log=log, tag=f"{k} seed {seed} ")
             p = bb_predict(m, ds, ctx, te); preds[k].append(p)
