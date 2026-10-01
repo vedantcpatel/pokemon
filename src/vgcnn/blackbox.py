@@ -255,9 +255,11 @@ def n_params(model) -> int:
 
 # ----------------------------------------------------------------------------- staged search
 
-def search(ds: Dataset, ctx, out_csv, epochs=30, log=print, seeds_confirm=(1, 2)):
+def search(ds: Dataset, ctx, out_csv, epochs=30, log=print, seeds_confirm=(1, 2), tol=0.0005):
     """Staged search on the validation games; returns the table of every run and the two winners
-    (best team-only model, best model with player context)."""
+    (best team-only model, best model with player context).  At each step the winner is the smallest
+    network (fewest parameters) whose validation log-loss is within ``tol`` of the best: differences
+    smaller than that are within seed-to-seed noise (model 1 varies by about 0.0005 across seeds)."""
     done = pd.read_csv(out_csv) if out_csv.exists() else pd.DataFrame()
     rows = done.to_dict("records")
 
@@ -265,7 +267,7 @@ def search(ds: Dataset, ctx, out_csv, epochs=30, log=print, seeds_confirm=(1, 2)
         key = cfg.name()
         hit = [r for r in rows if r["config"] == key and r["seed"] == seed]
         if hit:
-            return hit[0]["valid_logloss"]
+            return hit[0]
         t0 = time.time()
         m = fit_blackbox(cfg, ds, ctx, seed=seed, epochs=epochs, log=lambda *_: None)
         rec = {"stage": stage, "config": key, "seed": seed, "valid_logloss": m.best_valid, "best_epoch": m.best_epoch,
@@ -273,11 +275,13 @@ def search(ds: Dataset, ctx, out_csv, epochs=30, log=print, seeds_confirm=(1, 2)
         rows.append(rec)
         pd.DataFrame(rows).to_csv(out_csv, index=False)
         log(f"[{stage}] {key}: valid {m.best_valid:.4f} (epoch {m.best_epoch}, {rec['params']:,} params, {rec['minutes']:.1f} min)")
-        return m.best_valid
+        return rec
 
     def best_of(cands, stage):
-        scores = [(run(c, stage), i) for i, c in enumerate(cands)]
-        return cands[min(scores)[1]]
+        recs = [run(c, stage) for c in cands]
+        lo = min(r["valid_logloss"] for r in recs)
+        ok = [i for i, r in enumerate(recs) if r["valid_logloss"] <= lo + tol]
+        return cands[min(ok, key=lambda i: (recs[i]["params"], recs[i]["valid_logloss"]))]
 
     # stage A: team inputs, built up one group at a time
     team_sets = [(["species"], False), (["species", "item"], False), (["species", "item", "ability", "tera"], False),
