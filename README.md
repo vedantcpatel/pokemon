@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 25 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 26 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -159,6 +159,8 @@ python -m vgcnn turns     --regulation 2026regf --out outputs/nn/2026regf   # mo
 python -m vgcnn checks    --regulation 2026regf --out outputs/nn/2026regf   # calibration, turn-model features; needs fit + turns
 python -m vgcnn forfeits  --regulation 2026regf --out outputs/nn/2026regf   # model 1 on knock-out games only, needs fit
 python -m vgcnn seeds     --regulation 2026regf --out outputs/nn/2026regf   # extra seeds for models 2, 4, 5; needs all above
+python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf --search   # model 7: tune inputs and size (once)
+python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf   # model 7 on the test games, needs fit
 ```
 
 `bash scripts/run_nn.sh` runs the whole sequence for the four regulations in the results and renders
@@ -205,6 +207,14 @@ each Pokémon's HP, status, boosts, whether it is active, fainted or not yet rev
 has terastallized; weather, terrain, Trick Room, Gravity and side conditions; plus both sheets.
 Compared turn by turn with the sheets-only model and the "more Pokémon left wins" rule. Writes
 `turn_metrics.json`, `turn_by_turn.csv`, `win_probability_examples.csv`.
+
+**Model 7 — black box** (`blackbox`). No rating per Pokémon: each Pokémon is embedded, a team is the
+mean of its six, and an MLP maps both teams (and optionally the players' Elo, their record in earlier
+games and the score in a Bo3 series) straight to the outcome. `--search` runs a staged search over
+inputs, pooling, depth, width, dropout and embedding size on one regulation's validation games and
+saves the winners to `outputs/nn/blackbox_configs.json` (`blackbox_search.csv` has every run); without
+it, the winners are fitted with three seeds and compared with model 1 on the test games. Writes
+`blackbox_metrics.json`, `blackbox_test_predictions.csv`, `series_effect.csv`.
 
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating

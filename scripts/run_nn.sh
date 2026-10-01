@@ -16,4 +16,10 @@ for reg in "${regs[@]}"; do
     python -m vgcnn "$step" --regulation "$reg" --out "outputs/nn/$reg"
   done
 done
+# model 7: tune once on 2026 F's validation games, then fit the chosen configurations everywhere
+[ -f outputs/nn/blackbox_configs.json ] || python -m vgcnn blackbox --regulation 2026regf --out outputs/nn/2026regf --search
+for reg in "${regs[@]}"; do
+  echo "== blackbox $reg"
+  python -m vgcnn blackbox --regulation "$reg" --out "outputs/nn/$reg"
+done
 Rscript -e 'rmarkdown::render("analysis/nn_results.qmd")'
