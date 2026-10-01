@@ -186,3 +186,19 @@ def test_checks(ds):
     m = TurnNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups)).eval()
     imp = turn_feature_importance(m, ds, td, np.arange(len(td.game)), reps=1)
     assert len(imp) == len(TURN_GROUPS) and np.isfinite(imp["logloss_increase"]).all()
+
+
+def test_blackbox(ds):
+    from vgcnn.blackbox import Config, BlackBoxNet, context_features, bb_batch, fit_blackbox, bb_predict
+    ctx = context_features(ds, processed=Path(ds_processed_dir(ds)))
+    assert ctx["side"].shape == (ds.n(), 2, 5) and np.isfinite(ctx["side"]).all()
+    assert (ctx["side"][..., 2][ds.split == ds.split[0]] >= 0).all()
+    for cfg in (Config(context=["elo", "history", "series"]), Config(pooling="attention", combine="rich"),
+                Config(fields=[], stats=False, context=["elo", "history"])):
+        m = BlackBoxNet(cfg, {k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups)).eval()
+        b = bb_batch(ds, ctx, np.arange(ds.n()))
+        b["side_group"] = torch.zeros(ds.n(), dtype=torch.long)
+        b["elo"] = torch.zeros(ds.n())
+        sw = dict(_swap(b), ctx=b["ctx"].flip(1), shared=b["shared"])
+        with torch.no_grad():
+            assert torch.allclose(m(b), -m(sw), atol=1e-5), "swapping the players must flip the logit"

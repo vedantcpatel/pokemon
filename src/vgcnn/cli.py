@@ -11,6 +11,8 @@
     python -m vgcnn checks    --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn forfeits  --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn seeds     --regulation 2026regf --out outputs/nn/2026regf [--seeds 3]
+    python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf --search   (once)
+    python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -36,6 +38,11 @@ forfeits   model 1 refitted on games that ended by knock-out, compared on all an
 seeds      the synergy, team-vs-team and leads-only models refitted with further seeds, each against
            model 1 with the same seed, to see whether their small gains exceed seed-to-seed noise;
            writes seed_metrics.json
+blackbox   model 7, a black-box predictor with no per-Pokemon rating.  With --search, a staged search
+           over inputs and network size on this regulation's validation games, saved to
+           outputs/nn/blackbox_configs.json; without, the chosen configurations fitted with several
+           seeds and compared with model 1 on the test games; writes blackbox_search.csv,
+           blackbox_metrics.json
 """
 
 from __future__ import annotations
@@ -670,6 +677,72 @@ def cmd_seeds(a, log):
     log(pd.DataFrame(out["summary"]).round(4).to_string(index=False))
 
 
+def cmd_blackbox(a, log):
+    """Model 7: staged search on the validation games (once, on --regulation), or test evaluation of the
+    chosen configurations with several seeds against model 1 with the same seed."""
+    from .blackbox import Config, context_features, search, fit_blackbox, bb_predict, n_params
+    from .train import predict, metrics, paired_difference
+    from .model import AdditiveRatingNet
+    from dataclasses import asdict
+    torch.set_num_threads(2)
+    ds = _dataset(a, log)
+    ctx = context_features(ds, processed=a.processed)
+    chosen = a.out.parent / "blackbox_configs.json"
+    if a.search:
+        table, team, full = search(ds, ctx, a.out / "blackbox_search.csv", epochs=a.epochs, log=log)
+        context_only = Config(fields=[], stats=False, context=["elo", "history", "series"], layers=2, width=64)
+        chosen.write_text(json.dumps({"tuned_on": a.regulation, "team_only": asdict(team), "with_context": asdict(full),
+                                      "context_only": asdict(context_only)}, indent=1))
+        log(f"\nbest team-only: {team.name()}\nbest with context: {full.name()}")
+        return
+    if not chosen.exists():
+        raise SystemExit(f"{chosen} not found: run `vgcnn blackbox --search` on one regulation first")
+    cfgs = {k: Config(**v) for k, v in json.loads(chosen.read_text()).items() if k != "tuned_on"}
+    te = ds.idx("test"); y, grp = ds.y[te], ds.group[te]
+    rated = ~np.isnan(ds.elo_diff[te])
+    out = {"configs": {k: c.name() for k, c in cfgs.items()}, "runs": []}
+    preds = {k: [] for k in cfgs}
+    base_preds = []
+    for seed in range(a.seeds):
+        base = _reload(a, ds, seed)
+        p1 = predict(base, ds, te); base_preds.append(p1)
+        for k, cfg in cfgs.items():
+            m = fit_blackbox(cfg, ds, ctx, seed=seed, epochs=a.epochs, log=log, tag=f"{k} seed {seed} ")
+            p = bb_predict(m, ds, ctx, te); preds[k].append(p)
+            rec = {"model": k, "seed": seed, "params": n_params(m), "valid_logloss": m.best_valid, **metrics(p, y),
+                   "minus_model1": paired_difference(p, p1, y, grp)}
+            out["runs"].append(rec)
+            log(f"{k}, seed {seed}: test log-loss {rec['logloss']:.4f}, acc {rec['accuracy']:.3f}; minus model 1 "
+                f"{rec['minus_model1']['diff']:+.4f} {[round(x, 4) for x in rec['minus_model1']['ci']]}")
+    p_base = np.mean(base_preds, 0)
+    out["model1_ensemble"] = metrics(p_base, y)
+    out["ensembles"] = {}
+    for k in cfgs:
+        p = np.mean(preds[k], 0)
+        out["ensembles"][k] = {**metrics(p, y), "minus_model1_ensemble": paired_difference(p, p_base, y, grp),
+                               "rated": metrics(p[rated], y[rated]), "unrated": metrics(p[~rated], y[~rated])
+                               if (~rated).sum() > 100 else None}
+    if (a.out / "model_elo.pt").exists():
+        me = AdditiveRatingNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups), use_elo=True)
+        me.load_state_dict(torch.load(a.out / "model_elo.pt")); me.eval()
+        pe = predict(me, ds, te[rated])
+        out["model1_elo_rated"] = metrics(pe, y[rated])
+        for k in cfgs:
+            p = np.mean(preds[k], 0)[rated]
+            out["ensembles"][k]["rated_minus_model1_elo"] = paired_difference(p, pe, y[rated], grp[rated])
+    if (a.out / "matchup.pt").exists():
+        from .model import MatchupNet
+        mm = MatchupNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups))
+        mm.load_state_dict(torch.load(a.out / "matchup.pt")); mm.eval()
+        out["model5_seed0"] = metrics(predict(mm, ds, te), y)
+    (a.out / "blackbox_metrics.json").write_text(json.dumps(_clean(out), indent=1, default=float))
+    log(f"\nmodel 1, average of {a.seeds} seeds: test log-loss {out['model1_ensemble']['logloss']:.4f}")
+    for k, e in out["ensembles"].items():
+        d = e["minus_model1_ensemble"]
+        log(f"{k}, average of {a.seeds} seeds: test log-loss {e['logloss']:.4f}, acc {e['accuracy']:.3f}; minus model 1 "
+            f"{d['diff']:+.4f} {[round(x, 4) for x in d['ci']]}")
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -683,7 +756,8 @@ def main(argv=None) -> int:
                            ("turns", "model 6: win probability from the state at the start of each turn"),
                            ("checks", "calibration of models 1 and 6; turn-model feature importance"),
                            ("forfeits", "model 1 refitted on knock-out games only"),
-                           ("seeds", "synergy, team-vs-team and leads models refitted with more seeds")):
+                           ("seeds", "synergy, team-vs-team and leads models refitted with more seeds"),
+                           ("blackbox", "model 7: black-box predictor; --search tunes inputs and size")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -709,6 +783,10 @@ def main(argv=None) -> int:
             s.add_argument("--reps", type=int, default=3, help="shuffles per feature group")
         if name == "seeds":
             s.add_argument("--seeds", type=int, default=3, help="seeds 0..n-1 (needs model_seed<k>.pt)")
+        if name == "blackbox":
+            s.add_argument("--search", action="store_true",
+                           help="run the staged search on this regulation's validation games and save the winners")
+            s.add_argument("--seeds", type=int, default=3)
             s.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
     log = _logger(a.out)
@@ -716,7 +794,7 @@ def main(argv=None) -> int:
     log(f"\n=== vgcnn {a.cmd} {a.regulation} ===")
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
      "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
-     "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds}[a.cmd](a, log)
+     "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 
