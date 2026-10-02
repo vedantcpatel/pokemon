@@ -229,6 +229,11 @@ truth (dense or concentrated in common pairs) and scores every model against it.
 `benchmark.csv`, `benchmark_counters.csv`, `benchmark_test_predictions.csv`, `benchmark_gbdt_parts.csv`,
 `benchmark_simulation.csv`.
 
+**Comparison with Bradley–Terry** (`scripts/bt_export.py`, `scripts/bt_comparison.R`). Writes the
+neural models' games and split in the layout of `analysis/model.qmd`, reruns that notebook's model
+functions unchanged on it, and saves the test predictions so both analyses are scored on the same games
+(`bt_comparison_predictions.csv`, `bt_comparison_species_scores.csv`, `bt_comparison_summary.csv`).
+
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating
 on the validation games); permutation importance of the turn model's state features; model 1 refitted

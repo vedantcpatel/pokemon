@@ -1191,6 +1191,108 @@ if (nrow(sim) > 0) {
 
 
 
+# Comparison with the Bradley–Terry model
+
+**The model.** The Bradley–Terry analysis (`analysis/model.qmd`) gives each species a score β, each
+pair of species on the same team a synergy term θ, and each species-against-species pairing a counter
+term δ, with sum-to-zero constraints so every term is identified. It is fitted only on games in which
+all twelve Pokémon are among the *k* most-used species, with *k* the largest value up to 25 for which
+every parameter can be estimated; in 2026 F that is *k* = 15, about 2 % of the games. Effects are
+estimated with Firth's bias-reduced logistic regression, and a ridge version, with its penalties chosen
+on the validation games, is used for prediction. There is no player-1 side term.
+
+**Why it was refitted.** The pushed results use their own split (70 / 15 / 15 % of that 2 % subset by
+upload time), so the Bradley–Terry validation games sit inside the period the neural models were
+trained on, and the two sets of numbers cannot be compared directly. `scripts/bt_export.py` writes the
+neural models' games and split in the layout `model.qmd` expects, and `scripts/bt_comparison.R` runs the
+functions of `model.qmd` unchanged on it: same training games, same validation games for the
+penalties, final fit on training + validation as in `model.qmd`, scored on the test games. Every model
+is then compared on the test games the Bradley–Terry model covers.
+
+```{r}
+#| label: bt-compare
+#| results: asis
+bt_dir <- file.path(nn_dir, "2026regf")
+if (file.exists(file.path(bt_dir, "bt_comparison_predictions.csv"))) {
+  btp <- read_csv(file.path(bt_dir, "bt_comparison_predictions.csv"), show_col_types = FALSE) |>
+    inner_join(read_csv(file.path(bt_dir, "blackbox_test_predictions.csv"), show_col_types = FALSE) |>
+                 select(battle_id, model1, team_only, with_context), by = "battle_id") |>
+    inner_join(read_csv(file.path(bt_dir, "benchmark_test_predictions.csv"), show_col_types = FALSE) |> select(-y), by = "battle_id")
+  btsum <- read_csv(file.path(bt_dir, "bt_comparison_summary.csv"), show_col_types = FALSE)
+  models <- c(`Bradley-Terry, species scores only (Firth)` = "bt_species_firth",
+              `Bradley-Terry, full model (Firth)` = "bt_full_firth",
+              `Bradley-Terry, full model (ridge, as used for prediction)` = "bt_full_ridge",
+              `ridge Bradley-Terry on species, fitted on all games` = "linear: species only (Bradley-Terry)",
+              `model 1, additive ratings (3 seeds)` = "model1",
+              `model 7, black box, teams only` = "team_only",
+              `ridge with species pairs, all games` = "linear + both kinds of pairs",
+              `average of model 1, ridge with pairs and trees` = "average of model 1, ridge with pairs and boosted trees",
+              `model 7, teams + player context` = "with_context")
+  ll1 <- function(p, y) -(y * log(pmin(pmax(p, 1e-6), 1 - 1e-6)) + (1 - y) * log(pmin(pmax(1 - p, 1e-6), 1)))
+  set.seed(1)
+  grp <- as.integer(factor(btp$group)); G <- max(grp)
+  boots <- replicate(1000, tabulate(sample.int(G, G, replace = TRUE), G))
+  ref <- ll1(btp$bt_full_ridge, btp$y)
+  cmp <- imap_dfr(models, function(col, lab) {
+    p <- btp[[col]]; d <- ll1(p, btp$y) - ref
+    gd <- rowsum(d, grp)[, 1]; gn <- tabulate(grp, G)
+    bs <- colSums(boots * gd) / colSums(boots * gn)
+    tibble(model = lab, `log-loss` = mean(ll1(p, btp$y)), accuracy = mean((p > 0.5) == (btp$y == 1)),
+           `minus Bradley-Terry (ridge)` = sprintf("%+.4f [%+.4f, %+.4f]", mean(d), quantile(bs, 0.025), quantile(bs, 0.975)))
+  })
+  cat(sprintf("\nThe Bradley-Terry model keeps the %d most-used species: %s training, %s validation and %s test games, %.1f %% of the regulation.\n\n",
+              btsum$k, scales::comma(btsum$train), scales::comma(btsum$valid), scales::comma(btsum$test), 100 * btsum$share_of_games))
+  print(kable(cmp, digits = 4, caption = "2026 F test games covered by the Bradley-Terry model (all twelve Pokemon among the most-used species); differences paired with 95% series-bootstrap intervals"))
+}
+```
+
+```{r}
+#| label: bt-scores
+if (file.exists(file.path(bt_dir, "bt_comparison_species_scores.csv"))) {
+  sc <- read_csv(file.path(bt_dir, "bt_comparison_species_scores.csv"), show_col_types = FALSE) |>
+    left_join(read_csv(file.path(root, "data", "reference", "species.csv"), show_col_types = FALSE) |>
+                distinct(species_id, .keep_all = TRUE) |> select(species, species_id), by = "species") |>
+    left_join(rd("2026regf", "species_ratings.csv") |> select(species_id, rating), by = "species_id")
+  rho <- cor(sc$score, sc$rating, method = "spearman")
+  print(ggplot(sc, aes(rating, score)) +
+    geom_hline(yintercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_vline(xintercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_pointrange(aes(ymin = lower_95, ymax = upper_95), colour = "steelblue") +
+    geom_text_repel(aes(label = species), size = 3) +
+    labs(title = "Species scores: Bradley-Terry (with pair terms) against model 1",
+         subtitle = sprintf("2026 F, the 15 species the Bradley-Terry model keeps; rank correlation %.2f; bars are 95%% intervals", rho),
+         x = "model 1 rating (log-odds per team slot, all games)", y = "Bradley-Terry score (log-odds)"))
+}
+```
+
+**Reading.**
+
+1. **On the games it covers, the Bradley–Terry model predicts no better than a coin flip** (test
+   log-loss 0.697 against 0.693 for 50 %), and the Firth fit of the full model is worse (0.738): with 15
+   species, 193 parameters and about 4,600 training games, the pair terms are mostly noise, which is why
+   the validation-tuned penalties end at the largest value in the grid. Model 1 is better by 0.014
+   (interval excludes zero) on the same 366 games, and the model with player context by 0.031.
+2. **Restricting to the most-used species makes the problem harder, not easier.** Games between two
+   teams built from the same fifteen staples are the closest games in the data; every model does worse on
+   them than on the full test set. The Bradley–Terry model also uses only 2 % of the games and has no
+   side term, while player 1 won 54 % of these test games.
+3. **The species scores barely agree.** Rank correlation with model 1 is about 0.2, and the
+   Bradley–Terry intervals are about ±1 log-odds, so almost every species is compatible with zero. The
+   scales differ by a factor of about 25 (scores of ±1.5 against model 1 ratings of ±0.06), another sign
+   that, with this little data, the Bradley–Terry estimates are mostly noise around effects that are
+   small in reality. In a
+   model with pair terms, a species score is its effect when all its pair terms are zero, which is not
+   the same quantity as model 1's rating (the average effect of the species on the teams that use it).
+   Refitting on the neural split leaves the Bradley–Terry ranking close to the pushed one (rank
+   correlation 0.87), so the disagreement is between the models, not the splits.
+4. **For the paper**: the two analyses answer the same question at different resolutions. The
+   Bradley–Terry model estimates explicit, interpretable synergy and counter terms but can only do so for
+   a handful of species; the additive network covers every species and configuration and predicts better,
+   and the counter table of the benchmark section recovers the strongest matchups across all species.
+   A useful joint result would be a Bradley–Terry fit with heavier shrinkage (or main effects only) on all
+   games, which the ridge baseline here already approximates.
+
+
 # Checks
 
 ## Calibration
@@ -1340,6 +1442,9 @@ The order of work, and the corrections made along the way, since several of them
     penalty at the edge of the grid; the grid was widened and the 2026 F run repeated. The factorization
     machine was first fitted with one fixed setting and stopped early; it is now tuned on validation. Both
     changes moved the numbers but not the conclusions.
+11. **Comparison with the Bradley–Terry model.** The pushed Bradley–Terry results use their own split, so
+    `model.qmd`'s functions were rerun unchanged on the neural models' split (`scripts/bt_export.py`,
+    `scripts/bt_comparison.R`) and every model was scored on the same test games.
 
 # What was not done, and why
 
