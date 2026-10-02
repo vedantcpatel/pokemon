@@ -762,7 +762,7 @@ def cmd_benchmark(a, log):
     torch.set_num_threads(2)
     ds = _dataset(a, log)
     if a.simulate:
-        sim = simulate(ds, log=log)
+        sim = simulate(ds, log=log, structures=tuple(a.sim_structure.split(",")))
         sim.to_csv(a.out / "benchmark_simulation.csv", index=False)
         return
     ctx = context_features(ds, processed=a.processed)
@@ -827,6 +827,7 @@ def main(argv=None) -> int:
         if name == "benchmark":
             s.add_argument("--simulate", action="store_true",
                            help="outcomes simulated from a known truth on the real sheets, every model scored against it")
+            s.add_argument("--sim-structure", default="dense,sparse", help="dense, sparse or both (comma list)")
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)

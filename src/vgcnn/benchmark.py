@@ -182,7 +182,7 @@ class FactorizationMachine(nn.Module):
 def fit_fm(ds: Dataset, k=8, cross=True, within=True, epochs=30, lr=3e-3, wd=1e-5, seed=0, size=2048, patience=3):
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     tok, n = _side_tokens(ds, FIELDS, True)
-    tok = torch.from_numpy(tok.astype(np.int64)); g = torch.from_numpy(ds.side_group); y = torch.from_numpy(ds.y)
+    tok = torch.from_numpy(tok.astype(np.int64)); g = torch.from_numpy(ds.side_group.copy()); y = torch.from_numpy(ds.y.copy())
     m = FactorizationMachine(n, len(ds.side_groups), k=k, cross=cross, within=within)
     opt = torch.optim.Adam(m.parameters(), lr=lr, weight_decay=wd)
     tr, va = ds.idx("train"), ds.idx("valid")
@@ -207,6 +207,17 @@ def fit_fm(ds: Dataset, k=8, cross=True, within=True, epochs=30, lr=3e-3, wd=1e-
     m.load_state_dict(state); m.eval()
     with torch.no_grad():
         return (lambda rows: pred(rows)), {"valid_logloss": best, "k": k, "cross": cross, "within": within}
+
+
+def fit_fm_tuned(ds: Dataset, within=True, cross=True, wds=(1e-6, 1e-5, 1e-4, 1e-3), ks=(4, 16)):
+    """Factorization machine with the weight decay and rank chosen on the validation games."""
+    best = None
+    for k in ks:
+        for wd in wds:
+            f, extra = fit_fm(ds, k=k, within=within, cross=cross, wd=wd, lr=1e-3, patience=4)
+            if best is None or extra["valid_logloss"] < best[1]["valid_logloss"]:
+                best = (f, {**extra, "wd": wd})
+    return best
 
 
 # ----------------------------------------------------------------------------- gradient boosting
@@ -305,7 +316,7 @@ def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print
                                  (False, True, "factorization machine: pairs across teams"),
                                  (True, True, "factorization machine: both")]:
         t0 = time.time()
-        f, extra = fit_fm(ds, within=within, cross=cross)
+        f, extra = fit_fm_tuned(ds, within=within, cross=cross)
         extra["minutes"] = (time.time() - t0) / 60
         add(label, f(te), extra)
     for mode, leaves in ([("diff", 31), ("sides", 31), ("sides", 127)] if not quick else [("sides", 31)]):
@@ -337,8 +348,12 @@ def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print
 
 # ----------------------------------------------------------------------------- simulation
 
-def simulate(ds: Dataset, log=print, kappas=(0.25, 0.5, 1.0), seed=0):
-    """Outcomes drawn from a known truth on the real species sheets; every model scored against it."""
+def simulate(ds: Dataset, log=print, kappas=(0.25, 0.5, 1.0), seed=0, structures=("dense", "sparse"), top=100):
+    """Outcomes drawn from a known truth on the real species sheets; every model scored against it.
+    'dense': a random effect for every pair of species; 'sparse': effects only for the ``top`` pairs
+    most often seen together (within a team) or against each other (across teams), the rest zero.
+    The interaction part is scaled so that its standard deviation over the games is kappa times that
+    of the additive part."""
     rng = np.random.default_rng(seed)
     V = len(ds.vocab["species"])
     sp = ds.cat["species"]
@@ -349,13 +364,31 @@ def simulate(ds: Dataset, log=print, kappas=(0.25, 0.5, 1.0), seed=0):
     sd_add = base.std()
     i, j = np.triu_indices(6, 1)
     # random synergy for every species pair (symmetric) and counters for every ordered pair (antisymmetric)
-    gamma = rng.normal(size=(V, V)); gamma = (gamma + gamma.T) / 2
-    delta = rng.normal(size=(V, V)); delta = (delta - delta.T) / 2
-    syn = lambda t: gamma[t[:, i], t[:, j]].sum(-1)
-    synergy = syn(sp[:, 0]) - syn(sp[:, 1])
-    counter = delta[sp[:, 0][:, :, None], sp[:, 1][:, None, :]].sum((-1, -2))
-    scen = [("additive only", 0.0, None)] + [(f"synergy, {k:g} x additive sd", k, synergy) for k in kappas] + \
-           [(f"counters, {k:g} x additive sd", k, counter) for k in kappas]
+    tr = ds.idx("train")
+    scen = [("additive only", 0.0, None)] if "dense" in structures else []
+    for structure in structures:
+        gamma = rng.normal(size=(V, V)); gamma = (gamma + gamma.T) / 2
+        delta = rng.normal(size=(V, V)); delta = (delta - delta.T) / 2
+        if structure == "sparse":
+            within = np.zeros((V, V))
+            np.add.at(within, (np.minimum(sp[tr][..., i], sp[tr][..., j]).ravel(),
+                               np.maximum(sp[tr][..., i], sp[tr][..., j]).ravel()), 1)
+            keep = np.zeros((V, V), bool)
+            keep.flat[np.argsort(within, axis=None)[-top:]] = True
+            gamma = np.where(keep | keep.T, gamma, 0.0)
+            across = np.zeros((V, V))
+            np.add.at(across, (sp[tr][:, 0][:, :, None].repeat(6, 2).ravel(), sp[tr][:, 1][:, None, :].repeat(6, 1).ravel()), 1)
+            across = across + across.T
+            np.fill_diagonal(across, 0)
+            keep = np.zeros((V, V), bool)
+            keep.flat[np.argsort(np.triu(across), axis=None)[-top:]] = True
+            delta = np.where(keep | keep.T, delta, 0.0)
+        syn = lambda t: gamma[t[:, i], t[:, j]].sum(-1)
+        synergy = syn(sp[:, 0]) - syn(sp[:, 1])
+        counter = delta[sp[:, 0][:, :, None], sp[:, 1][:, None, :]].sum((-1, -2))
+        tag = "" if structure == "dense" else f" (top {top} pairs only)"
+        scen += [(f"synergy{tag}, {k:g} x additive sd", k, synergy) for k in kappas]
+        scen += [(f"counters{tag}, {k:g} x additive sd", k, counter) for k in kappas]
     te = ds.idx("test")
     out = []
     for name, k, extra in scen:
@@ -363,7 +396,9 @@ def simulate(ds: Dataset, log=print, kappas=(0.25, 0.5, 1.0), seed=0):
         y = (rng.random(ds.n()) < 1 / (1 + np.exp(-eta))).astype(np.float32)
         d2 = replace(ds, y=y)
         oracle = metrics(1 / (1 + np.exp(-eta[te])), y[te])["logloss"]
-        res = {"scenario": name, "kappa": k, "oracle": oracle}
+        res = {"scenario": name, "kappa": k, "oracle": oracle,
+               "structure": "none" if extra is None else ("sparse" if "top" in name else "dense"),
+               "kind": "additive" if extra is None else name.split(",")[0].split(" ")[0]}
         for kind, label in [("species", "additive (Bradley-Terry)"), ("pairs_within_species", "+ pairs within a team"),
                             ("pairs_across_species", "+ species vs species across teams")]:
             if kind == "species":
