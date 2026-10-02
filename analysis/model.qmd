@@ -1,0 +1,341 @@
+---
+title: "model"
+format: html
+---
+
+```{r}
+#| label: prelim
+#| echo: FALSE
+#| include: FALSE
+
+library(tidyverse)
+
+# ---- settings ----
+top_k <- 25
+split_fractions <- c(train = 0.70, valid = 0.15)
+
+# set TRUE to drop forfeits
+drop_forfeits <- FALSE
+
+# ---- data access ----
+read_pq <- function(path, cols = NULL) {
+  if (requireNamespace("arrow", quietly = TRUE)) {
+    if (is.null(cols)) as_tibble(arrow::read_parquet(path))
+    else as_tibble(arrow::read_parquet(path, col_select = all_of(cols)))
+  } else {
+    as_tibble(nanoparquet::read_parquet(path, col_select = cols))
+  }
+}
+
+find_root <- function(start = getwd()) {
+  d <- normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(d, "pokemon.Rproj"))) return(d)
+    parent <- dirname(d)
+    if (parent == d) stop("Could not find the repo root (pokemon.Rproj) above ", start)
+    d <- parent
+  }
+}
+root <- find_root()
+processed_dir <- file.path(root, "data", "processed")
+
+formats <- list.dirs(processed_dir, full.names = FALSE, recursive = FALSE)
+formats <- formats[file.exists(file.path(processed_dir, formats, "battles.parquet"))]
+
+int_cols <- c("p1_selected", "p2_selected", "teamsize", "series_length", "game_number", "rating_before",
+              "rating_after", "tera_turn", "faint_turn", "brought_order")
+read_fmt <- function(f, table, cols = NULL) {
+  read_pq(file.path(processed_dir, f, paste0(table, ".parquet")), cols) |>
+    mutate(across(any_of(int_cols), as.integer)) |>
+    mutate(format_id = f, .before = 1)
+}
+
+battles <- map_dfr(formats, read_fmt, table = "battles")
+pokemon <- map_dfr(formats, read_fmt, table = "pokemon",
+                   cols = c("battle_id", "side", "member_slot", "species"))
+```
+
+```{r}
+#| label: cleaning
+#| echo: FALSE
+#| include: FALSE
+
+# ---- shared cleaning rules ----
+benign_rules <- c("Tera Type Preview", "HP Percentage Mod", "Endless Battle Clause", "Evasion Moves Clause",
+                  "Sleep Moves Clause", "OHKO Clause", "Mega Rayquaza Clause", "Cancel Mod", "Evasion Clause",
+                  "Evasion Abilities Clause", "Evasion Items Clause", "Sleep Clause Mod", "Accuracy Moves Clause")
+battles <- battles |>
+  mutate(bad_rules = map_lgl(nonstandard_rules, ~ length(.x) > 0 && !all(.x %in% benign_rules))) |>
+  filter(!bad_rules, !tie, result_type != "timeout", winner_side %in% c("p1", "p2"))
+if (drop_forfeits) battles <- filter(battles, result_type != "forfeit")
+
+# one legal Pokemon pool: the regulation with the most games (as in eda.qmd)
+battles <- battles |> mutate(regulation = str_remove(str_remove(format_id, "gen9vgc"), "bo3$"))
+focus <- battles |> count(regulation, sort = TRUE) |> slice(1) |> pull(regulation)
+battles <- filter(battles, regulation == focus)
+
+# ---- model data: battle_id, split, y, A1:A6 (p1 sheet), B1:B6 (p2 sheet) ----
+species_cols <- c(paste0("A", 1:6), paste0("B", 1:6))
+
+rosters <- pokemon |>
+  filter(battle_id %in% battles$battle_id) |>
+  arrange(battle_id, side, member_slot) |>
+  group_by(battle_id, side) |>
+  filter(n() == 6, n_distinct(species) == 6) |>
+  mutate(slot = paste0(if_else(side == "p1", "A", "B"), row_number())) |>
+  ungroup() |>
+  select(battle_id, slot, species) |>
+  pivot_wider(names_from = slot, values_from = species) |>
+  drop_na(all_of(species_cols))
+
+bt_data <- battles |>
+  select(battle_id, upload_ts, winner_side) |>
+  inner_join(rosters, by = "battle_id") |>
+  mutate(y = as.numeric(winner_side == "p1"),
+         split = as.character(cut(cume_dist(upload_ts), c(0, cumsum(split_fractions), 1),
+                                  labels = c("train", "valid", "test"))))
+
+# species ranked by training-period usage only (no validation/test information)
+train_usage <- bt_data |>
+  filter(split == "train") |>
+  pivot_longer(all_of(species_cols), values_to = "species") |>
+  count(species, sort = TRUE)
+
+# keep battles whose twelve Pokemon are all among the k most used; every species must occur in training
+make_bt_data <- function(k) {
+  d <- filter(bt_data, if_all(all_of(species_cols), ~ .x %in% head(train_usage$species, k)))
+  train_species <- unique(unlist(d[d$split == "train", species_cols], use.names = FALSE))
+  d |>
+    filter(if_all(all_of(species_cols), ~ .x %in% train_species)) |>
+    select(battle_id, split, y, all_of(species_cols)) |>
+    as.data.frame()
+}
+
+```
+
+```{r}
+#| label: model
+#| echo: FALSE
+#| include: FALSE
+
+# ---- model ----
+bt_nullspace <- function(C, tolerance = 1e-10) {
+  e <- eigen(crossprod(C), symmetric = TRUE)
+  e$vectors[, e$values <= tolerance * max(e$values), drop = FALSE]
+}
+
+# within_pairs / cross_pairs: 2 x P index matrices of the pairs that carry a theta / delta coefficient.
+# Constraints (zero row sums) are imposed over those pairs only.
+bt_basis <- function(species, within_pairs, cross_pairs) {
+  S <- length(species)
+  constraint <- function(pairs, sign) {
+    C <- matrix(0, S, ncol(pairs))
+    C[cbind(pairs[1L, ], seq_len(ncol(pairs)))] <- 1
+    C[cbind(pairs[2L, ], seq_len(ncol(pairs)))] <- sign
+    C
+  }
+  H <- list(main = bt_nullspace(matrix(1, 1L, S)),
+            within = bt_nullspace(constraint(within_pairs, 1)),
+            cross = bt_nullspace(constraint(cross_pairs, -1)))
+  wi <- species[within_pairs[1L, ]]; wj <- species[within_pairs[2L, ]]
+  ci <- species[cross_pairs[1L, ]];  cj <- species[cross_pairs[2L, ]]
+  features <- rbind(
+    data.frame(feature = paste0("beta[", species, "]"), block = "main",
+               species_i = species, species_j = NA_character_),
+    data.frame(feature = paste0("theta[", wi, ",", wj, "]"), block = "within",
+               species_i = wi, species_j = wj),
+    data.frame(feature = paste0("delta[", ci, ",", cj, "]"), block = "cross",
+               species_i = ci, species_j = cj))
+  coord_block <- rep(names(H), vapply(H, ncol, 1L))
+  T <- matrix(0, nrow(features), length(coord_block), dimnames = list(features$feature, NULL))
+  for (block in names(H)) T[features$block == block, coord_block == block] <- H[[block]]
+  list(species = species, within_pairs = within_pairs, cross_pairs = cross_pairs,
+       features = features, T = T, coord_block = coord_block)
+}
+
+bt_membership <- function(data, species, s) {
+  roster <- as.matrix(data[, paste0(s, 1:6)])
+  M <- matrix(0, nrow(roster), length(species))
+  M[cbind(rep(seq_len(nrow(roster)), 6L), match(roster, species))] <- 1
+  M
+}
+
+# Basis from training games: a theta (delta) coefficient only for pairs seen as teammates (opponents).
+# Pairs never seen together -- e.g. two restricted Pokemon, or two forms barred by species clause --
+# have no data and would otherwise leave the model unidentified.
+bt_train_basis <- function(train) {
+  species <- sort(unique(as.character(unlist(train[, c(paste0("A", 1:6), paste0("B", 1:6))], use.names = FALSE))))
+  A <- bt_membership(train, species, "A"); B <- bt_membership(train, species, "B")
+  ij <- utils::combn(length(species), 2L)
+  together <- (crossprod(A) + crossprod(B))[t(ij)]
+  opposed <- (crossprod(A, B) + crossprod(B, A))[t(ij)]
+  bt_basis(species, ij[, together > 0, drop = FALSE], ij[, opposed > 0, drop = FALSE])
+}
+
+bt_design <- function(data, basis) {
+  A <- bt_membership(data, basis$species, "A"); B <- bt_membership(data, basis$species, "B")
+  w <- basis$within_pairs; x <- basis$cross_pairs
+  D <- cbind(A - B,
+             A[, w[1L, ], drop = FALSE] * A[, w[2L, ], drop = FALSE] - B[, w[1L, ], drop = FALSE] * B[, w[2L, ], drop = FALSE],
+             A[, x[1L, ], drop = FALSE] * B[, x[2L, ], drop = FALSE] - A[, x[2L, ], drop = FALSE] * B[, x[1L, ], drop = FALSE])
+  D %*% basis$T
+}
+
+bt_prepare <- function(data) {
+  idx <- lapply(c(train = "train", valid = "valid", test = "test"), function(s) which(data$split == s))
+  basis <- bt_train_basis(data[idx$train, ])
+  X <- matrix(NA_real_, nrow(data), ncol(basis$T))
+  X[idx$train, ] <- bt_design(data[idx$train, ], basis)
+  X[idx$valid, ] <- bt_design(data[idx$valid, ], basis)
+  list(data = data, indices = idx, basis = basis, X = X)
+}
+
+bt_log_loss <- function(y, eta) mean(pmax(eta, 0) - y * eta + log1p(exp(-abs(eta))))
+
+bt_metrics <- function(y, eta) {
+  p <- plogis(eta)
+  c(log_loss = bt_log_loss(y, eta), brier = mean((p - y)^2), accuracy = mean((p >= 0.5) == y))
+}
+
+bt_fit <- function(prepared, method = c("firth", "ridge"),
+                   penalties = c(main = 0, within = 0, cross = 0),
+                   rows = prepared$indices$train, start = NULL, maxit = 2000L) {
+  method <- match.arg(method)
+  X <- prepared$X[rows, , drop = FALSE]; y <- prepared$data$y[rows]
+  if (is.null(start)) start <- rep(0, ncol(X))
+  if (method == "firth") {
+    g <- unname(brglm2::brglmFit(x = X, y = y, start = start,
+                                 family = binomial("logit"), intercept = FALSE,
+                                 control = brglm2::brglmControl(type = "AS_mean", epsilon = 1e-10, maxit = maxit))$coefficients)
+    eta <- drop(X %*% g)
+    covariance <- chol2inv(chol(crossprod(X, X * plogis(eta) * plogis(-eta))))
+  } else {
+    rho <- unname(penalties[prepared$basis$coord_block])
+    g <- optim(start,
+               function(g) bt_log_loss(y, drop(X %*% g)) + sum(rho * g^2) / 2,
+               function(g) drop(crossprod(X, plogis(drop(X %*% g)) - y)) / length(y) + rho * g,
+               method = "BFGS", control = list(maxit = maxit, reltol = 1e-12))$par
+    eta <- drop(X %*% g)
+    covariance <- NULL
+  }
+  list(basis = prepared$basis, gamma = g, coefficients = drop(prepared$basis$T %*% g),
+       method = method, covariance = covariance, metrics = bt_metrics(y, eta))
+}
+
+bt_predict <- function(fit, newdata, type = c("response", "link")) {
+  eta <- drop(bt_design(newdata, fit$basis) %*% fit$gamma)
+  if (match.arg(type) == "link") eta else plogis(eta)
+}
+
+bt_ci <- function(estimate, se) data.frame(estimate = estimate, std_error = se,
+                                           lower_95 = estimate - qnorm(0.975) * se, upper_95 = estimate + qnorm(0.975) * se)
+
+bt_se <- function(fit, L) if (fit$method == "firth") sqrt(drop(L %*% fit$covariance %*% L)) else NA_real_
+
+bt_coefficients <- function(fit) {
+  T <- fit$basis$T
+  se <- if (fit$method == "firth") sqrt(rowSums((T %*% fit$covariance) * T)) else NA_real_
+  cbind(fit$basis$features, bt_ci(fit$coefficients, se))
+}
+
+bt_contrast <- function(fit, rosters, weights) {
+  L <- drop(crossprod(weights, bt_design(rosters, fit$basis)))
+  bt_ci(sum(L * fit$gamma), bt_se(fit, L))
+}
+
+bt_score_difference <- function(fit, species_a, species_b) {
+  T <- fit$basis$T
+  L <- T[paste0("beta[", species_a, "]"), ] - T[paste0("beta[", species_b, "]"), ]
+  cbind(species_a = species_a, species_b = species_b, bt_ci(sum(L * fit$gamma), bt_se(fit, L)))
+}
+
+bt_tune <- function(prepared, grid = expand.grid(main = 0.0001,
+                                                 within = c(0.0001, 0.001, 0.01, 0.1),
+                                                 cross = c(0.0001, 0.001, 0.01, 0.1))) {
+  vi <- prepared$indices$valid
+  fits <- vector("list", nrow(grid))
+  results <- grid
+  results$train_log_loss <- results$valid_log_loss <- results$valid_brier <- NA_real_
+  start <- NULL
+  for (k in seq_len(nrow(grid))) {
+    fits[[k]] <- bt_fit(prepared, "ridge", penalties = unlist(grid[k, ]), start = start)
+    start <- fits[[k]]$gamma
+    m <- bt_metrics(prepared$data$y[vi], drop(prepared$X[vi, , drop = FALSE] %*% start))
+    results$train_log_loss[k] <- fits[[k]]$metrics[["log_loss"]]
+    results$valid_log_loss[k] <- m[["log_loss"]]
+    results$valid_brier[k] <- m[["brier"]]
+  }
+  selected <- which.min(results$valid_log_loss)
+  list(table = results, fit = fits[[selected]], selected_penalties = unlist(grid[selected, ]))
+}
+
+bt_run <- function(data, evaluate_test = FALSE, tune_prediction = TRUE,
+                   grid = expand.grid(main = 0.0001,
+                                      within = c(0.0001, 0.001, 0.01, 0.1),
+                                      cross = c(0.0001, 0.001, 0.01, 0.1))) {
+  prepared <- bt_prepare(data)
+  effect_fit <- bt_fit(prepared, "firth")
+  tuning <- if (tune_prediction) bt_tune(prepared, grid)
+  vi <- prepared$indices$valid
+  Xv <- prepared$X[vi, , drop = FALSE]
+  out <- list(prepared = prepared, effect_fit = effect_fit, prediction = tuning,
+              validation_predictions = data.frame(battle_id = data$battle_id[vi], y = data$y[vi],
+                                                  firth_probability = plogis(drop(Xv %*% effect_fit$gamma))))
+  if (tune_prediction)
+    out$validation_predictions$ridge_probability <- plogis(drop(Xv %*% tuning$fit$gamma))
+  if (!evaluate_test) return(out)
+  ti <- prepared$indices$test
+  rows <- c(prepared$indices$train, vi)
+  out$final_effect_fit <- bt_fit(prepared, "firth", rows = rows, start = effect_fit$gamma)
+  if (tune_prediction) out$final_prediction_fit <- bt_fit(prepared, "ridge",
+                                                          penalties = tuning$selected_penalties, rows = rows, start = tuning$fit$gamma)
+  eta <- bt_predict(out$final_effect_fit, data[ti, ], type = "link")
+  out$test_predictions <- data.frame(battle_id = data$battle_id[ti], y = data$y[ti],
+                                     firth_probability = plogis(eta))
+  out$test_metrics <- rbind(firth = bt_metrics(data$y[ti], eta))
+  if (tune_prediction) {
+    ridge_eta <- bt_predict(out$final_prediction_fit, data[ti, ], type = "link")
+    out$test_predictions$ridge_probability <- plogis(ridge_eta)
+    out$test_metrics <- rbind(out$test_metrics, ridge = bt_metrics(data$y[ti], ridge_eta))
+  }
+  out
+}
+
+# ---- species set: largest k <= top_k whose training design identifies all k(k-2) parameters ----
+train_rank <- function(d) {
+  tr <- d[d$split == "train", ]
+  basis <- bt_train_basis(tr)
+  X <- bt_design(tr, basis)
+  ev <- eigen(crossprod(X), symmetric = TRUE, only.values = TRUE)$values
+  P <- choose(length(basis$species), 2)
+  c(n_train = nrow(tr), parameters = ncol(X), rank = sum(ev > 1e-10 * max(ev)),
+    unseen_teammate_pairs = P - ncol(basis$within_pairs),
+    unseen_opponent_pairs = P - ncol(basis$cross_pairs))
+}
+
+species_search <- NULL
+for (k in top_k:8) {
+  model_data <- make_bt_data(k)
+  species_search <- rbind(species_search, c(k = k, train_rank(model_data)))
+  if (species_search[nrow(species_search), "rank"] == species_search[nrow(species_search), "parameters"]) break
+}
+# without this the loop would fall through to the smallest k and fit an unidentified model
+if (species_search[nrow(species_search), "rank"] < species_search[nrow(species_search), "parameters"])
+  stop("No k <= top_k gives an identified model; inspect species_search.")
+data_summary <- model_data |> count(split) |> mutate(share_of_focus_games = n / nrow(battles))
+
+```
+
+```{r}
+#| label: run
+#| echo: FALSE
+#| include: FALSE
+
+# ---- run ----
+result <- bt_run(model_data, evaluate_test = FALSE)
+
+species_scores <- bt_coefficients(result$effect_fit) |>
+  filter(block == "main") |>
+  arrange(desc(estimate))
+
+```

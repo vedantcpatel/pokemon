@@ -1,7 +1,0 @@
----
-title: "intro-background"
-format: html
-editor: visual
----
-
-In 1952, Ralph Allan Bradley and Milton E. Terry developed a method of repeated pairwise comparisons. Their model, known as the Bradley-Terry (BT) model, allowed for overall rankings as well as the determination of individual skill scores.
