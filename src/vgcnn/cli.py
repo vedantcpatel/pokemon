@@ -13,6 +13,7 @@
     python -m vgcnn seeds     --regulation 2026regf --out outputs/nn/2026regf [--seeds 3]
     python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf --search   (once)
     python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf [--simulate]
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -43,6 +44,10 @@ blackbox   model 7, a black-box predictor with no per-Pokemon rating.  With --se
            outputs/nn/blackbox_configs.json; without, the chosen configurations fitted with several
            seeds and compared with model 1 on the test games; writes blackbox_search.csv,
            blackbox_metrics.json
+benchmark  standard alternatives on the same sheets and split (ridge logistic with and without pairwise
+           interactions, factorization machines, gradient-boosted trees) against model 1; writes
+           benchmark.csv.  With --simulate, outcomes drawn from a known additive / synergy / counter
+           truth on the real sheets; writes benchmark_simulation.csv
 """
 
 from __future__ import annotations
@@ -750,6 +755,26 @@ def cmd_blackbox(a, log):
             f"{d['diff']:+.4f} {[round(x, 4) for x in d['ci']]}")
 
 
+def cmd_benchmark(a, log):
+    """Common model families on the same sheets and split; with --simulate, the simulation study."""
+    from .benchmark import run_benchmark, simulate
+    from .blackbox import context_features
+    torch.set_num_threads(2)
+    ds = _dataset(a, log)
+    if a.simulate:
+        sim = simulate(ds, log=log)
+        sim.to_csv(a.out / "benchmark_simulation.csv", index=False)
+        return
+    ctx = context_features(ds, processed=a.processed)
+    ref_path = a.out / "blackbox_test_predictions.csv"
+    ref = pd.read_csv(ref_path) if ref_path.exists() else None
+    if ref is not None:
+        assert (ref["battle_id"].to_numpy() == ds.battle_id[ds.idx("test")]).all()
+    tab = run_benchmark(ds, ctx, ref, log=log)
+    tab.to_csv(a.out / "benchmark.csv", index=False)
+    log(tab[["model", "logloss", "accuracy", "minus_reference", "lo", "hi"]].round(4).to_string(index=False))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -764,7 +789,8 @@ def main(argv=None) -> int:
                            ("checks", "calibration of models 1 and 6; turn-model feature importance"),
                            ("forfeits", "model 1 refitted on knock-out games only"),
                            ("seeds", "synergy, team-vs-team and leads models refitted with more seeds"),
-                           ("blackbox", "model 7: black-box predictor; --search tunes inputs and size")):
+                           ("blackbox", "model 7: black-box predictor; --search tunes inputs and size"),
+                           ("benchmark", "common model families on the same split; --simulate for the simulation")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -794,6 +820,9 @@ def main(argv=None) -> int:
             s.add_argument("--search", action="store_true",
                            help="run the staged search on this regulation's validation games and save the winners")
             s.add_argument("--seeds", type=int, default=3)
+        if name == "benchmark":
+            s.add_argument("--simulate", action="store_true",
+                           help="outcomes simulated from a known truth on the real sheets, every model scored against it")
             s.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
     log = _logger(a.out)
@@ -801,7 +830,8 @@ def main(argv=None) -> int:
     log(f"\n=== vgcnn {a.cmd} {a.regulation} ===")
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
      "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
-     "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox}[a.cmd](a, log)
+     "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
+     "benchmark": cmd_benchmark}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

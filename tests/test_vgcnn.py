@@ -202,3 +202,17 @@ def test_blackbox(ds):
         sw = dict(_swap(b), ctx=b["ctx"].flip(1), shared=b["shared"])
         with torch.no_grad():
             assert torch.allclose(m(b), -m(sw), atol=1e-5), "swapping the players must flip the logit"
+
+
+def test_benchmark_designs(ds):
+    from vgcnn.benchmark import design, FactorizationMachine, _side_tokens, FIELDS
+    for kind in ("species", "tokens", "conjunctions", "pairs_within", "pairs_across", "all_pairs"):
+        X = design(ds, kind)
+        assert X.shape[0] == ds.n()
+    tok, n = _side_tokens(ds, FIELDS, True)
+    t = torch.from_numpy(tok.astype(np.int64)); g = torch.zeros(ds.n(), dtype=torch.long)
+    m = FactorizationMachine(n, 1, k=4)
+    with torch.no_grad():
+        nn_init = [torch.nn.init.normal_(p, std=0.1) for p in m.parameters()]
+        assert torch.allclose(m(t[:, 0], t[:, 1], g) - m.side(g).squeeze(-1),
+                              -(m(t[:, 1], t[:, 0], g) - m.side(g).squeeze(-1)), atol=1e-5)
