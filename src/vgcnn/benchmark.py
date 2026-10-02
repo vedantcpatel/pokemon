@@ -314,7 +314,7 @@ def gbdt_parts(ds: Dataset, reference: Optional[pd.DataFrame], log=print) -> pd.
 
 # ----------------------------------------------------------------------------- benchmark on real outcomes
 
-def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print, quick=False):
+def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print, quick=False, out_dir=None):
     """Fit every family; returns a table of test metrics and paired differences against model 1."""
     te = ds.idx("test"); y, grp = ds.y[te], ds.group[te]
     preds: Dict[str, np.ndarray] = {}
@@ -358,6 +358,15 @@ def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print
     rows = []
     base = reference["model1"].to_numpy() if reference is not None else preds["linear: species only (Bradley-Terry)"]
     counters_out = counters
+    # an equal-weight average of three different kinds of model, nothing tuned on the test games
+    parts = [base, preds["linear + both kinds of pairs"], preds["gradient-boosted trees: both teams, 127 leaves"]] \
+        if "gradient-boosted trees: both teams, 127 leaves" in preds else None
+    if parts is not None:
+        lg = np.mean([np.log(p / (1 - p)) for p in parts], 0)
+        preds["average of model 1, ridge with pairs and boosted trees"] = 1 / (1 + np.exp(-lg))
+        info["average of model 1, ridge with pairs and boosted trees"] = {}
+    pd.DataFrame({"battle_id": ds.battle_id[te], "y": y, **preds}).to_csv(out_dir / "benchmark_test_predictions.csv", index=False) \
+        if out_dir is not None else None
     base_label = "model 1 (3 seeds)" if reference is not None else "Bradley-Terry"
     ref = {}
     if reference is not None:
