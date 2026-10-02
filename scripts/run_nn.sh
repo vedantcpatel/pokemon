@@ -22,4 +22,10 @@ for reg in "${regs[@]}"; do
   echo "== blackbox $reg"
   python -m vgcnn blackbox --regulation "$reg" --out "outputs/nn/$reg"
 done
+# standard alternatives on two regulations, and the simulation on 2026 F
+for reg in 2026regf 2025regg; do
+  python -m vgcnn benchmark --regulation "$reg" --out "outputs/nn/$reg"
+  python -m vgcnn benchmark --regulation "$reg" --out "outputs/nn/$reg" --gbdt-parts
+done
+python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simulate
 Rscript -e 'rmarkdown::render("analysis/nn_results.qmd")'

@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 26 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 27 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -161,6 +161,9 @@ python -m vgcnn forfeits  --regulation 2026regf --out outputs/nn/2026regf   # mo
 python -m vgcnn seeds     --regulation 2026regf --out outputs/nn/2026regf   # extra seeds for models 2, 4, 5; needs all above
 python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf --search   # model 7: tune inputs and size (once)
 python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf   # model 7 on the test games, needs fit
+python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf   # ridge / factorization machine / boosted trees vs model 1
+python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --gbdt-parts   # where the trees' gain comes from
+python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simulate     # simulation with known interactions
 ```
 
 `bash scripts/run_nn.sh` runs the whole sequence for the four regulations in the results and renders
@@ -215,6 +218,16 @@ inputs, pooling, depth, width, dropout and embedding size on one regulation's va
 saves the winners to `outputs/nn/blackbox_configs.json` (`blackbox_search.csv` has every run); without
 it, the winners are fitted with three seeds and compared with model 1 on the test games. Writes
 `blackbox_metrics.json`, `blackbox_test_predictions.csv`, `series_effect.csv`.
+
+**Benchmark and simulation** (`benchmark`). The standard alternatives on the same tokens and split:
+ridge logistic regression (species, every token, conjunctions, plus species pairs within a team and
+species-vs-species terms across teams), factorization machines, and LightGBM boosted trees (on the
+difference, and on both teams side by side), with paired intervals against model 1 and an equal-weight
+average of three model kinds; `--gbdt-parts` refits the trees restricted to additive / within-team /
+unrestricted; `--simulate` draws outcomes on the real sheets from a known additive + synergy or counter
+truth (dense or concentrated in common pairs) and scores every model against it. Writes
+`benchmark.csv`, `benchmark_counters.csv`, `benchmark_test_predictions.csv`, `benchmark_gbdt_parts.csv`,
+`benchmark_simulation.csv`.
 
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating
