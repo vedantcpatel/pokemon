@@ -770,6 +770,10 @@ def cmd_benchmark(a, log):
     ref = pd.read_csv(ref_path) if ref_path.exists() else None
     if ref is not None:
         assert (ref["battle_id"].to_numpy() == ds.battle_id[ds.idx("test")]).all()
+    if a.gbdt_parts:
+        from .benchmark import gbdt_parts
+        gbdt_parts(ds, ref, log=log).to_csv(a.out / "benchmark_gbdt_parts.csv", index=False)
+        return
     tab = run_benchmark(ds, ctx, ref, log=log)
     tab.to_csv(a.out / "benchmark.csv", index=False)
     log(tab[["model", "logloss", "accuracy", "minus_reference", "lo", "hi"]].round(4).to_string(index=False))
@@ -823,6 +827,8 @@ def main(argv=None) -> int:
         if name == "benchmark":
             s.add_argument("--simulate", action="store_true",
                            help="outcomes simulated from a known truth on the real sheets, every model scored against it")
+            s.add_argument("--gbdt-parts", action="store_true",
+                           help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
     a = p.parse_args(argv)
     log = _logger(a.out)

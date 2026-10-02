@@ -138,7 +138,7 @@ def design(ds: Dataset, kind: str) -> sparse.csr_matrix:
     return sparse.hstack(blocks).tocsr()
 
 
-def fit_ridge(X, ds: Dataset, Cs=(0.01, 0.03, 0.1, 0.3, 1.0)):
+def fit_ridge(X, ds: Dataset, Cs=(0.001, 0.003, 0.01, 0.03, 0.1, 0.3)):
     from sklearn.linear_model import LogisticRegression
     tr, va = ds.idx("train"), ds.idx("valid")
     best = None
@@ -211,10 +211,13 @@ def fit_fm(ds: Dataset, k=8, cross=True, within=True, epochs=30, lr=3e-3, wd=1e-
 
 # ----------------------------------------------------------------------------- gradient boosting
 
-def fit_gbdt(ds: Dataset, mode="sides", ctx=None, num_leaves=31, lr=0.05, rounds=4000, seed=0):
+def fit_gbdt(ds: Dataset, mode="sides", ctx=None, num_leaves=31, lr=0.05, rounds=4000, seed=0, constraint=None):
     """LightGBM.  mode 'sides': both teams' token counts side by side (plus a flag for which side is
     player 1), trained on every game in both orders so the model is (approximately) symmetric, and
-    predictions averaged over the two orders.  mode 'diff': team A minus team B only."""
+    predictions averaged over the two orders.  mode 'diff': team A minus team B only.
+    constraint (mode 'sides'): 'within' lets a tree use one team's tokens only, so the model can learn
+    synergy inside a team but no interaction between the two teams; 'stumps' allows one split per tree,
+    which makes the model additive in the tokens."""
     import lightgbm as lgb
     tok, n = _side_tokens(ds, FIELDS, True)
     A, B = _counts(tok[:, 0], n), _counts(tok[:, 1], n)
@@ -242,13 +245,38 @@ def fit_gbdt(ds: Dataset, mode="sides", ctx=None, num_leaves=31, lr=0.05, rounds
     params = {"objective": "binary", "learning_rate": lr, "num_leaves": num_leaves, "min_data_in_leaf": 200,
               "feature_fraction": 0.5, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0,
               "verbose": -1, "seed": seed, "num_threads": 2}
+    if constraint == "within":
+        g = list(range(2 * n, X.shape[1]))
+        params["interaction_constraints"] = [list(range(n)) + g, list(range(n, 2 * n)) + g]
+        params["feature_fraction"] = 1.0
+    elif constraint == "stumps":
+        params["num_leaves"] = 2
     bst = lgb.train(params, dtr, rounds, valid_sets=[dva], callbacks=[lgb.early_stopping(100, verbose=False)])
 
     def pred(rows):
         p = bst.predict(X[rows], num_iteration=bst.best_iteration)
         return p if Xs is None else (p + 1 - bst.predict(Xs[rows], num_iteration=bst.best_iteration)) / 2
     va_ll = metrics(pred(va), y[va])["logloss"]
-    return pred, {"valid_logloss": va_ll, "rounds": bst.best_iteration, "num_leaves": num_leaves, "mode": mode}
+    return pred, {"valid_logloss": va_ll, "rounds": bst.best_iteration, "num_leaves": params["num_leaves"], "mode": mode,
+                  "constraint": constraint or "none"}
+
+
+def gbdt_parts(ds: Dataset, reference: Optional[pd.DataFrame], log=print) -> pd.DataFrame:
+    """Where does the boosted-tree gain come from?  The same trees restricted to be additive in the
+    tokens, then allowed interactions within a team only, then unrestricted."""
+    te = ds.idx("test"); y, grp = ds.y[te], ds.group[te]
+    base = reference["model1"].to_numpy() if reference is not None else None
+    rows = []
+    for c, label in [("stumps", "additive in the tokens (one split per tree)"),
+                     ("within", "interactions within a team only"), (None, "unrestricted (within and across teams)")]:
+        t0 = time.time()
+        f, extra = fit_gbdt(ds, mode="sides", num_leaves=31, constraint=c, rounds=8000)
+        p = f(te)
+        d = paired_difference(p, base, y, grp) if base is not None else {"diff": np.nan, "ci": [np.nan, np.nan]}
+        rows.append({"trees": label, **metrics(p, y), "minus_model1": d["diff"], "lo": d["ci"][0], "hi": d["ci"][1],
+                     **extra, "minutes": (time.time() - t0) / 60})
+        log(f"{label}: test {rows[-1]['logloss']:.4f}, minus model 1 {d['diff']:+.4f} {[round(x, 4) for x in d['ci']]}")
+    return pd.DataFrame(rows)
 
 
 # ----------------------------------------------------------------------------- benchmark on real outcomes
@@ -348,7 +376,7 @@ def simulate(ds: Dataset, log=print, kappas=(0.25, 0.5, 1.0), seed=0):
                     Xk = sparse.hstack([G, _counts(col[:, 0], m_) - _counts(col[:, 1], m_)]).tocsr()
                 else:
                     Xk = sparse.hstack([G, _pairs_across(d2, tr)]).tocsr()
-            m, _ = fit_ridge(Xk, d2, Cs=(0.03, 0.1, 0.3, 1.0))
+            m, _ = fit_ridge(Xk, d2)
             res[label] = metrics(m.predict_proba(Xk[te])[:, 1], y[te])["logloss"]
         f, _ = fit_fm(_species_only(d2), within=True, cross=True)
         res["factorization machine"] = metrics(f(te), y[te])["logloss"]
