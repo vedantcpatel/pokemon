@@ -774,8 +774,9 @@ def cmd_benchmark(a, log):
         from .benchmark import gbdt_parts
         gbdt_parts(ds, ref, log=log).to_csv(a.out / "benchmark_gbdt_parts.csv", index=False)
         return
-    tab = run_benchmark(ds, ctx, ref, log=log)
+    tab, counters = run_benchmark(ds, ctx, ref, log=log)
     tab.to_csv(a.out / "benchmark.csv", index=False)
+    counters.to_csv(a.out / "benchmark_counters.csv", index=False)
     log(tab[["model", "logloss", "accuracy", "minus_reference", "lo", "hi"]].round(4).to_string(index=False))
 
 

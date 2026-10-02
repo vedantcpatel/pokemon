@@ -116,6 +116,24 @@ def _pairs_across(ds: Dataset, tr: np.ndarray, min_count=30) -> sparse.csr_matri
     return sparse.csr_matrix((sign[r, c].astype(np.float32), (r, idx[r, c])), shape=(ds.n(), len(keep)))
 
 
+def counter_table(ds: Dataset, coef: np.ndarray, min_count=30, top=25) -> pd.DataFrame:
+    """The species-vs-species terms of the fitted counter model, largest first.  ``coef`` is the
+    coefficient block of the cross-team columns, in the order _pairs_across builds them.  A positive
+    value means species a does better against species b than the two additive ratings say."""
+    V = len(ds.vocab["species"])
+    tr = ds.idx("train")
+    a = ds.cat["species"][:, 0][:, :, None]; b = ds.cat["species"][:, 1][:, None, :]
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    code = (lo * V + hi)[tr].reshape(-1)
+    code = code[(a != b)[tr].reshape(-1)]
+    uniq, cnt = np.unique(code, return_counts=True)
+    keep, kc = uniq[cnt >= min_count], cnt[cnt >= min_count]
+    sp = np.array(ds.vocab["species"])
+    t = pd.DataFrame({"a": sp[keep // V], "b": sp[keep % V], "games_against": kc, "a_vs_b": coef[:len(keep)]})
+    t = t[(t["a"] != "") & (t["b"] != "")]
+    return t.reindex(t["a_vs_b"].abs().sort_values(ascending=False).index).head(top)
+
+
 def design(ds: Dataset, kind: str) -> sparse.csr_matrix:
     """Antisymmetric design matrix (team A minus team B) plus side-group columns."""
     tr = ds.idx("train")
@@ -136,6 +154,10 @@ def design(ds: Dataset, kind: str) -> sparse.csr_matrix:
     if kind in ("pairs_across", "all_pairs"):
         blocks.append(_pairs_across(ds, tr))
     return sparse.hstack(blocks).tocsr()
+
+
+def design_block_sizes(ds: Dataset) -> Dict[str, int]:
+    return {"across": _pairs_across(ds, ds.idx("train")).shape[1]}
 
 
 def fit_ridge(X, ds: Dataset, Cs=(0.001, 0.003, 0.01, 0.03, 0.1, 0.3)):
@@ -312,6 +334,9 @@ def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print
         m, extra = fit_ridge(X, ds)
         extra["minutes"] = (time.time() - t0) / 60
         add(label, m.predict_proba(X[te])[:, 1], extra)
+        if kind == "pairs_across":
+            n_cross = design_block_sizes(ds)["across"]
+            counters = counter_table(ds, m.coef_[0][-n_cross:])
     for within, cross, label in [(True, False, "factorization machine: pairs within a team"),
                                  (False, True, "factorization machine: pairs across teams"),
                                  (True, True, "factorization machine: both")]:
@@ -332,6 +357,7 @@ def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print
 
     rows = []
     base = reference["model1"].to_numpy() if reference is not None else preds["linear: species only (Bradley-Terry)"]
+    counters_out = counters
     base_label = "model 1 (3 seeds)" if reference is not None else "Bradley-Terry"
     ref = {}
     if reference is not None:
@@ -343,7 +369,7 @@ def run_benchmark(ds: Dataset, ctx, reference: Optional[pd.DataFrame], log=print
         rows.append({"model": name, **metrics(p, y), "minus_reference": d["diff"], "lo": d["ci"][0], "hi": d["ci"][1],
                      "reference": base_label, **{k: v for k, v in info.get(name, {}).items() if k != "columns"},
                      "columns": info.get(name, {}).get("columns")})
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows), counters_out
 
 
 # ----------------------------------------------------------------------------- simulation
