@@ -87,7 +87,10 @@ text are from the run tagged `v1-results`. Regulations in this run: `r paste(reg
    about 56 % at turn 1 to 81–82 % by turn 7, driven by HP and knock-outs.
 6. The models are close to calibrated, and the conclusions hold without forfeited games.
 7. A **black-box network** with no per-Pokémon rating, tuned over inputs and size, does no better than
-   the additive model from the team sheets alone. The best pre-game prediction comes from adding what
+   the additive model from the team sheets alone. Of the standard alternatives (ridge regression with
+   pairwise terms, factorization machines, boosted trees), the best beat it by only 0.0015–0.0025, an
+   average of three model kinds by 0.0035–0.004, and a simulation shows why: with outcomes this noisy,
+   interactions smaller than the additive effects cost more to estimate than they return. The best pre-game prediction comes from adding what
    is known about the **players** (Elo, their record in earlier games, the score in a Bo3 series):
    58–61 % accuracy, against 55–57 % from the sheets.
 
@@ -980,11 +983,11 @@ if (nrow(se) > 0) kable(se |> filter(game_number %in% 2:3) |> select(regulation,
 
 **Reading.**
 
-1. **With the team sheets alone, no network beats model 1.** The best black box ties model 1 in three
-   regulations and gains 0.002 in 2025 G. The additive structure loses nothing measurable: there are no
-   hidden interactions between the Pokémon that a bigger, less constrained network can find. This is
-   the same conclusion as models 2 and 5, reached from the opposite direction, and it is why model 1
-   (which also gives rankings) remains the headline team model.
+1. **With the team sheets alone, the black box does not beat model 1.** It ties model 1 in three
+   regulations and gains 0.002 in 2025 G. A bigger, less constrained network finds no interactions
+   between Pokémon worth more than about 0.002, the same conclusion as models 2 and 5 reached from the
+   opposite direction. The next section checks this against the standard alternatives (boosted trees
+   find slightly more), and model 1, which also gives rankings, remains the headline team model.
 2. **Information about the players predicts more than information about the teams.** Player context
    alone beats model 1 by 0.009–0.015 in log-loss; teams and context together beat model 1 by
    0.016–0.024 and reach 58–61 % accuracy, the best pre-game prediction in this project. On rated games
@@ -1001,6 +1004,191 @@ if (nrow(se) > 0) kable(se |> filter(game_number %in% 2:3) |> select(regulation,
 5. **Caveat.** Player context answers "who will win this game", not "how good is this team". It does not
    rank Pokémon or teams, and the player record uses earlier games in the test period, which suits a
    forecast made on the day but not a comparison of team sheets.
+
+
+# Is the additive model really the best?
+
+**Why the question matters.** Models 2, 5 and 7 all failed to beat the additive model by more than
+about 0.002, which invites two readings: the game really is close to additive, or those particular
+networks were the wrong tools. This section checks the second reading with the standard model
+families for this kind of problem, fitted on exactly the same tokens and split, and then with a
+simulation in which the truth is known.
+
+**What "linear" means here.** Model 1 is already linear in the team: a team's strength is the sum of
+six Pokémon ratings and the win probability is the logistic function of the difference, so it is a
+logistic regression whose covariates are the Pokémon on each side. The only non-linear part is how
+one Pokémon's species, item, ability, moves and tera combine into its rating. The question is
+therefore whether anything is gained by letting Pokémon *interact*, within a team (synergy) or across
+the two teams (counters).
+
+**The families compared** (all on species, item, ability, tera type and moves; tuning on the
+validation games only):
+
+- *Ridge logistic regression on team A minus team B.* Species only (Bradley–Terry), every token, and
+  every token plus species|item, species|ability, species|tera and species|move conjunctions (a
+  linear version of model 1).
+- *Ridge logistic with explicit pairwise terms*: every species pair seen 30+ times on the same team
+  (synergy), every species pair seen 30+ times on opposite teams (a counter table, antisymmetric so
+  swapping the players flips it), and both.
+- *Factorization machines*: every pair of tokens on a team, and every token against every token of the
+  opponent, through low-rank embeddings, which shares strength between rarely seen pairs.
+- *Gradient-boosted trees (LightGBM)*: on the difference of the two teams (additive-friendly), and on
+  both teams side by side, where trees can split on anything in either team and so find interactions
+  on their own. Every game is used in both orders and the two predictions are averaged, so the model
+  is symmetric in the players.
+- The neural models from earlier sections, for reference, and trees with the player context of model 7.
+
+```{r}
+#| label: bench-table
+#| results: asis
+bm <- map_dfr(regs[map_lgl(regs, ~ has(.x, "benchmark.csv"))], ~ rd(.x, "benchmark.csv") |> mutate(regulation = .x))
+if (nrow(bm) > 0) {
+  for (reg in unique(bm$regulation)) {
+    print(kable(bm |> filter(regulation == reg) |>
+                  transmute(model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                            `minus model 1` = sprintf("%+.4f [%+.4f, %+.4f]", minus_reference, lo, hi)),
+                caption = paste(reg, "- test games; differences are paired against model 1 (average of 3 seeds) with 95% series-bootstrap intervals")))
+    cat("\n")
+  }
+}
+```
+
+```{r}
+#| label: bench-plot
+#| fig-height: 7
+if (nrow(bm) > 0) {
+  bm |>
+    filter(!str_detect(model, "context"), !str_detect(model, "model 1, additive")) |>
+    mutate(family = case_when(str_detect(model, "^linear") ~ "ridge logistic",
+                              str_detect(model, "factorization") ~ "factorization machine",
+                              str_detect(model, "trees") ~ "boosted trees", TRUE ~ "neural"),
+           model = fct_rev(fct_inorder(model))) |>
+    ggplot(aes(minus_reference, model, colour = family)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_pointrange(aes(xmin = lo, xmax = hi), size = 0.3) +
+    facet_wrap(~ regulation) +
+    scale_colour_manual(values = c(`ridge logistic` = "steelblue", `factorization machine` = "darkorchid",
+                                   `boosted trees` = "darkorange", neural = "seagreen")) +
+    labs(title = "Standard alternatives against model 1, team sheets only",
+         subtitle = "test log-loss difference with 95% interval; left of the line = better than model 1",
+         x = "log-loss minus model 1", y = NULL, colour = NULL) +
+    theme(legend.position = "bottom")
+}
+```
+
+**Where the trees' gain comes from.** The same boosted trees fitted three ways: restricted to one split
+per tree (additive in the tokens), allowed to combine tokens of one team only (synergy but no
+interaction between the teams), and unrestricted.
+
+```{r}
+#| label: bench-parts
+gp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "benchmark_gbdt_parts.csv"))], ~ rd(.x, "benchmark_gbdt_parts.csv") |> mutate(regulation = .x))
+if (nrow(gp) > 0) kable(gp |> transmute(regulation, trees, `log-loss` = logloss, accuracy,
+                                        `minus model 1` = sprintf("%+.4f [%+.4f, %+.4f]", minus_model1, lo, hi), rounds),
+                        digits = 4, caption = "Boosted trees with and without interactions (test games)")
+```
+
+**Which matchups.** The largest species-vs-species terms of the ridge counter model:
+
+```{r}
+#| label: bench-counters
+#| results: asis
+for (reg in regs[map_lgl(regs, ~ has(.x, "benchmark_counters.csv"))]) {
+  ct <- rd(reg, "benchmark_counters.csv") |>
+    mutate(matchup = if_else(a_vs_b > 0, paste(name_of(a), "beats", name_of(b)), paste(name_of(b), "beats", name_of(a))),
+           `effect (log-odds)` = round(abs(a_vs_b), 3)) |>
+    select(matchup, `games against each other` = games_against, `effect (log-odds)`) |>
+    head(12)
+  print(kable(ct, format.args = list(big.mark = ","),
+              caption = paste(reg, "- the largest species-vs-species terms in the ridge counter model, beyond both species' additive ratings")))
+  cat("\n")
+}
+```
+
+
+## Simulation: would these models find interactions if they were there?
+
+The real 2026 F team sheets are kept, and new outcomes are drawn from a known truth: additive species
+ratings (taken from the Bradley–Terry fit, so the additive signal is realistic), plus either synergy
+(an effect for pairs of species on the same team) or counters (an effect for each species against
+each opposing species). The interaction part is scaled so its spread over games is 0.25, 0.5 or 1
+times that of the additive part. *Dense*: every pair of species has its own random effect. *Sparse*:
+only the 100 pairs most often seen together (or against each other) have an effect. Each model is
+fitted to each simulated data set and scored on the simulated test outcomes; the *oracle* uses the
+true probabilities and is the best any model could do.
+
+```{r}
+#| label: sim-plot
+#| results: asis
+#| fig-height: 6.5
+sim <- map_dfr(regs[map_lgl(regs, ~ has(.x, "benchmark_simulation.csv"))], ~ rd(.x, "benchmark_simulation.csv"))
+if (nrow(sim) > 0) {
+  sim <- sim |>
+    mutate(structure = if_else(str_detect(scenario, "top"), "sparse (top 100 pairs)", "dense (every pair)"),
+           kind = str_extract(scenario, "^[a-z]+"))
+  long <- sim |> filter(kind != "additive") |>
+    pivot_longer(c(`additive (Bradley-Terry)`, `+ pairs within a team`, `+ species vs species across teams`,
+                   `factorization machine`, `gradient-boosted trees`, `neural black box`),
+                 names_to = "model", values_to = "logloss")
+  print(long |>
+    mutate(excess = logloss - oracle) |>
+    ggplot(aes(kappa, excess, colour = model)) +
+    geom_hline(yintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_line() + geom_point(size = 1.5) +
+    facet_grid(structure ~ kind) +
+    scale_colour_manual(values = c(`additive (Bradley-Terry)` = "grey40", `+ pairs within a team` = "steelblue",
+                                   `+ species vs species across teams` = "seagreen", `factorization machine` = "darkorchid",
+                                   `gradient-boosted trees` = "darkorange", `neural black box` = "firebrick")) +
+    labs(title = "How far each model is from the truth on simulated outcomes",
+         subtitle = "test log-loss minus the oracle (true probabilities); 0 = as good as possible",
+         x = "size of the interaction part (multiple of the additive spread)", y = "log-loss above the oracle",
+         colour = NULL) +
+    guides(colour = guide_legend(ncol = 3)) +
+    theme(legend.position = "bottom"))
+  print(kable(sim |> select(scenario, oracle, `additive (Bradley-Terry)`, `+ pairs within a team`,
+                            `+ species vs species across teams`, `factorization machine`, `gradient-boosted trees`,
+                            `neural black box`),
+              digits = 4, caption = "Simulated test log-loss by scenario and model"))
+}
+```
+
+**Reading the benchmark and the simulation.**
+
+1. **"Linear" and "additive" are nearly the same thing here, and they are a strong baseline.** A plain
+   ridge logistic regression on every sheet token (team A minus team B), once its penalty is tuned, is
+   within 0.001 of model 1 in 2026 F; adding species|item-style conjunctions brings it level with model 1
+   in both regulations. Model 1 is in effect a well-regularised linear model.
+2. **Some models do beat it, by a little.** Boosted trees that see both teams side by side beat model 1
+   by 0.0016–0.0018 in log-loss in both regulations (intervals just exclude zero); ridge regression with
+   species-vs-species terms beats it by 0.0022 in 2025 G but not detectably in 2026 F. An equal-weight
+   average of model 1, the ridge model with pairs and the trees does best of all, better than model 1 by 0.0035 in 2026 F and 0.0040 in 2025 G (0.4–1.0 points of accuracy).
+   With the player context of model 7, boosted trees (0.6571 and 0.6505) also beat the neural network
+   (0.6612 and 0.6526), which is the usual finding for tabular data. So the earlier statement that
+   nothing beats the additive model was too strong; the honest version is that nothing beats it by much.
+3. **Where the extra signal is depends on the regulation.** In 2026 F the trees gain only from
+   combinations within a team; letting them combine the two teams adds nothing. In 2025 G (one restricted
+   legendary per team) almost all of the gain is across teams, and the counter terms read like a type
+   chart: Terapagos is immune to Calyrex-Shadow's Ghost attacks, Zamazenta's Fighting moves beat Normal
+   Terapagos, Groudon's Ground moves beat Miraidon, Rillaboom beats Kyogre. 2026 F shows the same kind of
+   pattern at a smaller scale (Flutter Mane over Regidrago, Landorus over Archaludon). Matchups exist;
+   they are concentrated in a handful of common pairings, which is where a counter table can estimate
+   them.
+4. **Factorization machines and trees on the difference do worse than model 1.** Both are pushed
+   toward the additive model and fit it less well; the low-rank pairs of the factorization machine
+   overfit faster than they help.
+5. **Why additive is so hard to beat: the simulation.** When the truth contains interactions half as
+   large as the additive effects, the additive model is still the best of all the models fitted, in every
+   scenario: with outcomes this noisy, the most an interaction could add (the gap between the additive
+   fit and the oracle) is a few thousandths of log-loss, and estimating hundreds of extra parameters
+   costs more than that. Only when interactions are as large as the additive part, and concentrated in
+   common pairs, does the right interaction model win (pairs within a team for synergy, species against
+   species for counters), with boosted trees close behind. The real data look like the borderline
+   case: interaction models gain a little, mostly through counters between common restricted legendaries.
+6. **What this means for the paper.** For ranking Pokémon and teams, the additive model loses almost
+   nothing and is the only one that gives a ranking. For the best possible prediction, an average of the
+   additive model with a counter table or boosted trees is a few thousandths better, and adding the
+   player context matters far more than any choice of model family.
+
 
 
 # Checks
@@ -1147,6 +1335,11 @@ The order of work, and the corrections made along the way, since several of them
    slower; the rule is now the smallest network within noise of the best. Two configurations had been
    given the same name and were skipped; names are now unique and the skipped runs were added (they did
    not change the winners).
+10. **Standard alternatives and the simulation.** Prompted by the question of whether a plain linear
+    model would do as well, and whether every option had been tried. The first ridge fits had the best
+    penalty at the edge of the grid; the grid was widened and the 2026 F run repeated. The factorization
+    machine was first fitted with one fixed setting and stopped early; it is now tuned on validation. Both
+    changes moved the numbers but not the conclusions.
 
 # What was not done, and why
 
