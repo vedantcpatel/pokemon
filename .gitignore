@@ -31,3 +31,9 @@ Thumbs.db
 
 # Git bundles used to hand commits between machines
 *.bundle
+
+# node packages for calc/ (npm install inside calc/)
+node_modules
+
+# Smogon statistics and dex pages (Rscript scripts/smogon_download.R smogon)
+smogon/

@@ -93,6 +93,12 @@ text are from the run tagged `v1-results`. Regulations in this run: `r paste(reg
    interactions smaller than the additive effects cost more to estimate than they return. The best pre-game prediction comes from adding what
    is known about the **players** (Elo, their record in earlier games, the score in a Bo3 series):
    58–61 % accuracy, against 55–57 % from the sheets.
+8. **Matchups become learnable once they come from outside knowledge.** Turning the damage
+   calculator, Smogon's counter and teammate statistics, strategy rules and Smogon's written analyses into
+   38 summaries per game improves the sheet models by 0.0016–0.0031 in all four regulations, more than
+   any per-pair model, almost all through cross-team matchups (damage dealt against damage taken, speed
+   order); within-team synergy adds nothing measurable. The matchup of the two leads adds as much
+   again, and player terms (piloting) add 0.0016–0.0059.
 
 # The question and the data
 
@@ -1293,6 +1299,271 @@ if (file.exists(file.path(bt_dir, "bt_comparison_species_scores.csv"))) {
    games, which the ridge baseline here already approximates.
 
 
+# Outside knowledge about matchups
+
+**Why.** Every model so far had to learn which Pokémon beat which from our games alone, one parameter
+per pairing, and pairings are too many and too noisy for that (previous two sections). But a great
+deal is known about matchups *without* our games: the game's mechanics fix how much damage one set
+does to another and who moves first, Smogon publishes how often each Pokémon removes each other one
+across roughly a million ladder games a month, and its written analyses say which Pokémon check and
+which partner which. If that knowledge is turned into a few numbers per game, the model only has to
+learn how much each number matters, not a term for every pair.
+
+**Sources.** Nothing here is estimated from our games, and everything that depends on games is taken
+from months that end before the validation games start.
+
+- *Damage calculator.* Every Pokémon becomes a defender (species, item, ability) and, for each
+  damaging move, an attacker (species, item, ability, move); sets seen fewer than 100 times in training
+  fall back to the species' most common item and ability. EVs and nature are Smogon's most common
+  spread for the species. The Smogon damage calculator (`calc/damage_table.mjs`) then gives the share of
+  HP every attacker takes off every defender at level 50 in doubles (spread moves reduced), about 9 to 10
+  million calculations per regulation. A Pokémon's damage against another is its best move; its Speed
+  includes Choice Scarf and Booster Energy.
+- *Smogon usage statistics* ("chaos" files, rating cutoff 1500): the share of meetings between two
+  Pokémon that ended with one knocked out or switched out ("checks and counters"), and how much more
+  often two Pokémon share a team than their usage implies (teammate lift).
+- *Strategy rules*: known interactions written down by hand, such as Intimidate against physical
+  attackers (less those immune or punished by it), Fake Out against Inner Focus and Ghost types, sleep
+  moves against Grass types and Safety Goggles, redirection against Stalwart and spread moves, Wide
+  Guard against spread moves, Prankster against Dark types, Trick Room or Tailwind against the speed
+  difference of the teams, whose weather or terrain stays up when both sides set one (the slower setter's),
+  and on one team: setter with users of that weather or terrain, Trick Room with slow attackers,
+  redirection with setup moves, and the most team members weak to one attacking type.
+- *Smogon's written analyses* of each Pokémon in the VGC and Doubles formats (332 pages). Each sentence
+  naming two Pokémon was labelled by a language model as "a beats b", "a and b are partners" or neither,
+  giving 8,162 statements (`data/reference/smogon_text_relations.csv`). A pair's score is the number of
+  statements that a beats b minus those that b beats a. A sample read by hand looked right; the
+  statements agree in sign with Smogon's counter rates for 58 % of pairs.
+
+**From pairings to a game.** For each source, every one of the 36 pairings of a Pokémon on team A
+with one on team B gets a matchup value m(a, b) with m(b, a) = −m(a, b): damage dealt minus damage
+taken, +1/−1 for the side that wins a one-on-one (fewer hits to knock out, or as many and faster; also
+with the speed order reversed for Trick Room), who is faster, Smogon's counter score, and the written
+analyses' score. Each 6×6 table is summarised three ways: the *mean*; the *answer* (for each opposing
+Pokémon, the value of one's best answer to it, averaged, minus the same for the other side); and the
+*holes* (opposing Pokémon with no answer at all). Teammate scores are averaged over the 15 pairs on a
+team. Every summary is team A's value minus team B's, so swapping the players flips its sign.
+
+**Models.** The summaries (38 numbers per game) are standardised and added to the ridge regression on
+every sheet token, which predicts about as well as model 1 (previous section), one source at a time and
+then all together; and on their own, without any Pokémon identities. *Model 8* adds them to model 1
+itself and, in addition, learns the value of a single meeting as a small network g of that meeting's
+damage dealt, damage taken, speed order, Smogon score and written-analysis score:
+
+$$\text{logit} = s(A) - s(B) + w^\top z(A, B) + \frac{1}{36}\sum_{i,j} \big[g(\psi(a_i, b_j)) - g(\psi(b_j, a_i))\big] + \sum_{i<j} h(\chi(a_i, a_j)) - \sum_{i<j} h(\chi(b_i, b_j)) + \text{side}$$
+
+where ψ(b, a) is ψ(a, b) with dealt and taken exchanged and the other entries negated, and h is a
+small network of a teammate pair's Smogon lift and partner count. g is shared by all pairings, so it
+has a few hundred parameters in total instead of one per pair, and its shape is the "formula" for a
+good matchup that the outcomes support.
+
+```{r}
+#| label: kn-ridge
+#| results: asis
+kn <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_ridge.csv"))], ~ rd(.x, "knowledge_ridge.csv") |> mutate(regulation = .x))
+if (nrow(kn) > 0) {
+  for (reg in unique(kn$regulation)) {
+    print(kable(kn |> filter(regulation == reg) |>
+                  transmute(model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                            `minus tokens` = if_else(is.na(minus_tokens), "", sprintf("%+.4f [%+.4f, %+.4f]", minus_tokens, lo, hi))),
+                caption = paste(reg, "- test games; ridge regression on every sheet token plus each source's matchup summaries; paired differences with 95% series-bootstrap intervals")))
+    cat("\n")
+  }
+}
+```
+
+**Synergy or matchups?** The same summaries split into those about pairs on the same team (Smogon
+teammate lift, partner statements, the own-team rules) and those about pairs across the two teams:
+
+```{r}
+#| label: kn-synergy
+ks <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_synergy.csv"))], ~ rd(.x, "knowledge_synergy.csv") |> mutate(regulation = .x))
+if (nrow(ks) > 0) {
+  kable(ks |> filter(model != "tokens") |>
+          transmute(regulation, model, features, `log-loss` = round(logloss, 4),
+                    `minus tokens` = sprintf("%+.4f [%+.4f, %+.4f]", minus_tokens, lo, hi)),
+        caption = "Within-team synergy against cross-team matchups (test games; 95% series-bootstrap intervals)")
+}
+```
+
+```{r}
+#| label: kn-coef
+#| fig-height: 8
+kc <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_coefficients.csv"))], ~ rd(.x, "knowledge_coefficients.csv") |> mutate(regulation = .x))
+if (nrow(kc) > 0) {
+  kc |>
+    filter(model == "tokens + all four") |>
+    mutate(source = case_when(str_starts(feature, "smogon") ~ "Smogon statistics",
+                              str_starts(feature, "calc") | feature == "speed_edge" ~ "damage calculator",
+                              str_starts(feature, "text") ~ "written analyses",
+                              str_starts(feature, "w_") ~ "rules: own team",
+                              TRUE ~ "rules: against the opponent"),
+           feature = fct_reorder(feature, coef_per_sd, .fun = mean)) |>
+    ggplot(aes(coef_per_sd, feature, colour = source, shape = regulation)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_point(size = 2.5) +
+    scale_colour_manual(values = c(`Smogon statistics` = "steelblue", `damage calculator` = "firebrick",
+                                   `written analyses` = "darkorchid", `rules: own team` = "darkorange",
+                                   `rules: against the opponent` = "seagreen")) +
+    labs(title = "What the matchup summaries are worth, all sources together",
+         subtitle = "change in log-odds of team A winning per standard deviation of each summary, beyond every sheet token",
+         x = "coefficient (log-odds per SD)", y = NULL, colour = NULL, shape = NULL) +
+    theme(legend.position = "bottom", legend.box = "vertical")
+}
+```
+
+```{r}
+#| label: kn-model8
+#| results: asis
+k8 <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_model8.csv"))], ~ rd(.x, "knowledge_model8.csv") |> mutate(regulation = .x))
+if (nrow(k8) > 0) {
+  print(kable(k8 |> transmute(regulation, model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                              `minus model 1` = if_else(model == "model 1", "", sprintf("%+.4f [%+.4f, %+.4f]", minus_model1, lo, hi))),
+              caption = "Model 8 against model 1 fitted the same way (average of 3 seeds each; test games)"))
+}
+```
+
+```{r}
+#| label: kn-surface
+#| fig-height: 4.5
+sf <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_pair_surface.csv"))], ~ rd(.x, "knowledge_pair_surface.csv") |> mutate(regulation = .x))
+if (nrow(sf) > 0) {
+  sf |>
+    group_by(regulation, faster, dealt, taken) |> summarise(value = mean(value), .groups = "drop") |>
+    mutate(faster = factor(faster, levels = c(-1, 0, 1), labels = c("slower", "speed tie", "faster"))) |>
+    ggplot(aes(dealt, taken, fill = value)) +
+    geom_raster() +
+    facet_grid(regulation ~ faster) +
+    scale_fill_gradient2(low = "firebrick", mid = "white", high = "steelblue", midpoint = 0) +
+    coord_equal() +
+    labs(title = "The learned value of one meeting (model 8)",
+         subtitle = "g(a vs b) - g(b vs a), with the Smogon and written-analysis scores at zero; blue favours a",
+         x = "share of b's HP a's best move takes", y = "share of a's HP b's best move takes", fill = "log-odds")
+}
+```
+
+**Which matchups.** The pairing values of the fitted weights (the "mean" summaries of each source,
+weighted as in the all-sources ridge model), averaged over the games in which the two Pokémon met. The
+strongest for the most-used species:
+
+```{r}
+#| label: kn-pairs
+#| results: asis
+for (reg in regs[map_lgl(regs, ~ has(.x, "knowledge_species_pairs.csv"))]) {
+  sp <- rd(reg, "knowledge_species_pairs.csv") |> filter(mean > 0, size >= 500) |>
+    arrange(desc(mean)) |> head(15) |>
+    transmute(matchup = paste(name_of(a), "beats", name_of(b)), `pairings in the data` = size, `value (log-odds)` = round(mean, 3))
+  print(kable(sp, format.args = list(big.mark = ","), caption = paste(reg, "- strongest matchups by the outside-knowledge summaries")))
+  cat("\n")
+}
+```
+
+## The two leads: is there a 2v2 effect?
+
+After team preview each player sends out two leads, and both are always revealed, so the lead-vs-lead
+matchup can be measured (the other two Pokémon brought are seen only if the game lasts, so they would
+leak the result and are left out). The same matchup values are summarised over the 2×2 pairings of
+the leads and added to the sheet tokens plus which species each side led. This is not a pre-game
+prediction: leads are chosen after seeing the opponent's sheet. It asks how much the opening matchup
+decides.
+
+```{r}
+#| label: kn-leads
+#| results: asis
+kl <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_leads.csv"))], ~ rd(.x, "knowledge_leads.csv") |> mutate(regulation = .x))
+if (nrow(kl) > 0) {
+  print(kable(kl |> transmute(regulation, model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                              `minus previous row` = if_else(is.na(minus_previous), "", sprintf("%+.4f [%+.4f, %+.4f]", minus_previous, lo, hi))),
+              caption = "Lead-vs-lead matchups (test games; each row adds to the one above)"))
+}
+```
+
+## Piloting
+
+Earlier sections set player-specific terms aside because many test players never appear in training.
+In fact 55–77 % of test games include a player with at least 20 or 5 training games, so the question can
+be asked directly: give each such player a term, added to the sheet tokens (with a lighter penalty,
+chosen on validation, than the tokens), and see whether the part of their record that their teams do
+not explain carries over to their later games. If it does, it is skill at playing (piloting), not luck.
+
+```{r}
+#| label: kn-pilot
+#| results: asis
+kp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_piloting.csv"))], ~ rd(.x, "knowledge_piloting.csv") |> mutate(regulation = .x))
+if (nrow(kp) > 0) {
+  print(kable(kp |> transmute(regulation, model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                              `minus sheets` = if_else(is.na(minus_sheets), "", sprintf("%+.4f [%+.4f, %+.4f]", minus_sheets, lo, hi)),
+                              `minus sheets, games with a known player` = if_else(is.na(minus_sheets_known), "",
+                                  sprintf("%+.4f [%+.4f, %+.4f]", minus_sheets_known, lo_known, hi_known))),
+              caption = "Player terms (test games)"))
+}
+```
+
+```{r}
+#| label: kn-pilot-plot
+#| fig-height: 5
+pp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "knowledge_players.csv"))], ~ rd(.x, "knowledge_players.csv") |> mutate(regulation = .x))
+if (nrow(pp) > 0) {
+  rho <- pp |> group_by(regulation) |> summarise(r = cor(piloting, team_strength, use = "complete.obs"))
+  ggplot(pp, aes(team_strength, piloting)) +
+    geom_hline(yintercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_vline(xintercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_point(aes(size = train_games), colour = "steelblue", alpha = 0.25) +
+    facet_wrap(~ regulation) +
+    labs(title = "Piloting against team strength",
+         subtitle = paste0("players with 20+ training games; correlation ",
+                           paste(sprintf("%s %.2f", rho$regulation, rho$r), collapse = ", ")),
+         x = "average strength of the player's teams (log-odds)", y = "player term (log-odds)", size = "training games")
+}
+```
+
+**Reading** (all four regulations).
+
+1. **Outside knowledge finds the matchups that per-pair terms could not.** The 38 summaries improve
+   the token model by 0.0031 (2026 F), 0.0017 (2025 G), 0.0026 (2025 H) and 0.0030 (2025 I), every
+   interval excluding zero, and model 1 by 0.0016–0.0027. That is more than the ridge counter table of
+   the previous section gained with thousands of pair parameters, from 38 numbers whose meaning is known.
+2. **The damage calculator carries most of it**: 0.0013–0.0026 on its own. The largest weights are on
+   the average damage exchange (share of HP dealt minus taken, about 0.14 log-odds per standard
+   deviation in 2026 F) and on speed order (0.10); then Smogon's counter rates (0.06 for the average,
+   0.09 for having an answer to each opposing Pokémon) and Intimidate against physical attackers (0.08).
+   Smogon's statistics, the rules and the written analyses each add 0.0001–0.0006 on their own, mostly
+   because they repeat what the calculator already says: a counter rate largely reflects damage and
+   speed, which the calculator measures for the actual sets. The summaries are correlated, so single
+   weights (the terrain pair, for instance) move between them and should be read by source.
+3. **It is matchups, not synergy.** The eight within-team summaries (Smogon teammate lift, partner
+   statements, the own-team rules) add only 0.0002–0.0004, never distinguishable from zero, while the
+   29 cross-team summaries give 0.0016–0.0030, nearly all of the gain. The synergy weights do point the
+   expected way in every regulation: teams of Pokémon that players often pair win slightly more beyond
+   each Pokémon's own rating, three or more members weak to one type costs a little, and weather setters
+   with weather users help. The pairs that are almost never together are clashes (snow against sun,
+   Psychic or Electric against Grassy Terrain) and duplicated roles (two Prankster Tailwind setters, two
+   Intimidate users). But how well six Pokémon fit together is already mostly in their individual ratings,
+   because players build sensible teams; what the ratings miss is how the six fare against the
+   particular opponent.
+4. **Most of what makes a team strong is matchups the calculator can see.** With no Pokémon identities
+   at all, the summaries are within 0.0025–0.0033 of the full token model in 2026 F and 2025 H, and
+   within 0.007–0.009 in 2025 G and I, the formats with restricted legendaries, whose raw power is not a
+   matchup quantity.
+5. **The "formula" is simple.** Model 8's learned value of one meeting is almost linear: about 0.35
+   log-odds per full HP bar of damage advantage (dealt minus taken) and 0.23 for moving first, so
+   outspeeding is worth about two thirds of an HP bar, with no jump at the knock-out threshold. Learning
+   that function adds nothing reliable beyond the fixed summaries.
+6. **There is a 2v2 effect.** Which species led adds 0–0.002, but the matchup of the two leads against
+   the two opposing leads adds 0.0021–0.0033 beyond the whole-sheet matchups, about as much as the
+   whole-sheet matchups themselves. The lead terms that matter are having a damaging answer to each
+   opposing lead and moving first. Leads are chosen after team preview, so this measures how much the
+   opening decides, and is the starting point for rating preview decisions.
+7. **Piloting is real and mostly larger than any team effect found.** Player terms improve the test
+   log-loss by 0.0042 (F), 0.0045 (G), 0.0016 (H) and 0.0059 (I), and by up to 0.008 on the test games
+   with a player seen in training. A player's term is unrelated to the strength of the teams they bring
+   (correlation about 0), and its spread (standard deviation about 0.2 log-odds) is several times a
+   single Pokémon's.
+8. **Caveats.** EVs are each species' most common Smogon spread, not the player's; the rules are a
+   short hand-written list; the written-analysis labels come from a language model and agree with the
+   Smogon counter rates in sign for 58 % of pairs; and the calculator ignores field effects, boosts and
+   the other two Pokémon on the field.
+
 # Checks
 
 ## Calibration
@@ -1445,12 +1716,22 @@ The order of work, and the corrections made along the way, since several of them
 11. **Comparison with the Bradley–Terry model.** The pushed Bradley–Terry results use their own split, so
     `model.qmd`'s functions were rerun unchanged on the neural models' split (`scripts/bt_export.py`,
     `scripts/bt_comparison.R`) and every model was scored on the same test games.
+12. **Outside knowledge about matchups.** Prompted by the observation that the models miss macro-level
+    counters. Smogon's statistics and dex pages cannot be reached from the analysis machine, so they were
+    downloaded on the laptop (`scripts/smogon_download.R`). The first written-analysis labels used keyword
+    rules, which read the direction of many sentences wrongly and could not handle sentences about two
+    other Pokémon; they were replaced by language-model labels. The first strategy-rule features compared
+    item and ability names in two spellings and came out as zeros; names are now normalised and the
+    damage tables were recomputed. A first lead analysis also used the two other Pokémon brought, which
+    are seen only if the game lasts and so leak the result; it now uses the leads only.
 
 # What was not done, and why
 
 - **One output per Pokémon**: nothing to learn with an outcome this close to a coin flip.
-- **A learned term per player**: most test players never appear in training. Model 7 instead uses each
-  player's record in the games before the one being predicted, which works for new players too.
+- **A learned term per player in the main models**: Model 7 instead uses each player's record in the
+  games before the one being predicted, which works for new players too. The piloting analysis in the
+  matchup section shows that player terms do carry over for the 55–77 % of test games with a player seen
+  in training.
 - **Margin of victory as a second label**: the winner has two Pokémon left in about half of knock-out
   games, so it adds little information.
 - **Win probability added per Pokémon or per move** from model 6, which would rate how well Pokémon

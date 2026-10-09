@@ -216,3 +216,49 @@ def test_benchmark_designs(ds):
         nn_init = [torch.nn.init.normal_(p, std=0.1) for p in m.parameters()]
         assert torch.allclose(m(t[:, 0], t[:, 1], g) - m.side(g).squeeze(-1),
                               -(m(t[:, 1], t[:, 0], g) - m.side(g).squeeze(-1)), atol=1e-5)
+
+
+def test_matchup_summaries_antisymmetric():
+    from vgcnn.matchups import summarise_cross, masked_cross
+    rng = np.random.default_rng(0)
+    m = rng.normal(size=(5, 6, 6))
+    swapped = -m.transpose(0, 2, 1)                 # the same games seen from team B's side
+    a, b = summarise_cross(m, "x"), summarise_cross(swapped, "x")
+    for k in a:
+        assert np.allclose(a[k], -b[k]), k
+    ma, mb = rng.random((5, 6)) < 0.4, rng.random((5, 6)) < 0.4
+    a, b = masked_cross(m, ma, mb, "x"), masked_cross(swapped, mb, ma, "x")
+    for k in a:
+        assert np.allclose(a[k], -b[k]), k
+
+
+def test_text_pair_scores():
+    import pandas as pd
+    from vgcnn.dex_text import pair_scores
+    rel = pd.DataFrame({"a": ["x", "x", "y", "x"], "rel": ["beats", "beats", "beats", "partner"], "b": ["y", "y", "x", "z"]})
+    partner, beats = pair_scores(rel)
+    assert beats[("x", "y")] == 1 and beats[("y", "x")] == -1
+    assert partner[("x", "z")] == 1 and partner[("z", "x")] == 1
+
+
+def test_knowledge_net_antisymmetric(ds):
+    from vgcnn.pairnet import KnowledgeNet, knowledge_batch, swap_psi
+    torch.manual_seed(0)
+    n = ds.n()
+    rng = np.random.default_rng(0)
+    extra = {"summary": rng.normal(size=(n, 3)).astype(np.float32),
+             "psi": rng.normal(size=(n, 6, 6, 5)).astype(np.float32),
+             "chi": rng.normal(size=(n, 2, 15, 2)).astype(np.float32)}
+    model = KnowledgeNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups), 3)
+    with torch.no_grad():
+        model.lin.weight.normal_()
+    model.eval()
+    rows = np.arange(n)
+    b = knowledge_batch(ds, extra, rows)
+    b["side_group"] = torch.zeros(n, dtype=torch.long)
+    s = _swap(b)
+    s["summary"] = -b["summary"]
+    s["psi"] = swap_psi(b["psi"]).transpose(1, 2)
+    s["chi"] = b["chi"].flip(1)
+    with torch.no_grad():
+        assert torch.allclose(model(b), -model(s), atol=1e-5)

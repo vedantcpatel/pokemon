@@ -14,6 +14,7 @@
     python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf --search   (once)
     python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf [--simulate]
+    python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -48,6 +49,14 @@ benchmark  standard alternatives on the same sheets and split (ridge logistic wi
            interactions, factorization machines, gradient-boosted trees) against model 1; writes
            benchmark.csv.  With --simulate, outcomes drawn from a known additive / synergy / counter
            truth on the real sheets; writes benchmark_simulation.csv
+knowledge  the matchup study: per-game summaries of who beats and who suits whom from Smogon's usage
+           statistics, the damage calculator (needs node and `npm install` in calc/), strategy rules
+           and Smogon's written analyses, added to the token ridge model (knowledge_ridge.csv,
+           knowledge_coefficients.csv, knowledge_species_pairs.csv), within-team synergy against cross-team
+           matchups (knowledge_synergy.csv); the lead-vs-lead matchup given the
+           leads (knowledge_leads.csv); player terms for piloting (knowledge_piloting.csv,
+           knowledge_players.csv); and model 8, model 1 plus learned pairing terms (knowledge_model8.csv,
+           knowledge_pair_surface.csv)
 """
 
 from __future__ import annotations
@@ -780,6 +789,68 @@ def cmd_benchmark(a, log):
     log(tab[["model", "logloss", "accuracy", "minus_reference", "lo", "hi"]].round(4).to_string(index=False))
 
 
+def cmd_knowledge(a, log):
+    """The matchup study: outside knowledge about pairings (Smogon statistics, the damage calculator,
+    strategy rules, Smogon's written analyses) as features; leads; piloting; model 8."""
+    from . import knowledge
+    from .pairnet import fit_knowledge, knowledge_predict, pair_surface
+    from .train import paired_difference
+    torch.set_num_threads(2)
+    ds = _dataset(a, log)
+    b = knowledge.build(ds, a.smogon, a.out / "calc", log=log)
+    F = b["summary"]
+    F.to_parquet(a.out / "knowledge_features.parquet")
+    knowledge.synergy_table(ds, F, log=log).to_csv(a.out / "knowledge_synergy.csv", index=False)
+    if a.synergy_only:
+        return
+    if not a.model8_only:
+        tab, coef, pred = knowledge.ridge_table(ds, F, log=log)
+        tab.to_csv(a.out / "knowledge_ridge.csv", index=False)
+        coef.to_csv(a.out / "knowledge_coefficients.csv", index=False)
+        pred.to_csv(a.out / "knowledge_test_predictions.csv", index=False)
+        all4 = coef[coef["model"] == "tokens + all four"]
+        knowledge.species_counter_table(b, ds, all4).to_csv(a.out / "knowledge_species_pairs.csv", index=False)
+        lt, lcoef = knowledge.lead_table(ds, b["mats"], log=log)
+        lt.to_csv(a.out / "knowledge_leads.csv", index=False)
+        lcoef.to_csv(a.out / "knowledge_leads_coefficients.csv", index=False)
+        pt, players = knowledge.piloting_table(ds, processed=a.processed, log=log)
+        pt.to_csv(a.out / "knowledge_piloting.csv", index=False)
+        players.to_csv(a.out / "knowledge_players.csv", index=False)
+    # model 8: model 1 + the summaries + learned pairing functions, against model 1 fitted the same way
+    tr, te = ds.idx("train"), ds.idx("test")
+    Z = ((F - F.iloc[tr].mean()) / F.iloc[tr].std().replace(0, 1)).fillna(0.0).to_numpy(np.float32)
+    extra = {"summary": Z, "psi": b["psi"], "chi": b["chi"]}
+    variants = {"model 1": dict(use_pairs=False, use_summary=False),
+                "model 1 + summaries": dict(use_pairs=False, use_summary=True),
+                "model 8: model 1 + summaries + learned pairing terms": dict(use_pairs=True, use_summary=True)}
+    preds = {k: [] for k in variants}
+    surface = []
+    for seed in range(a.seeds):
+        for name, kw in variants.items():
+            log(f"\n{name}, seed {seed}")
+            m = fit_knowledge(ds, extra, seed=seed, epochs=a.epochs, log=log, **kw)
+            preds[name].append(knowledge_predict(m, ds, extra, te))
+            if kw["use_pairs"]:
+                surface += [dict(seed=seed, faster=f, dealt=d, taken=t, value=v) for f, d, t, v in pair_surface(m)]
+    y, grp = ds.y[te], ds.group[te]
+    avg = {k: 1 / (1 + np.exp(-np.mean([np.log(p / (1 - p)) for p in v], 0))) for k, v in preds.items()}
+    rows = []
+    for k, p in avg.items():
+        d = paired_difference(p, avg["model 1"], y, grp)
+        rows.append({"model": k, **metrics_of(p, y), "minus_model1": d["diff"], "lo": d["ci"][0], "hi": d["ci"][1],
+                     "single_seed_logloss": [float(metrics_of(q, y)["logloss"]) for q in preds[k]]})
+        log(f"{k} ({a.seeds} seeds): test {rows[-1]['logloss']:.4f}, minus model 1 {d['diff']:+.4f} "
+            f"[{d['ci'][0]:+.4f}, {d['ci'][1]:+.4f}]")
+    pd.DataFrame(rows).to_csv(a.out / "knowledge_model8.csv", index=False)
+    pd.DataFrame(surface).to_csv(a.out / "knowledge_pair_surface.csv", index=False)
+    pd.DataFrame({"battle_id": ds.battle_id[te], "y": y, **avg}).to_csv(a.out / "knowledge_model8_predictions.csv", index=False)
+
+
+def metrics_of(p, y):
+    from .train import metrics
+    return metrics(p, y)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="vgcnn", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -795,7 +866,8 @@ def main(argv=None) -> int:
                            ("forfeits", "model 1 refitted on knock-out games only"),
                            ("seeds", "synergy, team-vs-team and leads models refitted with more seeds"),
                            ("blackbox", "model 7: black-box predictor; --search tunes inputs and size"),
-                           ("benchmark", "common model families on the same split; --simulate for the simulation")):
+                           ("benchmark", "common model families on the same split; --simulate for the simulation"),
+                           ("knowledge", "matchup study: Smogon statistics, damage calc, rules, written analyses; model 8")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -832,6 +904,12 @@ def main(argv=None) -> int:
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
+        if name == "knowledge":
+            s.add_argument("--smogon", type=Path, required=True,
+                           help="folder from scripts/smogon_download.R (reads its chaos/ subfolder)")
+            s.add_argument("--seeds", type=int, default=3)
+            s.add_argument("--model8-only", action="store_true", help="skip the ridge, lead and piloting tables")
+            s.add_argument("--synergy-only", action="store_true", help="only the synergy / matchup split")
     a = p.parse_args(argv)
     log = _logger(a.out)
     t0 = time.time()
@@ -839,7 +917,7 @@ def main(argv=None) -> int:
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
      "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
-     "benchmark": cmd_benchmark}[a.cmd](a, log)
+     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

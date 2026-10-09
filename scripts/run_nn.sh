@@ -31,4 +31,10 @@ python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simu
 # the Bradley-Terry model of analysis/model.qmd refitted on the same split, for the comparison
 python scripts/bt_export.py 2026regf outputs/nn/2026regf/bt_games.csv
 Rscript scripts/bt_comparison.R outputs/nn/2026regf
+# the matchup study and model 8 (needs `Rscript scripts/smogon_download.R smogon` and `npm install` in calc/)
+if [ -d smogon/chaos ]; then
+  for reg in "${regs[@]}"; do
+    python -m vgcnn knowledge --regulation "$reg" --out "outputs/nn/$reg" --smogon smogon
+  done
+fi
 Rscript -e 'rmarkdown::render("analysis/nn_results.qmd")'

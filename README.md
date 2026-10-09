@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 27 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 30 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -86,6 +86,7 @@ data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse downlo
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
 data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
 scripts/run_nn.sh  Refits every neural model and renders the results notebook
+calc/              Node scripts around the Smogon damage calculator (npm install inside calc/)
 outputs/nn/        Fitted models, metrics and rating tables from `python -m vgcnn` (git-ignored, reproducible)
 docs/              data-inventory.md, bradley-terry-notes.md, model notes (LaTeX), intro draft, reference PDFs
 ```
@@ -164,7 +165,11 @@ python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf   # mo
 python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf   # ridge / factorization machine / boosted trees vs model 1
 python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --gbdt-parts   # where the trees' gain comes from
 python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simulate     # simulation with known interactions
+python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # matchup study + model 8
 ```
+
+The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_download.R <folder>` (about
+15 minutes and 1 GB) and `cd calc && npm install`.
 
 `bash scripts/run_nn.sh` runs the whole sequence for the four regulations in the results and renders
 `analysis/nn_results.qmd`; `bash scripts/run_nn.sh 2025regg` does one.
@@ -233,6 +238,21 @@ truth (dense or concentrated in common pairs) and scores every model against it.
 neural models' games and split in the layout of `analysis/model.qmd`, reruns that notebook's model
 functions unchanged on it, and saves the test predictions so both analyses are scored on the same games
 (`bt_comparison_predictions.csv`, `bt_comparison_species_scores.csv`, `bt_comparison_summary.csv`).
+
+**Matchup study and model 8** (`knowledge`). Outside knowledge about which Pokémon beat or suit which,
+none of it estimated from our games: the Smogon damage calculator run on every pairing's actual sets
+(`calc/damage_table.mjs`, Smogon's most common spread per species), Smogon's monthly counter rates and
+teammate lift from the months before the validation games (`src/vgcnn/smogon.py`), hand-coded strategy
+interactions (Intimidate, Fake Out, weather and terrain wars, Trick Room, redirection, ...), and who
+beats / partners whom in Smogon's written VGC and Doubles analyses (labelled statements in
+`data/reference/smogon_text_relations.csv`; `src/vgcnn/dex_text.py`). Each source gives every pairing of
+the two teams a matchup value; a game gets 38 antisymmetric summaries (`src/vgcnn/matchups.py`,
+`src/vgcnn/mechanics.py`). They are added to the token ridge model one source at a time
+(`knowledge_ridge.csv`, `knowledge_coefficients.csv`, `knowledge_species_pairs.csv`), split into within-team synergy and cross-team matchups (`knowledge_synergy.csv`); summarised over the
+two leads to measure the lead-vs-lead effect (`knowledge_leads.csv`); player terms test whether piloting
+carries over to later games (`knowledge_piloting.csv`, `knowledge_players.csv`); and model 8 adds them,
+plus a small network of each meeting's damage dealt and taken, speed order and Smogon and written
+scores, to model 1 (`knowledge_model8.csv`, `knowledge_pair_surface.csv`).
 
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating
