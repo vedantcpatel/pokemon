@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 32 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 33 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -167,6 +167,7 @@ python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --gbdt
 python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simulate     # simulation with known interactions
 python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # matchup study + model 8
 python -m vgcnn best      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # best models, saved in best/
+python -m vgcnn btprior   --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # Bradley-Terry with informative priors
 ```
 
 The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_download.R <folder>` (about
@@ -265,7 +266,9 @@ LightGBM text, networks as torch state dicts, stack weights and standardisation 
 the summaries in `best_summaries.parquet`, every game's predictions in `best_predictions.parquet`);
 `--check-saved` reloads them and rescores every game. Writes `best_models.csv` and, where
 `bt_comparison_predictions.csv` exists, `best_vs_bradley_terry.csv`. Ideas for giving the Bradley–Terry
-model informative priors from the same sources: `docs/bt-priors.md`.
+model informative priors from the same sources: `docs/bt-priors.md`; `btprior` fits that model at its
+posterior mode on all games (`btprior.csv`, `btprior_species.csv`, `btprior_pairs.csv`,
+`btprior_prior_terms.csv`, and `btprior_bt_games.csv` on the games `analysis/model.qmd` covers).
 
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating

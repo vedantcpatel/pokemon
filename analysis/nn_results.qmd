@@ -1661,6 +1661,77 @@ if (has("2026regf", "best_vs_bradley_terry.csv")) {
    These are the closest games in the data (two teams of the same fifteen staples), so every model does
    worse on them than on all games.
 
+# The Bradley–Terry model with informative priors
+
+**The idea** (`docs/bt-priors.md`). Keep the Bradley–Terry structure of `analysis/model.qmd` (a
+strength per species, a term per pair of species on the same team, a term per pair across the teams) but
+centre each term's prior on what the outside sources say instead of on zero:
+
+$$\beta_i \sim N(x_i^\top\gamma, \tau_\beta^2), \qquad \theta_{ab} \sim N(s_{ab}^\top\kappa, \tau_\theta^2), \qquad \delta_{ab} \sim N(m_{ab}^\top\lambda, \tau_\delta^2)$$
+
+with $x_i$ the base stats, types and Smogon usage of species *i*, $s_{ab}$ Smogon's teammate lift and the
+written analyses' partner statements, and $m_{ab}$ the damage exchange, one-on-one winner, speed order,
+Smogon counter score and written-analysis verdict, averaged over the training games in which the two
+species met. Writing each term as prior mean plus departure makes the posterior mode a penalised
+logistic regression with one penalty per block; the τs are chosen on the validation games. Fitted on all
+games of each regulation, so every species and every pair seen 30+ times has a term.
+
+```{r}
+#| label: btprior-table
+#| results: asis
+bp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "btprior.csv"))], ~ rd(.x, "btprior.csv") |> mutate(regulation = .x))
+if (nrow(bp) > 0) {
+  print(kable(bp |> transmute(regulation, model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                              `minus BT with pairs` = sprintf("%+.4f [%+.4f, %+.4f]", minus_bt_pairs, lo, hi)),
+              caption = "Test games; paired against the ridge Bradley-Terry model with zero-centred pair terms, fitted on all games"))
+  cat("\n")
+}
+if (has("2026regf", "btprior_bt_games.csv")) {
+  print(kable(rd("2026regf", "btprior_bt_games.csv") |>
+                transmute(model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
+                          `minus model.qmd` = if_else(is.na(minus_model_qmd), "", sprintf("%+.4f [%+.4f, %+.4f]", minus_model_qmd, lo, hi))),
+              caption = "2026 F: the 366 test games the Bradley-Terry model of model.qmd covers"))
+}
+```
+
+```{r}
+#| label: btprior-terms
+if (has("2026regf", "btprior_prior_terms.csv")) {
+  rd("2026regf", "btprior_prior_terms.csv") |>
+    filter(str_detect(term, "lambda|kappa")) |>
+    mutate(term = fct_reorder(term, coef_per_sd)) |>
+    ggplot(aes(coef_per_sd, term)) +
+    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
+    geom_col(fill = "steelblue") +
+    labs(title = "What the pair priors are made of (2026 F)",
+         subtitle = "prior-mean weights per standard deviation of each source, summed over a game's pairings",
+         x = "log-odds per SD", y = NULL)
+}
+```
+
+**Reading.**
+
+1. **Fitting the Bradley–Terry model on all games, with priors, takes it from coin flip to useful.** On the
+   games the `model.qmd` fit covers, the full prior model is better by 0.0096 [0.0004, 0.019] in 2026 F;
+   most of that comes from using all games rather than 2 % of them.
+2. **On all games, the priors do not reliably help at the species level.** With 130,000–190,000 training
+   games the common species and pairs are estimated well from the data alone: the full prior model is
+   0.0011 better in 2025 I, no different in 2026 F and 2025 H, and 0.0011 worse in 2025 G, against the
+   same model with zero-centred pair terms. Pair terms themselves help everywhere (0.003–0.004 over
+   species only). The prior weights do say which sources the data
+   agree with: the damage exchange, speed order and Smogon counter rates carry the pair priors, and Smogon
+   teammate lift the within-team ones. The prior on species strength (base stats, types, usage) changes
+   nothing measurable on its own, and for species with only a few dozen games it extrapolates oddly (some
+   unevolved Psychic types get high prior strengths), a sign that those covariates are a weak description
+   of what makes a species strong.
+3. **Species are not enough.** The best species-level Bradley–Terry model (0.682) is still behind model 1
+   (0.680) and the best model with additive strengths (0.674): items, moves and tera types, and the matchup
+   summaries computed from the actual sets, matter beyond the species.
+4. **Where priors would matter most** is where data are thin: new regulations, rare species, and the
+   Bradley–Terry inference itself (intervals for β, θ and δ). A full Bayesian fit (`brms` or Stan, as in
+   the notes) would give those intervals; the posterior-mode version here shows the point estimates are
+   sensible and where the gain is.
+
 # Checks
 
 ## Calibration

@@ -889,6 +889,30 @@ def cmd_best(a, log):
         log(bt.round(4).to_string(index=False))
 
 
+def cmd_btprior(a, log):
+    """The Bradley-Terry model with informative priors from the matchup sources (docs/bt-priors.md)."""
+    from . import knowledge
+    from .btprior import run
+    ds = _dataset(a, log)
+    b = knowledge.build(ds, a.smogon, a.out / "calc", log=log)
+    bt_path = a.out / "bt_comparison_predictions.csv"
+    bt = pd.read_csv(bt_path) if bt_path.exists() else None
+    ref = Path(__file__).resolve().parents[2] / "data" / "reference" / "species.csv"
+    table, sub, sp_tab, pair_tab, prior_tab, preds = run(ds, b, ref, log=log, bt=bt)
+    table.to_csv(a.out / "btprior.csv", index=False)
+    if sub is not None:
+        sub.to_csv(a.out / "btprior_bt_games.csv", index=False)
+    sp_tab.to_csv(a.out / "btprior_species.csv", index=False)
+    pair_tab.to_csv(a.out / "btprior_pairs.csv", index=False)
+    prior_tab.to_csv(a.out / "btprior_prior_terms.csv", index=False)
+    te = ds.idx("test")
+    pd.DataFrame({"battle_id": ds.battle_id[te], "y": ds.y[te], **{k: v[te] for k, v in preds.items()}}) \
+        .to_csv(a.out / "btprior_test_predictions.csv", index=False)
+    log(table.round(4).to_string(index=False))
+    if sub is not None:
+        log(sub.round(4).to_string(index=False))
+
+
 def metrics_of(p, y):
     from .train import metrics
     return metrics(p, y)
@@ -911,7 +935,8 @@ def main(argv=None) -> int:
                            ("blackbox", "model 7: black-box predictor; --search tunes inputs and size"),
                            ("benchmark", "common model families on the same split; --simulate for the simulation"),
                            ("knowledge", "matchup study: Smogon statistics, damage calc, rules, written analyses; model 8"),
-                           ("best", "best models with and without additive Pokémon strengths, saved; vs Bradley-Terry")):
+                           ("best", "best models with and without additive Pokémon strengths, saved; vs Bradley-Terry"),
+                           ("btprior", "Bradley-Terry model with informative priors on species and pair terms")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -948,6 +973,8 @@ def main(argv=None) -> int:
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
+        if name == "btprior":
+            s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
         if name == "best":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
             s.add_argument("--seeds", type=int, default=3)
@@ -966,7 +993,7 @@ def main(argv=None) -> int:
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
      "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
-     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best}[a.cmd](a, log)
+     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best, "btprior": cmd_btprior}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

@@ -308,3 +308,14 @@ def test_best_save_and_reload(ds, tmp_path):
     again = load_and_predict(ds, F, extra, ctx, P, tmp_path / "best")
     for k, v in again.items():
         assert np.allclose(v, preds[k], atol=1e-4), k
+
+
+def test_btprior_pair_means_antisymmetric(ds):
+    from vgcnn.btprior import species_pair_means, SOURCES
+    rng = np.random.default_rng(2)
+    ds = ds.subset(np.arange(ds.n()))
+    ds.split[:] = "train"
+    mats = {k: rng.normal(size=(ds.n(), 6, 6)) for k in SOURCES}
+    M = species_pair_means(ds, mats)
+    for k in SOURCES:
+        assert np.allclose(M[k], -M[k].T)
