@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 30 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 32 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -166,6 +166,7 @@ python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf   # ri
 python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --gbdt-parts   # where the trees' gain comes from
 python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simulate     # simulation with known interactions
 python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # matchup study + model 8
+python -m vgcnn best      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # best models, saved in best/
 ```
 
 The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_download.R <folder>` (about
@@ -253,6 +254,18 @@ two leads to measure the lead-vs-lead effect (`knowledge_leads.csv`); player ter
 carries over to later games (`knowledge_piloting.csv`, `knowledge_players.csv`); and model 8 adds them,
 plus a small network of each meeting's damage dealt and taken, speed order and Smogon and written
 scores, to model 1 (`knowledge_model8.csv`, `knowledge_pair_surface.csv`).
+
+**Best models** (`best`). Everything that helped, in two versions: *with* additive Pokémon strengths
+(ridge with tokens, conjunctions and species-pair terms; boosted trees on both sheets; model 1 + the
+matchup summaries + learned pairing terms) and *without* (the same three kinds on the 38 matchup
+summaries only, no term for any particular Pokémon). The three kinds are stacked by a logistic regression
+on their validation log-odds, from the sheets alone and with player information (Elo, earlier record,
+Bo3 score, a term per player). Everything fitted is saved in `best/` (ridge models as pickles, trees as
+LightGBM text, networks as torch state dicts, stack weights and standardisation in `best_meta.json`,
+the summaries in `best_summaries.parquet`, every game's predictions in `best_predictions.parquet`);
+`--check-saved` reloads them and rescores every game. Writes `best_models.csv` and, where
+`bt_comparison_predictions.csv` exists, `best_vs_bradley_terry.csv`. Ideas for giving the Bradley–Terry
+model informative priors from the same sources: `docs/bt-priors.md`.
 
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating

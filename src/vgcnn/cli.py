@@ -15,6 +15,7 @@
     python -m vgcnn blackbox  --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf [--simulate]
     python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
+    python -m vgcnn best      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -57,6 +58,11 @@ knowledge  the matchup study: per-game summaries of who beats and who suits whom
            leads (knowledge_leads.csv); player terms for piloting (knowledge_piloting.csv,
            knowledge_players.csv); and model 8, model 1 plus learned pairing terms (knowledge_model8.csv,
            knowledge_pair_surface.csv)
+best       the best pre-game models: with additive Pokémon strengths (ridge with pair terms, boosted
+           trees, model 1 + summaries) and without (the same kinds on the matchup summaries only), each
+           stacked on validation, with and without player information; saved under best/ with every
+           game's predictions; best_models.csv, and best_vs_bradley_terry.csv on the games the
+           Bradley-Terry model covers (needs bt_comparison_predictions.csv)
 """
 
 from __future__ import annotations
@@ -846,6 +852,43 @@ def cmd_knowledge(a, log):
     pd.DataFrame({"battle_id": ds.battle_id[te], "y": y, **avg}).to_csv(a.out / "knowledge_model8_predictions.csv", index=False)
 
 
+def cmd_best(a, log):
+    """The best pre-game models with and without additive Pokémon strengths, saved under <out>/best/."""
+    from . import knowledge
+    from .best import fit_all, save, evaluate, compare_bt, player_design
+    from .blackbox import context_features
+    torch.set_num_threads(2)
+    ds = _dataset(a, log)
+    b = knowledge.build(ds, a.smogon, a.out / "calc", log=log)
+    F = b["summary"]
+    tr = ds.idx("train")
+    Z = ((F - F.iloc[tr].mean()) / F.iloc[tr].std().replace(0, 1)).fillna(0.0).to_numpy(np.float32)
+    extra = {"summary": Z, "psi": b["psi"], "chi": b["chi"]}
+    del b
+    ctx = context_features(ds, processed=a.processed)
+    P, names = player_design(ds, processed=a.processed)
+    if a.check_saved:
+        from .best import load_and_predict
+        new = load_and_predict(ds, F, extra, ctx, P, a.out / "best")
+        old = pd.read_parquet(a.out / "best" / "best_predictions.parquet")
+        for k, v in new.items():
+            log(f"{k}: largest difference from the saved predictions {np.abs(v - old[k].to_numpy()).max():.2e}")
+        return
+    preds, saved = fit_all(ds, F, extra, ctx, P, a.out, seeds=a.seeds, epochs=a.epochs, log=log)
+    save(saved, preds, ds, a.out, names)
+    F.astype(np.float32).assign(battle_id=ds.battle_id).to_parquet(a.out / "best" / "best_summaries.parquet")
+    ref_path = a.out / "knowledge_model8_predictions.csv"
+    ref = pd.read_csv(ref_path) if ref_path.exists() else None
+    tab = evaluate(preds, ds, ref)
+    tab.to_csv(a.out / "best_models.csv", index=False)
+    log(tab.round(4).to_string(index=False))
+    bt_path = a.out / "bt_comparison_predictions.csv"
+    if bt_path.exists():
+        bt = compare_bt(preds, ds, pd.read_csv(bt_path))
+        bt.to_csv(a.out / "best_vs_bradley_terry.csv", index=False)
+        log(bt.round(4).to_string(index=False))
+
+
 def metrics_of(p, y):
     from .train import metrics
     return metrics(p, y)
@@ -867,7 +910,8 @@ def main(argv=None) -> int:
                            ("seeds", "synergy, team-vs-team and leads models refitted with more seeds"),
                            ("blackbox", "model 7: black-box predictor; --search tunes inputs and size"),
                            ("benchmark", "common model families on the same split; --simulate for the simulation"),
-                           ("knowledge", "matchup study: Smogon statistics, damage calc, rules, written analyses; model 8")):
+                           ("knowledge", "matchup study: Smogon statistics, damage calc, rules, written analyses; model 8"),
+                           ("best", "best models with and without additive Pokémon strengths, saved; vs Bradley-Terry")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -904,6 +948,11 @@ def main(argv=None) -> int:
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
+        if name == "best":
+            s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
+            s.add_argument("--seeds", type=int, default=3)
+            s.add_argument("--check-saved", action="store_true",
+                           help="reload the saved models, rescore every game and compare with the saved predictions")
         if name == "knowledge":
             s.add_argument("--smogon", type=Path, required=True,
                            help="folder from scripts/smogon_download.R (reads its chaos/ subfolder)")
@@ -917,7 +966,7 @@ def main(argv=None) -> int:
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
      "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
-     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge}[a.cmd](a, log)
+     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

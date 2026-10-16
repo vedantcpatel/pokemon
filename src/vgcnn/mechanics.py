@@ -208,10 +208,8 @@ def _per_mon(f: Dict[str, np.ndarray], dex: dict, speed: np.ndarray) -> Dict[str
 
     def weather_of(s, i, a, m_):
         w = WEATHER_SET.get(a)
-        if w is None:
-            for m in ms(m_):
-                if m in WEATHER_MOVE:
-                    w = WEATHER_MOVE[m]
+        if w is None:                         # the first weather move in the sheet's order
+            w = next((WEATHER_MOVE[m] for m in m_.split(",") if m in WEATHER_MOVE), None)
         return w
 
     def abuses(s, i, a, m_):

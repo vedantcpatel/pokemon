@@ -39,10 +39,14 @@ def swap_psi(psi: torch.Tensor) -> torch.Tensor:
 
 class KnowledgeNet(nn.Module):
     def __init__(self, vocab_sizes: Dict[str, int], n_side_groups: int, n_summary: int, hidden=16,
-                 use_pairs=True, use_summary=True):
+                 use_pairs=True, use_summary=True, use_base=True):
         super().__init__()
         self.base = AdditiveRatingNet(vocab_sizes, n_side_groups)
-        self.use_pairs, self.use_summary = use_pairs, use_summary
+        self.use_pairs, self.use_summary, self.use_base = use_pairs, use_summary, use_base
+        if not use_base:                      # no strength per Pokémon: keep only the base's side term
+            for p in self.base.parameters():
+                p.requires_grad_(False)
+            self.base.side_bias.weight.requires_grad_(True)
         self.lin = nn.Linear(n_summary, 1, bias=False)
         nn.init.zeros_(self.lin.weight)
         self.g = nn.Sequential(nn.Linear(len(PSI), hidden), nn.Tanh(), nn.Linear(hidden, 1))
@@ -52,7 +56,7 @@ class KnowledgeNet(nn.Module):
         return (self.g(psi) - self.g(swap_psi(psi))).squeeze(-1)
 
     def forward(self, b) -> torch.Tensor:
-        out = self.base(b)
+        out = self.base(b) if self.use_base else self.base.offset(b)
         if self.use_summary:
             out = out + self.lin(b["summary"]).squeeze(-1)
         if self.use_pairs:
@@ -82,8 +86,9 @@ def fit_knowledge(ds: Dataset, extra: Dict[str, np.ndarray], seed=0, epochs=30, 
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     model = KnowledgeNet({k: len(v) for k, v in ds.vocab.items()}, len(ds.side_groups),
                          extra["summary"].shape[1], **kw)
-    scalars = [p for n, p in model.named_parameters() if "side_bias" in n or n.startswith("lin.")]
-    rest = [p for n, p in model.named_parameters() if not ("side_bias" in n or n.startswith("lin."))]
+    trainable = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    scalars = [p for n, p in trainable if "side_bias" in n or n.startswith("lin.")]
+    rest = [p for n, p in trainable if not ("side_bias" in n or n.startswith("lin."))]
     opt = torch.optim.AdamW([{"params": rest, "weight_decay": weight_decay},
                              {"params": scalars, "weight_decay": 0.0}], lr=lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)

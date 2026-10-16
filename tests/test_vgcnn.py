@@ -262,3 +262,49 @@ def test_knowledge_net_antisymmetric(ds):
     s["chi"] = b["chi"].flip(1)
     with torch.no_grad():
         assert torch.allclose(model(b), -model(s), atol=1e-5)
+
+
+def test_best_members(ds):
+    from scipy import sparse
+    from vgcnn.best import ridge_member, gbdt_member, network_member, stack, side_groups
+    from vgcnn.benchmark import design
+    rng = np.random.default_rng(0)
+    ds = ds.subset(np.tile(np.arange(ds.n()), 5))
+    n = ds.n()
+    ds.y[:] = np.arange(n) % 2
+    ds.split[:] = np.where(np.arange(n) < 12, "train", np.where(np.arange(n) < 16, "valid", "test"))
+    Z = rng.normal(size=(n, 3)).astype(np.float32)
+    m, X, e = ridge_member(ds, [design(ds, "tokens"), sparse.csr_matrix(Z)], (1.0,))
+    assert m.predict_proba(X).shape == (n, 2)
+    m, X, e = ridge_member(ds, [sparse.csr_matrix(Z), side_groups(ds)], (1.0,))
+    for tokens in (True, False):
+        bst, p, info = gbdt_member(ds, Z, tokens=tokens, rounds=5)
+        assert p.shape == (n,) and np.all((p > 0) & (p < 1))
+    extra = {"summary": Z, "psi": rng.normal(size=(n, 6, 6, 5)).astype(np.float32),
+             "chi": rng.normal(size=(n, 2, 15, 2)).astype(np.float32)}
+    for use_base in (True, False):
+        states, p = network_member(ds, extra, use_base=use_base, seeds=1, epochs=1, log=lambda *a: None)
+        assert p.shape == (n,)
+    w, ps, pa = stack({"a": np.full(n, 0.6), "b": np.full(n, 0.4) + 0.01 * np.arange(n)}, ds)
+    assert set(w) == {"a", "b"} and ps.shape == (n,)
+
+
+def test_best_save_and_reload(ds, tmp_path):
+    import pandas as pd
+    from scipy import sparse
+    from vgcnn.best import fit_all, save, load_and_predict
+    rng = np.random.default_rng(1)
+    ds = ds.subset(np.tile(np.arange(ds.n()), 5))
+    n = ds.n()
+    ds.y[:] = np.arange(n) % 2
+    ds.split[:] = np.where(np.arange(n) < 12, "train", np.where(np.arange(n) < 16, "valid", "test"))
+    F = pd.DataFrame(rng.normal(size=(n, 3)), columns=["a", "b", "c"])
+    extra = {"summary": F.to_numpy(np.float32), "psi": rng.normal(size=(n, 6, 6, 5)).astype(np.float32),
+             "chi": rng.normal(size=(n, 2, 15, 2)).astype(np.float32)}
+    ctx = {"side": rng.normal(size=(n, 2, 5)).astype(np.float32), "shared": np.zeros((n, 2), np.float32)}
+    P = sparse.csr_matrix(rng.choice([-1.0, 0.0, 1.0], size=(n, 4)))
+    preds, saved = fit_all(ds, F, extra, ctx, P, tmp_path, seeds=1, epochs=1, log=lambda *a: None)
+    save(saved, preds, ds, tmp_path, ["p1", "p2", "p3", "p4"])
+    again = load_and_predict(ds, F, extra, ctx, P, tmp_path / "best")
+    for k, v in again.items():
+        assert np.allclose(v, preds[k], atol=1e-4), k
