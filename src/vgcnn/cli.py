@@ -876,6 +876,8 @@ def cmd_best(a, log):
         return
     preds, saved = fit_all(ds, F, extra, ctx, P, a.out, seeds=a.seeds, epochs=a.epochs, log=log)
     save(saved, preds, ds, a.out, names)
+    import shutil
+    shutil.rmtree(a.out / "best_partial", ignore_errors=True)
     F.astype(np.float32).assign(battle_id=ds.battle_id).to_parquet(a.out / "best" / "best_summaries.parquet")
     ref_path = a.out / "knowledge_model8_predictions.csv"
     ref = pd.read_csv(ref_path) if ref_path.exists() else None

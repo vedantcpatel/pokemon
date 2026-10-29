@@ -22,6 +22,7 @@ the same regulation from the saved files.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import pickle
 import time
@@ -207,25 +208,47 @@ def fit_all(ds: Dataset, F: pd.DataFrame, extra: Dict[str, np.ndarray], ctx: Dic
     preds: Dict[str, np.ndarray] = {}
     saved: Dict[str, object] = {"summaries": list(F.columns), "standardise": zinfo}
     t0 = time.time()
+    # each finished member is kept in <out>/best_partial/ so an interrupted run picks up where it stopped;
+    # the folder is cleared when the summaries differ from the ones it was written for
+    part_dir = Path(out) / "best_partial"; part_dir.mkdir(parents=True, exist_ok=True)
+    stamp = hashlib.sha1(np.ascontiguousarray(Z).tobytes()).hexdigest()
+    if (part_dir / "stamp.txt").exists() and (part_dir / "stamp.txt").read_text() != stamp:
+        for f in part_dir.glob("*.pkl"):
+            f.unlink()
+    (part_dir / "stamp.txt").write_text(stamp)
 
     def note(name, p, extra_info=""):
         va, te = ds.idx("valid"), ds.idx("test")
         log(f"{name}: valid {metrics(p[va], ds.y[va])['logloss']:.4f}  test {metrics(p[te], ds.y[te])['logloss']:.4f}"
             f"  {extra_info}  ({(time.time() - t0) / 60:.0f} min)")
 
+    def member(name, fit):
+        f = part_dir / f"{_slug(name)}.pkl"
+        if f.exists():
+            obj, p, info = pickle.load(open(f, "rb"))
+            info = f"{info} (from an earlier run)"
+        else:
+            obj, p, info = fit()
+            pickle.dump((obj, p, info), open(f, "wb"))
+        preds[name] = p; saved[name] = obj; note(name, p, info)
+
     for name in RIDGE_BLOCKS:
-        X = _ridge_X(name, ds, parts)
-        m, e = fit_ridge(X, ds, Cs=CS_TOKENS if name.startswith("with") and not name.startswith("without") else CS_FEATURES)
-        preds[name] = m.predict_proba(X)[:, 1]; saved[name] = m
-        note(name, preds[name], f"C {e['C']}")
-    del X
+        def fit_one(name=name):
+            X = _ridge_X(name, ds, parts)
+            m, e = fit_ridge(X, ds, Cs=CS_TOKENS if name.startswith("with") and not name.startswith("without") else CS_FEATURES)
+            return m, m.predict_proba(X)[:, 1], f"C {e['C']}"
+        member(name, fit_one)
     for name, (tokens, players, leaves) in TREES.items():
-        bst, p, info = gbdt_member(ds, Z, tokens=tokens, ctx_side=ctx["side"] if players else None, num_leaves=leaves)
-        preds[name] = p; saved[name] = bst.model_to_string(); note(name, p, str(info))
+        def fit_one(tokens=tokens, players=players, leaves=leaves):
+            bst, p, info = gbdt_member(ds, Z, tokens=tokens, ctx_side=ctx["side"] if players else None, num_leaves=leaves)
+            return bst.model_to_string(), p, str(info)
+        member(name, fit_one)
     for name, use_base in NETWORKS.items():
-        states, p = network_member(ds, dict(extra, summary=Z), use_base=use_base, seeds=seeds, epochs=epochs,
-                                   log=lambda *a: None)
-        preds[name] = p; saved[name] = states; note(name, p)
+        def fit_one(use_base=use_base):
+            states, p = network_member(ds, dict(extra, summary=Z), use_base=use_base, seeds=seeds, epochs=epochs,
+                                       log=lambda *a: None)
+            return states, p, ""
+        member(name, fit_one)
 
     weights = {}
     for name, members in GROUPS.items():
