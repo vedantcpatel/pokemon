@@ -319,3 +319,25 @@ def test_btprior_pair_means_antisymmetric(ds):
     M = species_pair_means(ds, mats)
     for k in SOURCES:
         assert np.allclose(M[k], -M[k].T)
+
+
+def test_field_and_bring_features_symmetric():
+    from vgcnn.mechanics import game_field, FIELD_KINDS
+    from vgcnn.bringfeat import bring_features
+    rng = np.random.default_rng(3)
+    n = 50
+    flags = {f"set_{w}": (rng.random((n, 2, 6)) < 0.08).astype(float) for w in FIELD_KINDS["weather"]}
+    speed = rng.integers(50, 200, size=(n, 2, 6)).astype(float)
+    swapped = {k: v[:, ::-1] for k, v in flags.items()}
+    assert (game_field(flags, speed, FIELD_KINDS["weather"]) == game_field(swapped, speed[:, ::-1], FIELD_KINDS["weather"])).all()
+    one = {f"set_{w}": np.zeros((1, 2, 6)) for w in FIELD_KINDS["weather"]}
+    one["set_rain"][0, 0, 5] = 1; one["set_sun"][0, 1, 5] = 1           # A sets rain, B sets sun
+    spe = np.full((1, 2, 6), 100.0); spe[0, 0, 5] = 60; spe[0, 1, 5] = 150
+    assert game_field(one, spe, FIELD_KINDS["weather"])[0] == FIELD_KINDS["weather"].index("rain")   # slower setter's
+    spe[0, 0, 5] = 200
+    assert game_field(one, spe, FIELD_KINDS["weather"])[0] == FIELD_KINDS["weather"].index("sun")
+    m = {"x": rng.normal(size=(n, 6, 6))}
+    b, l = rng.random((n, 2, 6)), rng.random((n, 2, 6))
+    a = bring_features(m, b, l)
+    s = bring_features({"x": -m["x"].transpose(0, 2, 1)}, b[:, ::-1], l[:, ::-1])
+    assert np.allclose(a.to_numpy(), -s.to_numpy())

@@ -1575,7 +1575,9 @@ if (nrow(pp) > 0) {
 
 # The best models, with and without additive strengths
 
-**What is being built.** Everything that helped so far, put together, in two versions:
+**What is being built.** Everything that helped so far, put together, in two versions (the matchup
+summaries here also include the weather-aware and expected-bring ones described in the reading below,
+54 in all):
 
 - *With additive strengths*: every Pokémon on a sheet has its own strength (Bradley–Terry-like main
   effects for species, item, ability, tera type and moves), plus the 38 matchup and synergy summaries,
@@ -1644,22 +1646,30 @@ if (has("2026regf", "best_vs_bradley_terry.csv")) {
 
 **Reading.**
 
-1. **With additive strengths, from the sheets alone, the best model improves on model 1 by 0.0048–0.0058**
-   in every regulation (test log-loss 0.663–0.680, accuracy 56–58 %), every interval excluding zero. The
+1. **With additive strengths, from the sheets alone, the best model improves on model 1 by 0.0050–0.0063**
+   in every regulation (test log-loss 0.662–0.679, accuracy 56–58.5 %), every interval excluding zero. The
    stack and the equal-weight average agree within 0.0005, so the stack is not fitting the validation
    games. This is about as far as the two sheets go: the outcome stays close to a coin flip.
-2. **Without additive strengths it is 0.003–0.011 worse than model 1.** How the two sheets meet explains
-   most of what model 1 knows (accuracy 54–55 % against 55–58 %), but the Pokémon's own strength is not
-   fully a matchup quantity, least of all in the restricted formats (2025 G and I), where a few
-   restricted legendaries are strong against everything.
+2. **Without additive strengths it is 0.002–0.011 worse than model 1** (in 2025 H the interval reaches
+   zero). How the two sheets meet explains most of what model 1 knows (accuracy 54–56 % against 55–58 %),
+   but the Pokémon's own strength is not fully a matchup quantity, least of all in the restricted formats
+   (2025 G and I), where a few restricted legendaries are strong against everything.
 3. **Player information is worth four to five times as much as everything on the sheets.** With Elo, the
-   players' earlier records, the Bo3 score and a term per player, the best model reaches 59.5–61.9 %
-   accuracy (0.022–0.028 better than model 1); without additive strengths, 58.7–61.1 %.
+   players' earlier records, the Bo3 score and a term per player, the best model reaches 59.6–61.9 %
+   accuracy (0.022–0.029 better than model 1); without additive strengths, 58.5–61.0 %.
 4. **Against the current Bradley–Terry model**, on the 2026 F games it covers, the best model with
-   additive strengths is better by 0.015 [0.006, 0.025] from the sheets alone and by 0.030 with the
+   additive strengths is better by 0.014 [0.005, 0.024] from the sheets alone and by 0.029 with the
    players; the version without additive strengths is no different from it (−0.004, interval across zero).
    These are the closest games in the data (two teams of the same fifteen staples), so every model does
    worse on them than on all games.
+5. **Weather, terrain and expected brings.** The summaries were extended with the damage and speed
+   tables redone under the weather and terrain each game will have (whoever sets one, the slower setter
+   if both do; Swift Swim, Chlorophyll and the like double Speed), and with the matchups weighted by
+   model 3's predicted chances that each Pokémon is brought and leads (from the sheets alone, cross-fitted
+   on the training games). On their own each adds about as much as the plain damage tables (0.0028 over
+   the token model in 2026 F, against 0.0026), and all summaries together reach 0.0037 instead of 0.0031.
+   In the best models the gain is small: 0.0002–0.0005 with additive strengths and 0.0006–0.0011 without,
+   which is consistent with the sheets being close to exhausted.
 
 # The Bradley–Terry model with informative priors
 

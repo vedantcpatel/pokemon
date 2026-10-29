@@ -12,7 +12,8 @@ From the 6x6 damage tables each game gets cross-team features (see ``matchups.su
   calc_1v1      +1 if a would win a one-on-one (fewer hits to KO, or the same and faster), -1 if b would
   calc_ohko     a one-hit KOs b minus b one-hit KOs a
   speed_edge    a outspeeds b (+1) or b outspeeds a (-1)
-and hand-coded interactions between known team strategies (``rule_features``).
+and hand-coded interactions between known team strategies (``rule_features``), and the same damage and
+speed tables redone under the weather and terrain each game will have (``field_features``).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import json
 import subprocess
 from collections import Counter
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -345,6 +346,100 @@ def _shared_weakness(sp: np.ndarray, ab: np.ndarray, dex: dict) -> np.ndarray:
     return tot.max(1)
 
 
+# ----------------------------------------------------------------------------- weather and terrain
+
+FIELD_KINDS = {"weather": ["sun", "rain", "sand", "snow"], "terrain": ["electric", "psychic", "grassy", "misty"]}
+SPEED_ABILITY = {"swiftswim": "rain", "chlorophyll": "sun", "sandrush": "sand", "slushrush": "snow",
+                 "surgesurfer": "electric"}
+
+
+def game_field(flags: Dict[str, np.ndarray], speed: np.ndarray, kinds: List[str]) -> np.ndarray:
+    """The weather (or terrain) in force for each game: the one side's if only one side sets one, the
+    slower setter's if both do (it comes in last), none on a speed tie.  Returns an index into kinds
+    or -1, and is the same whichever team is called A."""
+    n = speed.shape[0]
+    side_kind = np.full((n, 2), -1); side_spe = np.full((n, 2), np.inf)
+    for k, w in enumerate(kinds):
+        for s in range(2):
+            setters = flags[f"set_{w}"][:, s] > 0
+            spe = np.where(setters, speed[:, s], np.inf).min(1)
+            take = setters.any(1) & (spe < side_spe[:, s])
+            side_kind[take, s] = k; side_spe[take, s] = spe[take]
+    a, b = side_kind[:, 0], side_kind[:, 1]
+    out = np.where(a < 0, b, np.where(b < 0, a, -1))
+    both = (a >= 0) & (b >= 0)
+    slower = np.where(side_spe[:, 0] < side_spe[:, 1], a, np.where(side_spe[:, 0] > side_spe[:, 1], b, -1))
+    out = np.where(both, np.where(a == b, a, slower), out)
+    return out
+
+
+def _unit_vectors(dex: dict, keys: dict, info: dict):
+    sp = dex["species"]
+    a_type = np.array([x["type"] for x in info["attackers"]], dtype=object)
+    a_cat = np.array([x["category"] for x in info["attackers"]], dtype=object)
+    a_move = np.array([k[3] for k in keys["attackers"]], dtype=object)
+    a_ground = np.array([("Flying" not in sp.get(k[0], {}).get("types", [])) and k[2] != "levitate"
+                         for k in keys["attackers"]])
+    d_types = [set(sp.get(k[0], {}).get("types", [])) for k in keys["defenders"]]
+    d_ground = np.array([("Flying" not in t) and k[2] != "levitate" for t, k in zip(d_types, keys["defenders"])])
+    d_rock = np.array(["Rock" in t for t in d_types]); d_ice = np.array(["Ice" in t for t in d_types])
+    return a_type, a_cat, a_move, a_ground, d_ground, d_rock, d_ice
+
+
+def field_multiplier(weather: Optional[str], terrain: Optional[str], vec) -> np.ndarray:
+    """(attackers, defenders) damage multipliers for one weather and terrain (main effects only)."""
+    a_type, a_cat, a_move, a_ground, d_ground, d_rock, d_ice = vec
+    row = np.ones(len(a_type)); mat = None
+    if weather == "sun":
+        row *= np.where(a_type == "Fire", 1.5, np.where((a_type == "Water") & (a_move != "hydrosteam"), 0.5, 1.0))
+        row *= np.where(a_move == "hydrosteam", 1.5, 1.0)
+    elif weather == "rain":
+        row *= np.where(a_type == "Water", 1.5, np.where(a_type == "Fire", 0.5, 1.0))
+    if terrain in ("electric", "psychic", "grassy"):
+        t = {"electric": "Electric", "psychic": "Psychic", "grassy": "Grass"}[terrain]
+        row *= np.where((a_type == t) & a_ground, 1.3, 1.0)
+    out = np.outer(row, np.ones(len(d_ground)))
+    if weather == "sand":
+        out *= np.where(np.outer(a_cat == "Special", d_rock), 2 / 3, 1.0)
+    elif weather == "snow":
+        out *= np.where(np.outer(a_cat == "Physical", d_ice), 2 / 3, 1.0)
+    if terrain == "grassy":
+        quake = np.isin(a_move, ["earthquake", "bulldoze", "magnitude"])
+        out *= np.where(np.outer(quake, d_ground), 0.5, 1.0)
+    elif terrain == "misty":
+        out *= np.where(np.outer(a_type == "Dragon", d_ground), 0.5, 1.0)
+    return out.astype(np.float32)
+
+
+def field_features(f, dex, M, info, keys, D, A, speed) -> Tuple[pd.DataFrame, np.ndarray, np.ndarray]:
+    """The damage and speed tables redone under each game's weather and terrain (who sets what and who
+    moves last decide which one is up), summarised like ``calc_features``."""
+    flags = _per_mon(f, dex, speed)
+    w = game_field(flags, speed, FIELD_KINDS["weather"])
+    t = game_field(flags, speed, FIELD_KINDS["terrain"])
+    vec = _unit_vectors(dex, keys, info)
+    dmg = np.zeros(D.shape[:1] + (2, 6, 6), np.float32)
+    for wi in range(-1, 4):
+        for ti in range(-1, 4):
+            rows = np.flatnonzero((w == wi) & (t == ti))
+            if len(rows) == 0:
+                continue
+            mult = field_multiplier(FIELD_KINDS["weather"][wi] if wi >= 0 else None,
+                                    FIELD_KINDS["terrain"][ti] if ti >= 0 else None, vec)
+            dmg[rows] = pair_damage(M * mult, D[rows], A[rows])
+    spd = speed.copy()
+    ab = f["ability"]
+    for a, kind in SPEED_ABILITY.items():
+        on = (w[:, None, None] == FIELD_KINDS["weather"].index(kind)) if kind in FIELD_KINDS["weather"] \
+            else (t[:, None, None] == FIELD_KINDS["terrain"].index(kind))
+        spd = np.where((ab == a) & on, spd * 2, spd)
+    out = calc_features(dmg, spd)
+    out.columns = ["field_" + c for c in out.columns]
+    keep = ["field_calc_damage_mean", "field_calc_damage_answer", "field_calc_damage_holes", "field_calc_1v1_mean",
+            "field_calc_1v1_answer", "field_speed_edge"]
+    return out[keep], dmg, spd
+
+
 def mechanics_features(ds: Dataset, dex: dict, spreads: pd.DataFrame, work: Path, log=print,
                        f: Optional[Dict[str, np.ndarray]] = None) -> pd.DataFrame:
     work = Path(work); work.mkdir(parents=True, exist_ok=True)
@@ -358,7 +453,10 @@ def mechanics_features(ds: Dataset, dex: dict, spreads: pd.DataFrame, work: Path
     speed = spe_unit[np.where(D < 0, len(spe_unit) - 1, D)]
     speed = np.where(np.isnan(speed), np.nanmedian(speed), speed)
     dmg = pair_damage(M, D, A)
-    out = pd.concat([calc_features(dmg, speed), rule_features(f, dex, speed)], axis=1)
+    field, dmg_field, spd_field = field_features(f, dex, M, info, keys, D, A, speed)
+    out = pd.concat([calc_features(dmg, speed), rule_features(f, dex, speed), field], axis=1)
+    np.save(work / f"pair_damage_field_{ds.regulation}.npy", dmg_field.astype(np.float16))
+    np.save(work / f"speed_field_{ds.regulation}.npy", spd_field.astype(np.float32))
     np.save(work / f"pair_damage_{ds.regulation}.npy", dmg.astype(np.float16))
     np.save(work / f"speed_{ds.regulation}.npy", speed.astype(np.float32))
     return out

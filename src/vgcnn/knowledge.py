@@ -38,6 +38,8 @@ def groups(cols) -> Dict[str, list]:
     return {"smogon": [c for c in cols if c.startswith("smogon")],
             "calc": [c for c in cols if c.startswith("calc") or c == "speed_edge"],
             "rules": [c for c in cols if c[:2] in ("x_", "w_")],
+            "field": [c for c in cols if c.startswith("field_")],
+            "bring": [c for c in cols if c.startswith("bring4_") or c.startswith("lead2_")],
             "text": [c for c in cols if c.startswith("text")]}
 
 
@@ -56,7 +58,8 @@ def _text_tables(relations: Path = RELATIONS):
     return dex_text.pair_scores(pd.read_csv(relations))
 
 
-def build(ds: Dataset, smogon_dir: Path, work: Path, relations: Path = RELATIONS, log=print) -> Dict[str, object]:
+def build(ds: Dataset, smogon_dir: Path, work: Path, relations: Path = RELATIONS, log=print,
+          bring: bool = False) -> Dict[str, object]:
     work = Path(work); work.mkdir(parents=True, exist_ok=True)
     f = matchups.sheet_fields(ds)
     sp = f["species"]
@@ -90,6 +93,10 @@ def build(ds: Dataset, smogon_dir: Path, work: Path, relations: Path = RELATIONS
     one = np.where(hA < hB, 1.0, np.where(hA > hB, -1.0, faster))
     mats = {"calc_damage": dealt - taken, "calc_1v1": one, "speed_edge": faster, "smogon_counter": m_sm,
             "text_beats": m_tx}
+    if bring:
+        from .bringfeat import bring_probabilities, bring_features
+        pb, pl = bring_probabilities(ds, work / f"bring_probs_{ds.regulation}.npz", log=log)
+        F = pd.concat([F, bring_features(mats, pb, pl)], axis=1)
     return {"summary": F, "psi": psi, "chi": chi, "mats": mats, "smogon": sm, "species": sp}
 
 

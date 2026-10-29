@@ -256,7 +256,10 @@ carries over to later games (`knowledge_piloting.csv`, `knowledge_players.csv`);
 plus a small network of each meeting's damage dealt and taken, speed order and Smogon and written
 scores, to model 1 (`knowledge_model8.csv`, `knowledge_pair_surface.csv`).
 
-**Best models** (`best`). Everything that helped, in two versions: *with* additive Pokémon strengths
+**Best models** (`best`). The matchup summaries here also include the damage and speed tables redone
+under each game's weather and terrain (`mechanics.field_features`) and the matchups weighted by model 3's
+predicted bring and lead chances, cross-fitted on the training games (`src/vgcnn/bringfeat.py`). Everything
+that helped, in two versions: *with* additive Pokémon strengths
 (ridge with tokens, conjunctions and species-pair terms; boosted trees on both sheets; model 1 + the
 matchup summaries + learned pairing terms) and *without* (the same three kinds on the 38 matchup
 summaries only, no term for any particular Pokémon). The three kinds are stacked by a logistic regression

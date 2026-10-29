@@ -859,7 +859,7 @@ def cmd_best(a, log):
     from .blackbox import context_features
     torch.set_num_threads(2)
     ds = _dataset(a, log)
-    b = knowledge.build(ds, a.smogon, a.out / "calc", log=log)
+    b = knowledge.build(ds, a.smogon, a.out / "calc", log=log, bring=True)
     F = b["summary"]
     tr = ds.idx("train")
     Z = ((F - F.iloc[tr].mean()) / F.iloc[tr].std().replace(0, 1)).fillna(0.0).to_numpy(np.float32)
