@@ -243,3 +243,30 @@ def pair_table(ds, M, coef):
         rows.append({"a": ds.vocab["species"][i], "b": ds.vocab["species"][j], "meetings": int(n[c]),
                      **{k: float(M[k][i, j]) for k in SOURCES}})
     return pd.DataFrame(rows)
+
+
+def export_prior_tables(ds: Dataset, build_out: Dict[str, object], reference) -> Dict[str, pd.DataFrame]:
+    """The inputs of a fully Bayesian fit, for use outside Python: each species' covariates x_i, and for
+    every pair of species that met (across teams) or shared a sheet (within a team) in the training games,
+    its prior features.  Cross-team features are m(a, b) for a on one sheet against b on the other, so
+    m(b, a) = -m(a, b); within-team features are symmetric."""
+    V = len(ds.vocab["species"]); names = np.array(ds.vocab["species"]); tr = ds.idx("train")
+    X_sp, xcols = species_covariates(ds, reference, build_out["smogon"]["usage"])
+    slots = np.bincount(ds.cat["species"][tr].ravel(), minlength=V)
+    species = pd.DataFrame(X_sp, columns=xcols).assign(species_id=names, train_slots=slots).iloc[1:]
+    species = species[["species_id", "train_slots"] + xcols]
+    M = species_pair_means(ds, build_out["mats"])
+    a = ds.cat["species"][tr, 0][:, :, None]; b = ds.cat["species"][tr, 1][:, None, :]
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    n = np.bincount((lo * V + hi)[(a != b)].ravel(), minlength=V * V).reshape(V, V)
+    i, j = np.nonzero(np.triu(n, 1)); keep = (i > 0) & (j > 0); i, j = i[keep], j[keep]
+    cross = pd.DataFrame({"a": names[i], "b": names[j], "train_meetings": n[i, j],
+                          **{k: M[k][i, j] for k in SOURCES}})
+    S = species_within_means(ds, build_out["chi"])
+    sp = np.sort(ds.cat["species"][tr], -1); p_, q_ = np.triu_indices(6, 1)
+    w = np.bincount((sp[..., p_] * V + sp[..., q_]).ravel(), minlength=V * V).reshape(V, V)
+    i, j = np.nonzero(np.triu(w, 1)); keep = i > 0; i, j = i[keep], j[keep]
+    within = pd.DataFrame({"a": names[i], "b": names[j], "train_sheets": w[i, j],
+                           "smogon_log_lift": S[i, j, 0], "partner_statements": S[i, j, 1]})
+    return {"species": species, "cross_pairs": cross, "within_pairs": within}
+

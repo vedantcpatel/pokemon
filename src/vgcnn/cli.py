@@ -936,9 +936,16 @@ def cmd_btprior(a, log):
     from .btprior import run
     ds = _dataset(a, log)
     b = knowledge.build(ds, a.smogon, a.out / "calc", log=log)
+    ref = Path(__file__).resolve().parents[2] / "data" / "reference" / "species.csv"
+    if a.export:
+        from .btprior import export_prior_tables
+        d = a.out / "bt_bayes"; d.mkdir(parents=True, exist_ok=True)
+        for k, v in export_prior_tables(ds, b, ref).items():
+            v.to_csv(d / f"{k}.csv", index=False)
+            log(f"{k}: {len(v):,} rows")
+        return
     bt_path = a.out / "bt_comparison_predictions.csv"
     bt = pd.read_csv(bt_path) if bt_path.exists() else None
-    ref = Path(__file__).resolve().parents[2] / "data" / "reference" / "species.csv"
     table, sub, sp_tab, pair_tab, prior_tab, preds = run(ds, b, ref, log=log, bt=bt)
     table.to_csv(a.out / "btprior.csv", index=False)
     if sub is not None:
@@ -1022,6 +1029,8 @@ def main(argv=None) -> int:
             s.add_argument("--battle", default="gen9vgc2026regf-2562349462", help="battle id of a game in this regulation")
         if name == "btprior":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
+            s.add_argument("--export", action="store_true",
+                           help="only write the prior inputs for a Bayesian fit to bt_bayes/ (species, cross_pairs, within_pairs)")
         if name == "best":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
             s.add_argument("--seeds", type=int, default=3)

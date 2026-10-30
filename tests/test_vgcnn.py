@@ -322,6 +322,15 @@ def test_btprior_pair_means_antisymmetric(ds):
     M = species_pair_means(ds, mats)
     for k in SOURCES:
         assert np.allclose(M[k], -M[k].T)
+    from pathlib import Path
+    import pandas as pd
+    from vgcnn.btprior import export_prior_tables
+    ref = Path(__file__).resolve().parents[1] / "data" / "reference" / "species.csv"
+    usage = pd.Series(0.01, index=ds.vocab["species"][1:])
+    chi = rng.normal(size=(ds.n(), 2, 15, 2))
+    t = export_prior_tables(ds, {"mats": mats, "chi": chi, "smogon": {"usage": usage}}, ref)
+    assert len(t["species"]) == len(ds.vocab["species"]) - 1
+    assert (t["cross_pairs"]["train_meetings"] > 0).all() and len(t["within_pairs"]) > 0
 
 
 def test_field_and_bring_features_symmetric():
