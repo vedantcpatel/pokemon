@@ -12,6 +12,14 @@ format:
     fig-width: 9
     fig-height: 5.5
 output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    latex_engine: xelatex
+    fig_width: 8
+    fig_height: 5
+    fig_caption: true
   html_document:
     toc: true
     toc_depth: 3
@@ -20,6 +28,13 @@ output:
     self_contained: true
     fig_width: 9
     fig_height: 5.5
+geometry: margin=0.85in
+fontsize: 10pt
+header-includes:
+  - \usepackage{float}
+  - \usepackage{booktabs}
+  - \usepackage{array}
+  - \floatplacement{figure}{H}
 execute:
   echo: false
   warning: false
@@ -38,7 +53,34 @@ suppressPackageStartupMessages({
   library(ggrepel)
 })
 theme_set(theme_minimal(base_size = 12) + theme(plot.title.position = "plot"))
-knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.pos = "H")
+# cairo so that ≤, −, × and the like survive in the PDF figures
+if (knitr::is_latex_output() && capabilities("cairo")) knitr::opts_chunk$set(dev = "cairo_pdf")
+
+# In the PDF, tables are set with booktabs, scaled to the text width when wide, with long text columns
+# wrapped; in HTML, knitr's kable as is.
+kable <- function(x, caption = NULL, digits = getOption("digits"), format.args = list(), col.names = NA, ...) {
+  if (!knitr::is_latex_output() || !requireNamespace("kableExtra", quietly = TRUE))
+    return(knitr::kable(x, caption = caption, digits = digits, format.args = format.args, col.names = col.names, ...))
+  esc <- function(s) if (is.null(s)) s else gsub("([%&_#])", "\\\\\\1", s)
+  x <- as.data.frame(x)
+  k <- knitr::kable(x, format = "latex", booktabs = TRUE, longtable = FALSE, caption = esc(caption), digits = digits,
+                    format.args = format.args, col.names = col.names, linesep = "", ...)
+  chars <- pmax(vapply(x, function(col) max(nchar(as.character(col), type = "chars"), 0, na.rm = TRUE), numeric(1)),
+                nchar(names(x)))
+  long <- chars > 28
+  k <- kableExtra::kable_styling(k, latex_options = c("HOLD_position", if (!any(long)) "scale_down"), font_size = 8)
+  if (any(long)) {
+    # text width is 17.3 cm; a short column takes about 0.14 cm per character plus padding, and the long
+    # ones wrap, sharing the rest in proportion to the square root of their longest cell
+    if (sum(long) > 1) long <- long | chars > 18
+    taken <- sum(0.14 * chars[!long] + 0.45) + 0.45 * sum(long)
+    share <- sqrt(chars[long]) / sum(sqrt(chars[long]))
+    width <- pmax(1.6, (17.0 - taken) * share)
+    for (i in seq_along(which(long))) k <- kableExtra::column_spec(k, which(long)[i], width = paste0(round(width[i], 1), "cm"))
+  }
+  k
+}
 
 find_root <- function(start = getwd()) {
   d <- normalizePath(start, winslash = "/", mustWork = FALSE)
@@ -1819,6 +1861,39 @@ below ($d = 0.15$, A slower) collects +0.046, +0.018 and +0.002 with A listed fi
 teams swapped, and the average gives A 52.0 %.
 
 ```{r}
+#| label: toy-trees
+#| fig-height: 4.2
+#| fig-cap: "The three toy trees (scripts/toy_trees.py). Each box is a yes/no question on one summary; each leaf is the log-odds it adds, with the training games that land there. The example game's path with team A listed first is highlighted; its path with the teams swapped is dashed."
+if (has("2026regf", "toy_trees.csv") && has("2026regf", "toy_trees_example.csv")) {
+  tn <- rd("2026regf", "toy_trees.csv"); tp <- rd("2026regf", "toy_trees_example.csv")
+  lab <- function(f) recode(f, bring4_calc_damage = "damage edge d", speed_edge = "speed edge s")
+  # layout: depth down, position across by node id within depth
+  tn <- tn |> mutate(x = case_when(depth == 0 ~ 0, depth == 1 ~ if_else(side == "yes", -1, 1),
+                                   TRUE ~ c(`3` = -1.5, `4` = -0.5, `5` = 0.5, `6` = 1.5)[as.character(node)]),
+                     y = -depth,
+                     text = if_else(is.na(feature) | feature == "", sprintf("%+.3f\n%.0fk games", value, games / 1000),
+                                    sprintf("%s ≤ %.3f?", lab(feature), threshold)),
+                     leaf = is.na(feature) | feature == "")
+  edges <- tn |> filter(parent >= 0) |> inner_join(tn |> select(tree, node, px = x, py = y), by = c("tree", "parent" = "node"))
+  # the example game's path: every ancestor of the chosen leaf
+  path <- tp |> rowwise() |> mutate(nodes = list({ n <- leaf_node; out <- n; while (n > 0) { n <- (n - 1) %/% 2; out <- c(out, n) }; out })) |>
+    ungroup() |> select(tree, order, nodes) |> unnest(nodes) |> rename(node = nodes)
+  pe <- edges |> inner_join(path |> rename(child = node), by = c("tree", "node" = "child")) |>
+    semi_join(path, by = c("tree", "parent" = "node", "order"))
+  ggplot() +
+    geom_segment(data = edges, aes(px, py, xend = x, yend = y), colour = "grey70") +
+    geom_segment(data = filter(pe, order == "A first"), aes(px, py, xend = x, yend = y), colour = "steelblue", linewidth = 1.2) +
+    geom_segment(data = filter(pe, order == "B first"), aes(px, py, xend = x, yend = y), colour = "darkorange", linewidth = 0.9, linetype = "dashed") +
+    geom_label(data = tn, aes(x, y, label = text, fill = leaf), size = 2.6, lineheight = 0.9, label.padding = unit(0.15, "lines")) +
+    geom_text(data = edges, aes((px + x) / 2, (py + y) / 2, label = side), size = 2.4, colour = "grey40", vjust = -0.4) +
+    scale_fill_manual(values = c(`TRUE` = "#eef3f8", `FALSE` = "white"), guide = "none") +
+    facet_wrap(~ paste("tree", tree), nrow = 1) +
+    coord_cartesian(xlim = c(-2, 2), ylim = c(-2.4, 0.4)) +
+    theme_void() + theme(strip.text = element_text(size = 10, margin = margin(b = 4)))
+}
+```
+
+```{r}
 #| label: trees-gain
 #| fig-height: 2.6
 #| fig-cap: "2026 F: share of the trees' total split gain by group of inputs."
@@ -2062,6 +2137,22 @@ an answer on A's side (holes 0), but A moves first in only 9 of 36 (speed edge �
 (Pelipper) and Grassy Terrain (Rillaboom), B sets sun (Flutter Mane's Sunny Day); Pelipper is slower,
 so the game is scored in rain on Grassy Terrain, which helps B's Urshifu and weakens both Heatrans.
 
+**From a summary to a column.** The expected four-against-four damage edge is 0.150 of an HP bar for
+this game; over the training games its mean is about 0 and its standard deviation 0.12, so the ridge
+sees $z = 0.150 / 0.12 = 1.25$. Its coefficient is +0.114 per standard deviation, so this one column
+contributes $1.25 \times 0.114 = +0.143$ log-odds. The ridge has 258 non-zero columns for this game;
+the ten that move it most:
+
+```{r}
+#| label: example-columns
+if (have_example) {
+  bind_rows(ex("example_columns.csv") |> transmute(column, value, coef, contribution),
+            ex("example_summaries.csv") |> transmute(column = paste0(summary, " (z)"), value = z, coef, contribution)) |>
+    slice_max(abs(contribution), n = 10) |> arrange(desc(contribution)) |>
+    kable(digits = 3, caption = "The ten largest column contributions to the ridge's log-odds (value × coefficient; value is A minus B, or the standardised summary)")
+}
+```
+
 ```{r}
 #| label: example-members
 if (have_example) {
@@ -2115,8 +2206,9 @@ expected four-against-four damage edge, Wide Guard, terrain and weather control,
 terms). The network agrees (54.2 %), almost entirely through its summary term; its pairing function
 (−0.11, A slower in 26 of 36) and same-team function (−0.11, A's pairs are unusual by Smogon's lift)
 pull the other way. The trees lean to B (47.9 %), mostly through B's sheet. The stack gives A 55.2 %;
-B won. A call this close is expected to be wrong about 45 % of the time, and the calibration above
-says that is what happens.
+B won, so this game costs $-\ln(1 - 0.552) = 0.80$ against 0.69 for a coin flip. A call this close is
+expected to be wrong about 45 % of the time, and the calibration above says that is what happens; over
+all 21,965 test games the average cost is 0.674.
 
 # Rankings from the final model
 
