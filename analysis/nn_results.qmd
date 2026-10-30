@@ -99,11 +99,45 @@ text are from the run tagged `v1-results`. Regulations in this run: `r paste(reg
    any per-pair model, almost all through cross-team matchups (damage dealt against damage taken, speed
    order); within-team synergy adds nothing measurable. The matchup of the two leads adds as much
    again, and player terms (piloting) add 0.0016–0.0059.
-9. **The best models.** Stacking ridge regression with pair terms, boosted trees and model 1 + the
-   matchup summaries gives the best pre-game model from the sheets: 0.005–0.006 better than model 1
-   (56–58 % accuracy), and 0.015 better than the Bradley–Terry model on the games it covers. Without any
-   strength per Pokémon, matchups alone come within 0.003–0.011 of model 1. Adding player information
-   lifts accuracy to 60–62 %.
+9. **The final model.** Three models of different kinds, each from the sheets and 54 matchup
+   summaries (the 38 above plus the damage tables under each game's weather and terrain, and the
+   matchups weighted by model 3's expected brings): ridge regression with pair terms, boosted trees and
+   model 8, combined by a logistic regression on the validation games (stacking). It is 0.005–0.006
+   better than model 1 in every regulation (56–59 % accuracy), 0.014 better than the Bradley–Terry
+   model on the games it covers, and calibrated (slope 0.94–1.01). The stack beats its best single
+   member by about 0.002, and a plain average of the three does as well. Without any strength per
+   Pokémon, the matchups alone come within 0.002–0.010 of model 1 and beat the species-only baseline in
+   three of four regulations. Adding player information lifts accuracy to 60–62 %.
+10. **Rankings.** Model 1 gives each species an overall strength with bootstrap intervals; the final
+    network gives a second rating, what a Pokémon adds beyond its matchups, which is highest for support
+    Pokémon (Amoonguss, Farigiraf, Tornadus, Whimsicott, Indeedee). The ridge's cross-team terms give
+    each species its best and worst opponents, and the most played team sheets are ranked by their
+    predicted win probability against a common field of test-period opponents: the best is a 63 %
+    favourite in 2026 F.
+
+# Map of the models
+
+Every model takes both team sheets (and nothing from the game itself, unless noted) and predicts the
+probability that player 1 wins; rankings are quantities computed along the way. The sections below
+follow the order in which the models were built; this table says what each one is for and where it
+ended up.
+
+```{r}
+#| label: model-map
+tribble(
+  ~model, ~inputs, ~structure, ~question, ~`where it ended up`,
+  "1 additive ratings", "sheets", "one learned rating per Pokémon-with-set; team = sum; logit = A − B", "how far does a Bradley–Terry-like sum go, with full sets?", "the baseline every later model is paired against; the species rankings",
+  "2 synergy", "sheets", "model 1 + a set network over each team (and a low-rank cross term)", "is there within-team synergy or a team-vs-team effect?", "at most 0.003; dropped",
+  "3 bring and lead", "sheets", "attention over both teams; softmax over the 15 fours / 15 leads", "can team preview be predicted?", "17 % exact fours; feeds the expected-bring summaries of the final model",
+  "4 after team preview", "sheets + the leads (and the four)", "model 1 with each Pokémon's preview status", "how much do the choices add?", "leads add 0.0005–0.002; the four cannot be used (see the data section)",
+  "5 team vs team", "sheets", "unconstrained network on the pair of teams", "is the team-vs-team matchup learnable from outcomes?", "no better than model 1; transitivity check only",
+  "6 turn by turn", "sheets + game state each turn", "model 1 + the state", "how fast does the game state take over?", "81–82 % by turn 7; not a pre-game model",
+  "7 black box", "sheets (+ players)", "tuned general network, no per-Pokémon rating", "does structure cost anything?", "no better than model 1 from the sheets; the player tier became the player features of the final model",
+  "benchmarks", "sheets", "ridge with pair terms, factorization machine, boosted trees", "do standard alternatives beat the network?", "ridge and trees became members of the final model",
+  "8 matchups from knowledge", "sheets + 38 summaries", "model 1 + summaries + a learned pairing function", "do outside sources make matchups learnable?", "yes, 0.0016–0.0031; became the network member of the final model",
+  "final model", "sheets + 54 summaries (+ players)", "ridge, trees and model 8 stacked on validation", "the best pre-game prediction, and rankings", "0.005–0.006 better than model 1; 0.014 better than Bradley–Terry; rankings of species, sets, counters and teams") |>
+  kable(caption = "The models, what they take, what they ask, and what became of them")
+```
 
 # The question and the data
 
@@ -133,6 +167,21 @@ ov <- map_dfr(regs, function(reg) {
 kable(ov, format.args = list(big.mark = ","), caption = "Games per regulation after cleaning, the split, vocabulary sizes (tokens seen 20+ times in training) and the share of rated and forfeited test games")
 ```
 
+**Why the Pokémon actually brought are not inputs.** The replays record which four each player
+brought and which two led, but a Pokémon counts as brought only if it was seen, so the number revealed
+depends on how the game went: a side that never needed its back line reveals fewer. The leads are
+always seen and are used in model 4; the four are used only as training targets for model 3.
+
+```{r}
+#| label: data-leak
+lk <- map_dfr(regs[map_lgl(regs, ~ has(.x, "leak_reveal.csv"))], ~ rd(.x, "leak_reveal.csv") |> mutate(regulation = .x))
+if (nrow(lk)) lk |> filter(sides >= 100) |>
+  mutate(value = if_else(kind == "revealed by a side", as.character(value), sprintf("%+d", as.integer(value))),
+         cell = scales::percent(win_rate, 1)) |>
+  select(kind, value, regulation, cell) |> pivot_wider(names_from = regulation, values_from = cell) |>
+  kable(caption = "Win rate by how many of a side's Pokémon were revealed, and by the difference between the two sides (A minus B, capped at ±2): the side that reveals fewer almost always won")
+```
+
 **Why rankings come from the inputs, not the outputs.** One design would give the network one output
 per Pokémon. With 400–670 species per regulation and an outcome close to a coin flip, such an output
 has nothing to learn from. Instead both team sheets go in, the network predicts the probability that
@@ -149,7 +198,9 @@ compared.
   series is never split between training and test.
 - **Log-loss is the headline metric**, with accuracy and Brier score alongside. With outcomes this
   noisy, accuracy moves in coarse steps; log-loss scores the probabilities themselves. A coin flip
-  scores 0.6931.
+  scores 0.6931, and exp(−log-loss) is the typical probability a model gave the actual winner: 50.0 %
+  for a coin flip, 51.0 % for the final model (0.674). Every model lives in that narrow band, which is
+  why differences of a few thousandths are reported with intervals.
 - **Paired, series-clustered intervals.** Two models are compared on exactly the same test games: the
   per-game difference in log-loss is averaged, and whole Bo3 series are resampled (500 times) for a
   95 % interval. Pairing removes the game-to-game noise both models share; resampling series respects
@@ -565,6 +616,21 @@ for (reg in regs[map_lgl(regs, ~ has(.x, "preview_species.csv"))]) {
     theme(legend.position = "bottom")
   print(p)
 }
+```
+
+**What knowing the four would be worth.** On the games where both sides revealed all four (69–72 %),
+the token ridge with the 36-pairing summaries of the matchup section is refitted on that subset with
+the matchups restricted to the expected four (model 3), to the actual leads, and to the actual four
+(`python -m vgcnn leak`). This is the most the brought Pokémon could add, and it is only available
+after the game.
+
+```{r}
+#| label: leak-four
+lf <- map_dfr(regs[map_lgl(regs, ~ has(.x, "leak_actual_four.csv"))], ~ rd(.x, "leak_actual_four.csv") |> mutate(regulation = .x))
+if (nrow(lf)) lf |>
+  mutate(cell = sprintf("%.4f (%+.4f [%+.4f, %+.4f])", logloss, minus_expected_brings, lo, hi)) |>
+  select(model, regulation, cell) |> pivot_wider(names_from = regulation, values_from = cell) |>
+  kable(caption = "Test log-loss on the games where both fours were revealed (difference from the expected-brings model, with 95 % series-bootstrap intervals)")
 ```
 
 # Best sets (exploratory)
@@ -1573,27 +1639,280 @@ if (nrow(pp) > 0) {
    Smogon counter rates in sign for 58 % of pairs; and the calculator ignores field effects, boosts and
    the other two Pokémon on the field.
 
-# The best models, with and without additive strengths
+# The final model
 
-**What is being built.** Everything that helped so far, put together, in two versions (the matchup
-summaries here also include the weather-aware and expected-bring ones described in the reading below,
-54 in all):
+**What is being built.** Everything that helped so far, in one predictor from the two sheets: the
+additive ratings of model 1, the outside knowledge of the matchup section (extended below to 54
+summaries), and learned pair terms where they help. Rather than one network, three models of different
+kinds are fitted side by side and combined, because each gets different games wrong. Two versions are
+fitted, with and without a strength per Pokémon, and each in two tiers, from the sheets alone and
+with what is known about the players. Every fitted piece is saved under `outputs/nn/<regulation>/best/`.
 
-- *With additive strengths*: every Pokémon on a sheet has its own strength (Bradley–Terry-like main
-  effects for species, item, ability, tera type and moves), plus the 38 matchup and synergy summaries,
-  plus pair terms where they help.
-- *Without additive strengths*: no term for any particular Pokémon at all; only how the two sheets meet
-  (the 38 summaries from the damage calculator, Smogon's statistics, the rules and the written analyses).
+```{r}
+#| label: final-flow
+#| fig-height: 3.6
+#| fig-cap: "The final model. The three members are fitted separately from the same inputs and never see each other's predictions; a logistic regression on the validation games combines their log-odds."
+box <- tribble(
+  ~x, ~y, ~w, ~h, ~label, ~fill,
+  0.9, 2.0, 1.5, 2.2, "two team sheets\n(species, item, ability,\nmoves, tera)\n+\n54 matchup summaries\n(damage calculator, Smogon,\nrules, analyses, field,\nexpected brings)", "grey92",
+  3.6, 3.2, 1.9, 0.75, "ridge regression\ntokens, set combinations, pairs, summaries", "#dce9f5",
+  3.6, 2.0, 1.9, 0.75, "boosted trees\nboth sheets side by side, both orders", "#dce9f5",
+  3.6, 0.8, 1.9, 0.75, "network\nratings + pairing function + summaries", "#dce9f5",
+  6.3, 2.0, 1.4, 0.9, "stack\nweights fitted on\nvalidation games", "#fbe3c8",
+  8.3, 2.0, 1.0, 0.6, "P(A wins)", "grey92")
+arrow <- tribble(~x, ~y, ~xend, ~yend,
+                 1.65, 2.0, 2.65, 3.2, 1.65, 2.0, 2.65, 2.0, 1.65, 2.0, 2.65, 0.8,
+                 4.55, 3.2, 5.6, 2.0, 4.55, 2.0, 5.6, 2.0, 4.55, 0.8, 5.6, 2.0,
+                 7.0, 2.0, 7.8, 2.0)
+ggplot() +
+  geom_segment(data = arrow, aes(x, y, xend = xend, yend = yend), colour = "grey45",
+               arrow = arrow(length = unit(0.18, "cm"), type = "closed")) +
+  geom_rect(data = box, aes(xmin = x - w / 2, xmax = x + w / 2, ymin = y - h / 2, ymax = y + h / 2, fill = fill),
+            colour = "grey40") +
+  geom_text(data = box, aes(x, y, label = label), size = 3, lineheight = 0.9) +
+  scale_fill_identity() +
+  coord_cartesian(xlim = c(0.1, 8.9), ylim = c(0.3, 3.7), expand = FALSE) +
+  theme_void()
+```
 
-Each is an ensemble of three model kinds: ridge logistic regression (with the species-pair terms of the
-benchmark section in the additive version), boosted trees (both sheets side by side, every game in both
-orders, in the additive version; the summaries alone otherwise), and model 1 + summaries + learned
-pairing terms (model 8), or, without additive strengths, the same network with model 1's part removed,
-three seeds each. The three are combined by a logistic regression on their validation log-odds (the
-*stack*); an equal-weight average is shown as a check that the stack is not overfitting the validation
-games. Each version is fitted twice: from the two sheets alone, and with what is known about the players
-before the game (Elo, their earlier record, the Bo3 score, and a term per player with five or more
-training games). Every fitted piece is saved under `outputs/nn/<regulation>/best/`.
+## The inputs: 54 matchup summaries
+
+The 38 summaries of the matchup section (damage calculator, Smogon's statistics, strategy rules and
+the written analyses) are extended by two groups:
+
+- **Field (6).** The damage and speed tables redone under the weather and terrain the game will have.
+  If only one sheet sets a weather it is assumed; if both do, the slower setter's, because it comes in
+  last; none on a speed tie. Terrain the same way. The calculator is not rerun: each attacker's damage
+  is rescaled by the main effects (sun and rain ×1.5 / ×0.5 on Fire and Water; sand ×2/3 on special
+  moves into Rock types; snow ×2/3 on physical moves into Ice types; Electric, Psychic and Grassy
+  terrain ×1.3 for grounded attackers of that type; Grassy halves Earthquake and Bulldoze; Misty halves
+  Dragon moves into grounded targets; Swift Swim, Chlorophyll, Sand Rush, Slush Rush and Surge Surfer
+  double Speed). Summarised as damage mean / answer / holes, the one-on-one race mean / answer, and the
+  speed edge.
+- **Expected brings (10).** Model 3's probabilities that each Pokémon is brought and leads, from both
+  sheets alone, weight the 36 pairings: the expected four-against-four and the expected opening
+  two-against-two under each of the five sources. On the training games the probabilities are
+  cross-fitted (two folds by series), so a game's own brings never inform its feature.
+
+```{r}
+#| label: final-inputs
+meta_f <- js("2026regf", "best/best_meta.json")
+grp <- function(s) case_when(str_starts(s, "smogon") ~ "Smogon statistics",
+                             str_starts(s, "calc") | s == "speed_edge" ~ "damage calculator",
+                             str_starts(s, "field_") ~ "calculator under the game's field",
+                             str_starts(s, "bring4_") | str_starts(s, "lead2_") ~ "expected brings and leads",
+                             str_starts(s, "x_") | str_starts(s, "w_") ~ "strategy rules",
+                             str_starts(s, "text") ~ "written analyses")
+tibble(summary = unlist(meta_f$summaries)) |> mutate(group = grp(summary)) |>
+  group_by(group) |> summarise(summaries = n(), examples = paste(head(summary, 3), collapse = ", ")) |>
+  arrange(desc(summaries)) |>
+  kable(caption = "The 54 per-game summaries by source. All are team A minus team B, fixed before any outcome is seen, and standardised on the training games.")
+```
+
+## Member 1: ridge regression
+
+A logistic regression, without an intercept, on columns that are each team A's value minus team B's,
+so that swapping the sheets flips the prediction. The blocks:
+
+```{r}
+#| label: ridge-blocks
+if (has("2026regf", "ridge_blocks.csv")) {
+  what <- c(tokens = "one strength per species, item, ability, tera type and move",
+            format = "the player-1 term per format (Bo1 / Bo3; ladder, tournament, unrated)",
+            `set combinations` = "species with a given item, ability, tera type or move, seen 20+ times",
+            `same-team pairs` = "two species on the same sheet, seen 30+ times",
+            `cross-team pairs` = "species a on one sheet against b on the other, seen 30+ times (+1 / −1)",
+            `matchup summaries` = "the 54 summaries above")
+  rd("2026regf", "ridge_blocks.csv") |> transmute(block, `columns (2026 F)` = columns, `what it holds` = what[block]) |>
+    kable(format.args = list(big.mark = ","), caption = "The ridge member's columns")
+}
+```
+
+The coefficients are shrunk by a ridge penalty, chosen on the validation games from $C \in \{0.003,
+0.01, 0.03\}$; $C = 0.003$ wins in every regulation. This is the posterior mode under independent
+$N(0, C)$ priors, a prior standard deviation of about 0.055 log-odds per coefficient. How much a
+column keeps of what the data alone would say depends on how many training games it appears in:
+
+```{r}
+#| label: ridge-shrinkage
+#| fig-height: 3.2
+#| fig-cap: "Rule-of-thumb shrinkage under C = 0.003: near even odds a game carries about a quarter unit of information and the prior 1 / C ≈ 333, so a column present in n games keeps about (n/4) / (n/4 + 333) of its unpenalised estimate. Sparse pair columns are shrunk hard; the summaries, present in every game, are not."
+tibble(n = 10^seq(1, 5.3, by = 0.05)) |> mutate(kept = (n / 4) / (n / 4 + 1 / 0.003)) |>
+  ggplot(aes(n, kept)) +
+  geom_line(colour = "steelblue", linewidth = 1) +
+  geom_vline(xintercept = c(30, 193469), linetype = "dashed", colour = "grey55") +
+  annotate("text", x = 30, y = 0.95, label = "a pair seen 30 times", hjust = -0.05, size = 3, colour = "grey30") +
+  annotate("text", x = 193469, y = 0.1, label = "a summary (every game)", hjust = 1.05, size = 3, colour = "grey30") +
+  scale_x_log10(labels = scales::label_comma()) + scale_y_continuous(labels = scales::percent) +
+  labs(x = "training games in which the column is non-zero", y = "share of the data's estimate kept")
+```
+
+What each block adds, two ways. The ladder adds blocks in order, so an early block can take credit for
+what a later one also carries; dropping one block from the full model and refitting measures what only
+that block provides.
+
+```{r}
+#| label: ridge-ladder
+lad_regs <- regs[map_lgl(regs, ~ has(.x, "benchmark.csv") & has(.x, "best_models.csv"))]
+if (length(lad_regs)) {
+  steps <- c("linear: species only (Bradley-Terry)" = "species only",
+             "linear: every sheet token" = "+ items, abilities, tera types, moves",
+             "linear: tokens + species|item/ability/tera/move" = "+ set combinations",
+             "linear + species pairs within a team" = "+ same-team pairs",
+             "linear + both kinds of pairs" = "+ cross-team pairs",
+             "with: ridge" = "+ the 54 summaries (the ridge member)")
+  map_dfr(lad_regs, function(reg)
+    bind_rows(rd(reg, "benchmark.csv") |> filter(model %in% names(steps)) |> select(model, logloss),
+              rd(reg, "best_models.csv") |> filter(model == "with: ridge") |> select(model, logloss)) |>
+      transmute(step = factor(steps[model], unname(steps)), regulation = reg, logloss)) |>
+    pivot_wider(names_from = regulation, values_from = logloss) |> arrange(step) |>
+    kable(digits = 4, caption = "Test log-loss as blocks of columns are added")
+}
+```
+
+```{r}
+#| label: ridge-dropone
+#| fig-height: 3
+#| fig-cap: "2026 F: test log-loss of the ridge refitted without each block, minus the full ridge, with series-clustered 95 % intervals (right of zero = the block was needed). Point size is how much the block moves individual predictions (sd of its contribution over the test games)."
+if (has("2026regf", "ridge_blocks.csv")) {
+  rd("2026regf", "ridge_blocks.csv") |> filter(!is.na(worse_by)) |>
+    mutate(block = fct_reorder(block, worse_by)) |>
+    ggplot(aes(worse_by, block)) +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "grey55") +
+    geom_linerange(aes(xmin = lo, xmax = hi), colour = "steelblue") +
+    geom_point(aes(size = sd_of_contribution), colour = "steelblue") +
+    scale_size_area(max_size = 5, name = "sd of contribution") +
+    labs(x = "log-loss without the block minus the full ridge", y = NULL)
+}
+```
+
+**Reading.** The largest step is from species alone to every part of the set (0.004–0.005); set
+combinations, cross-team pairs and the summaries each add 0.0007–0.003 in the ladder, and same-team
+pairs almost nothing. In the drop-one check only the summaries are needed (+0.0018 [+0.0011, +0.0025]
+without them): the identity blocks describe the same sheets in overlapping ways and substitute for one
+another, and with the summaries present, cross-team pairs learned from the games add nothing at all.
+Outside knowledge replaces, rather than adds to, what pair terms can learn from outcomes. Single
+coefficients should be read with the same caution: correlated columns share credit (the regression can
+give one of two similar summaries a negative weight and the other a larger positive one), so the
+contributions of whole blocks, as in the worked example below, are the stable quantities.
+
+## Member 2: gradient-boosted trees
+
+A regression adds effects up; a tree can say "this matters only when that is also true". LightGBM
+fits a sequence of trees of up to 63 leaves, each to what the earlier trees still get wrong, adding
+5 % of each; boosting stops once 100 more trees have not improved the validation log-loss (370–630
+trees). Each leaf needs 200 games, each tree sees half the inputs and 80 % of the games, and leaf
+values carry a small ridge penalty.
+
+The trees see the two sheets' token counts **side by side** (team A minus team B would hide the
+combinations they are meant to find), then the format, the 54 summaries and a flag for which team is
+listed first. Every training game is used in both orders, (A, B) with outcome $y$ and (B, A) with
+$1 - y$, and a prediction averages the two, $\hat p = \tfrac12[f(A, B) + 1 - f(B, A)]$, so the
+member is symmetric in the players. On 2025 G this layout reached 0.6746 against 0.6789 for trees on
+the difference (benchmark section).
+
+A three-tree illustration on two summaries (`scripts/toy_trees.py`, 2026 F) shows the mechanics. The
+first tree splits on the expected four-against-four damage edge $d$ and gives $0.011 < d \le 0.175$ a
+leaf value of +0.046; the second, among games with $d > 0.08$, gives +0.101 if A is not slower but
++0.018 if A is slower, an interaction a sum of separate effects cannot express. The example game
+below ($d = 0.15$, A slower) collects +0.046, +0.018 and +0.002 with A listed first, −0.095 with the
+teams swapped, and the average gives A 52.0 %.
+
+```{r}
+#| label: trees-gain
+#| fig-height: 2.6
+#| fig-cap: "2026 F: share of the trees' total split gain by group of inputs."
+if (has("2026regf", "example/example_trees.csv")) {
+  rd("2026regf", "example/example_trees.csv") |>
+    mutate(inputs = fct_reorder(inputs, share_of_gain)) |>
+    ggplot(aes(share_of_gain, inputs)) +
+    geom_col(fill = "steelblue", width = 0.6) +
+    scale_x_continuous(labels = scales::percent) +
+    labs(x = "share of split gain", y = NULL)
+}
+```
+
+About half of what the trees learn comes from the 54 summaries and a quarter from each sheet; the
+order flag is never used, as it should not be.
+
+## Member 3: the network
+
+Model 8 of the matchup section, trained from scratch for this purpose (three seeds, averaged on the
+log-odds scale):
+
+$$
+\operatorname{logit} P(A) =
+\underbrace{\textstyle\sum_{p\in A} f(p) - \sum_{p\in B} f(p) + \text{side}_g}_{\text{model 1}}
++ \underbrace{w^\top z}_{\text{54 summaries}}
++ \underbrace{\tfrac{1}{36}\textstyle\sum_{i\in A,\,j\in B} \big[g(\psi_{ij}) - g(\psi_{ji})\big]}_{\text{pairing function}}
++ \underbrace{\textstyle\sum_{i<i' \in A} h(\chi_{ii'}) - \sum_{j<j' \in B} h(\chi_{jj'})}_{\text{same-team function}}.
+$$
+
+$\psi_{ij}$ holds five numbers about the pairing from $i$'s side (HP share dealt, HP share taken, who
+moves first, Smogon's counter score, the analyses' verdict); $g$ is one small network (five inputs, 16
+hidden units) shared by all 36 pairings, and subtracting the swapped pairing makes the term
+antisymmetric without any per-pair parameter. $h$ scores each of the 15 teammate pairs from Smogon's
+teammate lift and the analyses' partner statements.
+
+```{r}
+#| label: network-surface
+#| fig-height: 3.2
+#| fig-cap: "2026 F: the learned value of one meeting (log-odds, before dividing by 36) as a function of the HP share taken, for an attacker that deals 25 % or 150 %, moving first or second; Smogon's and the analyses' scores at zero. The function is almost entirely about who moves first."
+if (has("2026regf", "example/example_network_surface.csv")) {
+  rd("2026regf", "example/example_network_surface.csv") |>
+    filter(a_faster != 0, dealt %in% c(0.25, 1.5)) |>
+    mutate(order = if_else(a_faster > 0, "moves first", "moves second"),
+           deals = paste0("deals ", 100 * dealt, " %")) |>
+    ggplot(aes(taken, value, colour = order, linetype = deals)) +
+    geom_hline(yintercept = 0, colour = "grey60") +
+    geom_line(linewidth = 0.9) + geom_point() +
+    scale_colour_manual(values = c(`moves first` = "steelblue", `moves second` = "darkorange")) +
+    scale_x_continuous(labels = scales::percent) +
+    labs(x = "HP share taken from the opponent's best move", y = "value of the meeting", colour = NULL, linetype = NULL) +
+    theme(legend.position = "bottom")
+}
+```
+
+**Reading.** The pairing function learned to be a speed term: a meeting is worth about +0.12 to +0.22
+to the side that moves first, and damage barely changes it, because the damage exchange enters through
+the summaries and the two terms share the work. The same-team function is nearly flat and lowest for
+unusual pairs (negative Smogon lift).
+
+## Combining the three
+
+A logistic regression without an intercept, fitted on the *validation* games, of the outcome on the
+three members' log-odds. On the training games every member looks better than it is (the regression
+and the trees partly memorise them), so weights fitted there would favour the most over-fitted member;
+the test games stay untouched. This is stacking (Wolpert 1992; Breiman 1996), the holdout form of the
+super learner (van der Laan, Polley and Hubbard 2007), with two simplifications: one validation split
+instead of cross-validation, and unconstrained weights where Breiman recommended non-negative ones. The
+plain average of the three is reported alongside as a check.
+
+```{r}
+#| label: stack-table
+sw <- map_dfr(regs[map_lgl(regs, ~ has(.x, "best/best_meta.json") & has(.x, "best_models.csv"))], function(reg) {
+  w <- js(reg, "best/best_meta.json")$stack_weights[["with additive, teams only"]]
+  b <- rd(reg, "best_models.csv") |> select(model, logloss) |> deframe()
+  tibble(regulation = reg, ridge = w[["with: ridge"]], trees = w[["with: trees"]], network = w[["with: network"]],
+         `best single member` = min(b[c("with: ridge", "with: trees", "with: network")]),
+         stack = b[["BEST with additive, teams only (stack)"]],
+         `plain average` = b[["with additive, teams only (equal-weight average)"]])
+})
+if (nrow(sw)) kable(sw, digits = c(0, 3, 3, 3, 4, 4, 4), caption = "Stack weights (sheets only) and test log-loss of the best single member, the stack and the plain average")
+```
+
+**Reading.** The stack beats its best single member by 0.0016–0.0024 in every regulation, because the
+three kinds of model make partly different errors (their log-odds correlate 0.82–0.92). The weights
+vary between regulations because members this correlated trade weight on small validation differences,
+so they do not measure how good each member is: in 2026 F the trees get almost none yet are as good as
+the regression on the test games. The weights sum to a little under one, pulling predictions slightly
+toward 50 %, which corrects the members' mild overconfidence. The plain average is within 0.0002 of the
+stack from the sheets alone; with player information the stack is 0.004–0.006 better, because only the
+regression and the trees see the players. In the "without additive strengths" and "with players"
+versions some weights are negative (one member is subtracted to cancel an error it shares with
+another), which is fine for prediction and meaningless to interpret.
+
+## Results
 
 ```{r}
 #| label: best-table
@@ -1623,15 +1942,15 @@ if (nrow(bm2) > 0) {
     geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
     geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.6)) +
     scale_colour_manual(values = c(`with additive strengths` = "steelblue", without = "darkorange")) +
-    labs(title = "The best models against model 1",
+    labs(title = "The final models against model 1",
          subtitle = "test log-loss difference with 95% interval; left of the line = better than model 1",
          x = "log-loss minus model 1", y = NULL, colour = NULL, shape = NULL) +
     theme(legend.position = "bottom")
 }
 ```
 
-**Against the current Bradley–Terry model.** On the 2026 F test games the Bradley–Terry model covers
-(all twelve Pokémon among its fifteen species; its fit from the comparison section, on the same split):
+**Against the Bradley–Terry model of the comparison section.** On the 2026 F test games it covers (all
+twelve Pokémon among its fifteen species; its fit on the same split):
 
 ```{r}
 #| label: best-bt
@@ -1646,101 +1965,250 @@ if (has("2026regf", "best_vs_bradley_terry.csv")) {
 
 **Reading.**
 
-1. **With additive strengths, from the sheets alone, the best model improves on model 1 by 0.0050–0.0063**
-   in every regulation (test log-loss 0.662–0.679, accuracy 56–58.5 %), every interval excluding zero. The
-   stack and the equal-weight average agree within 0.0005, so the stack is not fitting the validation
-   games. This is about as far as the two sheets go: the outcome stays close to a coin flip.
-2. **Without additive strengths it is 0.002–0.011 worse than model 1** (in 2025 H the interval reaches
-   zero). How the two sheets meet explains most of what model 1 knows (accuracy 54–56 % against 55–58 %),
-   but the Pokémon's own strength is not fully a matchup quantity, least of all in the restricted formats
-   (2025 G and I), where a few restricted legendaries are strong against everything.
-3. **Player information is worth four to five times as much as everything on the sheets.** With Elo, the
-   players' earlier records, the Bo3 score and a term per player, the best model reaches 59.6–61.9 %
-   accuracy (0.022–0.029 better than model 1); without additive strengths, 58.5–61.0 %.
-4. **Against the current Bradley–Terry model**, on the 2026 F games it covers, the best model with
-   additive strengths is better by 0.014 [0.005, 0.024] from the sheets alone and by 0.029 with the
-   players; the version without additive strengths is no different from it (−0.004, interval across zero).
-   These are the closest games in the data (two teams of the same fifteen staples), so every model does
-   worse on them than on all games.
-5. **Weather, terrain and expected brings.** The summaries were extended with the damage and speed
-   tables redone under the weather and terrain each game will have (whoever sets one, the slower setter
-   if both do; Swift Swim, Chlorophyll and the like double Speed), and with the matchups weighted by
-   model 3's predicted chances that each Pokémon is brought and leads (from the sheets alone, cross-fitted
-   on the training games). On their own each adds about as much as the plain damage tables (0.0028 over
-   the token model in 2026 F, against 0.0026), and all summaries together reach 0.0037 instead of 0.0031.
-   In the best models the gain is small: 0.0002–0.0005 with additive strengths and 0.0006–0.0011 without,
-   which is consistent with the sheets being close to exhausted.
+1. **With additive strengths, from the sheets alone, the final model improves on model 1 by
+   0.0049–0.0061** in every regulation (test log-loss 0.663–0.679, accuracy 56–59 %), every interval
+   excluding zero. This is about as far as the two sheets go: the outcome stays close to a coin flip.
+2. **Without additive strengths it is 0.002–0.010 worse than model 1** (in 2025 H the interval reaches
+   zero), yet it beats the species-only Bradley–Terry baseline in three of four regulations. How the
+   two sheets meet explains most of what model 1 knows, but a Pokémon's strength is not fully a matchup
+   quantity, least of all in the restricted formats (2025 G and I), where a few restricted legendaries
+   are strong against everything.
+3. **Player information is worth four to five times as much as everything on the sheets.** With Elo,
+   the players' earlier records, the Bo3 score and a term per player, the final model reaches
+   59.7–61.9 % accuracy (0.022–0.029 better than model 1).
+4. **Against the Bradley–Terry model**, on the 2026 F games it covers, the final model is better by
+   0.014 [0.005, 0.024] from the sheets alone and by 0.028 with the players; the version without
+   additive strengths is no different from it. These are the closest games in the data (two teams of
+   the same fifteen staples), so every model does worse on them than on all games.
+5. **Weather, terrain and expected brings** each add about as much as the plain damage tables on their
+   own (0.0028 over the token model in 2026 F, against 0.0026), and all 54 summaries together reach
+   0.0037 instead of 0.0031 for the 38. In the final models the gain is 0.0002–0.0005 with additive
+   strengths and 0.0006–0.0011 without, consistent with the sheets being close to exhausted.
 
-# The Bradley–Terry model with informative priors
-
-**The idea** (`docs/bt-priors.md`). Keep the Bradley–Terry structure of `analysis/model.qmd` (a
-strength per species, a term per pair of species on the same team, a term per pair across the teams) but
-centre each term's prior on what the outside sources say instead of on zero:
-
-$$\beta_i \sim N(x_i^\top\gamma, \tau_\beta^2), \qquad \theta_{ab} \sim N(s_{ab}^\top\kappa, \tau_\theta^2), \qquad \delta_{ab} \sim N(m_{ab}^\top\lambda, \tau_\delta^2)$$
-
-with $x_i$ the base stats, types and Smogon usage of species *i*, $s_{ab}$ Smogon's teammate lift and the
-written analyses' partner statements, and $m_{ab}$ the damage exchange, one-on-one winner, speed order,
-Smogon counter score and written-analysis verdict, averaged over the training games in which the two
-species met. Writing each term as prior mean plus departure makes the posterior mode a penalised
-logistic regression with one penalty per block; the τs are chosen on the validation games. Fitted on all
-games of each regulation, so every species and every pair seen 30+ times has a term.
+## Calibration
 
 ```{r}
-#| label: btprior-table
-#| results: asis
-bp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "btprior.csv"))], ~ rd(.x, "btprior.csv") |> mutate(regulation = .x))
-if (nrow(bp) > 0) {
-  print(kable(bp |> transmute(regulation, model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
-                              `minus BT with pairs` = sprintf("%+.4f [%+.4f, %+.4f]", minus_bt_pairs, lo, hi)),
-              caption = "Test games; paired against the ridge Bradley-Terry model with zero-centred pair terms, fitted on all games"))
-  cat("\n")
-}
-if (has("2026regf", "btprior_bt_games.csv")) {
-  print(kable(rd("2026regf", "btprior_bt_games.csv") |>
-                transmute(model, `log-loss` = round(logloss, 4), accuracy = scales::percent(accuracy, 0.1),
-                          `minus model.qmd` = if_else(is.na(minus_model_qmd), "", sprintf("%+.4f [%+.4f, %+.4f]", minus_model_qmd, lo, hi))),
-              caption = "2026 F: the 366 test games the Bradley-Terry model of model.qmd covers"))
+#| label: final-calibration
+#| fig-height: 4.2
+#| fig-cap: "The final model (sheets only) on the test games: observed share won by team A against the predicted probability, in bins. Points on the diagonal mean a prediction of p is right a share p of the time."
+calf <- map_dfr(regs[map_lgl(regs, ~ has(.x, "best_calibration.csv"))], ~ rd(.x, "best_calibration.csv") |> mutate(regulation = .x))
+if (nrow(calf)) {
+  calf |> filter(model == "BEST with additive, teams only (stack)") |>
+    ggplot(aes(predicted, observed, colour = regulation)) +
+    geom_abline(linetype = "dashed", colour = "grey55") +
+    geom_line() + geom_point(aes(size = n)) +
+    scale_size_area(max_size = 3, guide = "none") +
+    scale_x_continuous(labels = scales::percent) + scale_y_continuous(labels = scales::percent) +
+    coord_equal(xlim = c(0.28, 0.72), ylim = c(0.28, 0.72)) +
+    labs(x = "predicted P(team A wins)", y = "observed share won by team A", colour = NULL)
+  }
+```
+
+```{r}
+#| label: final-calibration-slope
+if (nrow(calf)) calf |> filter(str_detect(model, "^BEST")) |> distinct(model, regulation, slope) |>
+  pivot_wider(names_from = regulation, values_from = slope) |>
+  kable(digits = 3, caption = "Calibration slope (logistic regression of the test outcome on the predicted log-odds; 1 is perfect)")
+```
+
+The final model is close to calibrated (slopes 0.94–1.01 from the sheets; the player tiers are a
+little overconfident or underconfident by regulation but within 0.93–1.08).
+
+## Saved and reloaded
+
+Every fitted part is saved: the regressions (pickled), the trees (LightGBM text), the three seeds of
+each network (state dictionaries), and a JSON file with the summary names, the standardisation
+constants and the stack weights. `python -m vgcnn best --check-saved` reloads everything, rescores every
+game and compares with the stored predictions: the largest difference is below $5 \times 10^{-8}$. (A
+first check found differences up to 0.02, traced to Python's randomised ordering of a set in the
+weather code; see the development section.)
+
+## A worked example
+
+One 2026 F test game, `gen9vgc2026regf-2562349462`, taken apart with `python -m vgcnn example`.
+
+```{r}
+#| label: example-teams
+ex <- function(f) rd("2026regf", file.path("example", f))
+have_example <- has("2026regf", "example/example_game.csv")
+if (have_example) {
+  ex("example_ratings.csv") |> mutate(species = name_of(species)) |>
+    group_by(side) |> summarise(team = paste(sprintf("%s @ %s", species, item), collapse = "; ")) |>
+    kable(caption = "The two sheets (team A is player 1). Team B won.")
 }
 ```
 
 ```{r}
-#| label: btprior-terms
-if (has("2026regf", "btprior_prior_terms.csv")) {
-  rd("2026regf", "btprior_prior_terms.csv") |>
-    filter(str_detect(term, "lambda|kappa")) |>
-    mutate(term = fct_reorder(term, coef_per_sd)) |>
-    ggplot(aes(coef_per_sd, term)) +
-    geom_vline(xintercept = 0, colour = "grey50", linetype = "dashed") +
-    geom_col(fill = "steelblue") +
-    labs(title = "What the pair priors are made of (2026 F)",
-         subtitle = "prior-mean weights per standard deviation of each source, summed over a game's pairings",
-         x = "log-odds per SD", y = NULL)
+#| label: example-pairings
+#| fig-height: 5
+#| fig-cap: "The damage calculator's 36 pairings: % of HP A's Pokémon (rows) deal to B's (columns) / % they take, coloured by the difference; arrows mark who moves first."
+if (have_example) {
+  ex("example_pairings.csv") |>
+    mutate(a = factor(name_of(a), unique(name_of(a))), b = factor(name_of(b), unique(name_of(b))),
+           label = sprintf("%.0f / %.0f %s", 100 * dealt, 100 * taken,
+                           case_when(a_faster > 0 ~ "↑", a_faster < 0 ~ "↓", TRUE ~ "=")),
+           edge = dealt - taken) |>
+    ggplot(aes(b, fct_rev(a), fill = edge)) +
+    geom_tile(colour = "white") + geom_text(aes(label = label), size = 3.1) +
+    scale_fill_gradient2(low = "firebrick", mid = "white", high = "steelblue", midpoint = 0, limits = c(-1.5, 1.5),
+                         name = "dealt minus taken") +
+    labs(x = "team B", y = "team A") +
+    theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 20, hjust = 1))
 }
 ```
 
-**Reading.**
+Averaged over the 36 pairings A is ahead on damage (+0.19 of an HP bar), every one of B's Pokémon has
+an answer on A's side (holes 0), but A moves first in only 9 of 36 (speed edge −0.47). A sets rain
+(Pelipper) and Grassy Terrain (Rillaboom), B sets sun (Flutter Mane's Sunny Day); Pelipper is slower,
+so the game is scored in rain on Grassy Terrain, which helps B's Urshifu and weakens both Heatrans.
 
-1. **Fitting the Bradley–Terry model on all games, with priors, takes it from coin flip to useful.** On the
-   games the `model.qmd` fit covers, the full prior model is better by 0.0096 [0.0004, 0.019] in 2026 F;
-   most of that comes from using all games rather than 2 % of them.
-2. **On all games, the priors do not reliably help at the species level.** With 130,000–190,000 training
-   games the common species and pairs are estimated well from the data alone: the full prior model is
-   0.0011 better in 2025 I, no different in 2026 F and 2025 H, and 0.0011 worse in 2025 G, against the
-   same model with zero-centred pair terms. Pair terms themselves help everywhere (0.003–0.004 over
-   species only). The prior weights do say which sources the data
-   agree with: the damage exchange, speed order and Smogon counter rates carry the pair priors, and Smogon
-   teammate lift the within-team ones. The prior on species strength (base stats, types, usage) changes
-   nothing measurable on its own, and for species with only a few dozen games it extrapolates oddly (some
-   unevolved Psychic types get high prior strengths), a sign that those covariates are a weak description
-   of what makes a species strong.
-3. **Species are not enough.** The best species-level Bradley–Terry model (0.682) is still behind model 1
-   (0.680) and the best model with additive strengths (0.674): items, moves and tera types, and the matchup
-   summaries computed from the actual sets, matter beyond the species.
-4. **Where priors would matter most** is where data are thin: new regulations, rare species, and the
-   Bradley–Terry inference itself (intervals for β, θ and δ). A full Bayesian fit (`brms` or Stan, as in
-   the notes) would give those intervals; the posterior-mode version here shows the point estimates are
-   sensible and where the gain is.
+```{r}
+#| label: example-members
+if (have_example) {
+  g <- ex("example_game.csv")
+  m <- ex("example_members.csv") |>
+    transmute(member = str_remove(member, "with: "), `P(A wins)` = p, `log-odds` = log_odds, `stack weight` = weight,
+              `weight × log-odds` = contribution)
+  kable(m, digits = 3, caption = sprintf("The three members, and the stack: log-odds %+.3f, P(A wins) = %.1f %% (plain average %.1f %%)",
+                                         sum(m$`weight × log-odds`), 100 * g$stack, 100 * g$equal_weight))
+}
+```
+
+```{r}
+#| label: example-parts
+#| fig-height: 4.8
+#| fig-cap: "Where each member's log-odds for team A come from. Ridge: by block of columns. Network: by term. Trees: TreeSHAP contributions by group of inputs, averaged over the two orders of the teams."
+if (have_example) {
+  bind_rows(ex("example_ridge.csv") |> transmute(member = "ridge", part = block, contribution),
+            ex("example_network.csv") |> transmute(member = "network", part, contribution),
+            ex("example_trees.csv") |> transmute(member = "trees", part = inputs, contribution = this_game)) |>
+    mutate(member = factor(member, c("ridge", "trees", "network")), part = fct_reorder(part, contribution)) |>
+    ggplot(aes(contribution, part, fill = contribution > 0)) +
+    geom_vline(xintercept = 0, colour = "grey55") +
+    geom_col(width = 0.65) +
+    facet_wrap(~ member, scales = "free_y", ncol = 1) +
+    scale_fill_manual(values = c(`TRUE` = "steelblue", `FALSE` = "darkorange"), guide = "none") +
+    labs(x = "log-odds for team A", y = NULL)
+}
+```
+
+```{r}
+#| label: example-bring
+#| fig-height: 3.4
+#| fig-cap: "Model 3's predicted chance that each Pokémon is brought (circles) and leads (triangles), with what happened: filled = brought, outlined = not; a cross marks the two leads."
+if (have_example) {
+  ex("example_bring.csv") |> mutate(species = name_of(species), side = paste("team", side)) |>
+    ggplot(aes(y = fct_rev(fct_inorder(species)))) +
+    geom_point(aes(x = p_bring, fill = brought), shape = 21, size = 3, colour = "steelblue") +
+    geom_point(aes(x = p_lead), shape = 24, size = 2.4, colour = "darkorange", fill = "white") +
+    geom_point(data = ~ filter(.x, lead), aes(x = p_lead), shape = 4, size = 3, colour = "darkorange", stroke = 1.1) +
+    scale_fill_manual(values = c(`TRUE` = "steelblue", `FALSE` = "white"), guide = "none") +
+    scale_x_continuous(labels = scales::percent, limits = c(0, 1)) +
+    facet_wrap(~ side, scales = "free_y") +
+    labs(x = "predicted probability", y = NULL)
+}
+```
+
+**Reading.** The ridge leans to A (57.8 %): B's individual Pokémon are stronger (tokens −0.28) but A's
+specific sets have done better than their parts (+0.24) and A wins on the summaries (+0.39: the
+expected four-against-four damage edge, Wide Guard, terrain and weather control, against the speed
+terms). The network agrees (54.2 %), almost entirely through its summary term; its pairing function
+(−0.11, A slower in 26 of 36) and same-team function (−0.11, A's pairs are unusual by Smogon's lift)
+pull the other way. The trees lean to B (47.9 %), mostly through B's sheet. The stack gives A 55.2 %;
+B won. A call this close is expected to be wrong about 45 % of the time, and the calibration above
+says that is what happens.
+
+# Rankings from the final model
+
+Three complementary rankings, read from `outputs/nn/<regulation>/rankings_*.csv` (`python -m vgcnn
+rankings`); 2026 F is shown.
+
+**Pokémon.** Model 1's rating is a species' overall strength (its usage-weighted average over the sets
+it is used with), with 90 % intervals from refits on resampled series. The final network's rating is a
+second quantity: what a Pokémon adds *beyond* what its matchups (damage, speed, Smogon's counters, the
+analyses) already explain. High on the first but not the second means strong mostly because of whom it
+beats; high on the second means value the outside sources do not see.
+
+```{r}
+#| label: rank-species
+#| fig-height: 6.5
+#| fig-cap: "2026 F: the 20 highest-rated species among those filling at least 5,000 team slots. Model 1's rating with its 90 % interval (blue) and the final network's rating beyond matchups (orange)."
+if (has("2026regf", "species_ratings_bootstrap.csv") && has("2026regf", "rankings_species.csv")) {
+  bs <- rd("2026regf", "species_ratings_bootstrap.csv") |> filter(slots >= 5000)
+  net <- rd("2026regf", "rankings_species.csv") |> select(species_id, beyond = rating)
+  bs |> slice_max(rating_mean, n = 20) |> left_join(net, by = "species_id") |>
+    mutate(name = fct_reorder(name_of(species_id), rating_mean)) |>
+    ggplot(aes(y = name)) +
+    geom_vline(xintercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_linerange(aes(xmin = rating_lo90, xmax = rating_hi90), colour = "steelblue", alpha = 0.6) +
+    geom_point(aes(x = rating_mean), colour = "steelblue", size = 2.4) +
+    geom_point(aes(x = beyond), colour = "darkorange", shape = 17, size = 2.2) +
+    labs(x = "rating (log-odds per team slot; 0 = average slot)", y = NULL)
+}
+```
+
+Among species filling 20,000+ slots, many of the highest ratings beyond matchups go to support
+Pokémon: Amoonguss (Spore, Rage Powder; the highest), Farigiraf (Armor Tail, Trick Room), Tornadus and
+Whimsicott (Prankster Tailwind), Indeedee (Follow Me). Their value lies in moves the damage
+calculator and the one-on-one scores do not see, so the network credits it to the Pokémon itself.
+
+```{r}
+#| label: rank-sets
+if (has("2026regf", "rankings_species.csv")) {
+  rd("2026regf", "rankings_species.csv") |> slice_max(slots, n = 12) |>
+    transmute(species = name_of(species_id), `team slots` = slots,
+              `best set` = sprintf("%s, %s, tera %s: %s", item, ability, tera, str_replace_all(moves, ",", ", ")),
+              `set rating` = best_set_rating, `species rating` = rating) |>
+    kable(digits = 3, format.args = list(big.mark = ","),
+          caption = "2026 F: the most used species, their best set by the network's rating beyond matchups (sets used 50+ times), and the species' average")
+}
+```
+
+```{r}
+#| label: rank-counters
+if (has("2026regf", "rankings_counters.csv")) {
+  rd("2026regf", "rankings_counters.csv") |>
+    filter(species %in% unique(species)[1:8]) |>
+    mutate(cell = sprintf("%s (%+.3f)", name_of(opponent), pair_term)) |>
+    group_by(species, kind) |> summarise(opponents = paste(cell, collapse = ", "), .groups = "drop") |>
+    pivot_wider(names_from = kind, values_from = opponents) |>
+    mutate(species = name_of(species)) |>
+    kable(caption = "2026 F: each species' three best and worst opponents by the ridge member's cross-team terms (log-odds per meeting, beyond the two species' own strengths and the summaries; pairs with 300+ training meetings)")
+}
+```
+
+**Teams.** A team's strength depends on what it faces, so each of the 50 most played exact sheets is
+put against the same field: 200 opponent sides drawn at random from the test games, every pairing new,
+all 54 summaries computed for it from scratch (the bring model refitted on the same training games),
+and the final model predicting with the team in either seat. Running the same pipeline on 2,000 real
+test games reproduces the saved predictions to within 0.0002 (0.005 in 2025 I).
+
+```{r}
+#| label: rank-teams
+#| fig-height: 6
+#| fig-cap: "2026 F: the 25 most played team sheets by the final model's average win probability against the field (with ± 1 s.e. over the 200 opponents), against their observed record. Rows with the same six species differ in items, moves or tera types."
+if (has("2026regf", "rankings_teams.csv")) {
+  rd("2026regf", "rankings_teams.csv") |> head(25) |>
+    mutate(team = map_chr(str_split(species, ", "), ~ paste(name_of(.x), collapse = ", "))) |>
+    group_by(team) |> mutate(team = if (n() > 1) paste0(team, " (", row_number(), ")") else team) |> ungroup() |>
+    mutate(team = fct_reorder(team, field_win)) |>
+    ggplot(aes(y = team)) +
+    geom_vline(xintercept = 0.5, colour = "grey60", linetype = "dashed") +
+    geom_linerange(aes(xmin = field_win - field_win_sd, xmax = field_win + field_win_sd), colour = "steelblue") +
+    geom_point(aes(x = field_win), colour = "steelblue", size = 2.3) +
+    geom_point(aes(x = observed), colour = "darkorange", shape = 17, size = 2) +
+    scale_x_continuous(labels = scales::percent) +
+    labs(x = "win probability: against the field (blue), observed (orange)", y = NULL) +
+    theme(axis.text.y = element_text(size = 7))
+}
+```
+
+**Reading.** The spread is narrow: from the sheets alone, even the best of the most played teams is
+only a modest favourite against the field (63 % in 2026 F). The field probabilities agree with the
+teams' records (correlation 0.71), but most of those games were training games, so the agreement is
+flattering; the model also rates these popular teams higher on average (56 %) than their records
+(51 %), and records spread further from 50 % because they also reflect who played the team and whom
+they met.
 
 # Checks
 
@@ -1907,6 +2375,17 @@ The order of work, and the corrections made along the way, since several of them
     first, which changes between runs (about 700 of 237,000 games). The weather setter is now the first
     weather move in sheet order, every model was refitted, and the reloaded models reproduce the saved
     predictions to within 1e-7.
+14. **Weather and terrain.** When both sheets set a weather, the field features took the faster
+    setter's instead of the slower setter's (the strategy rules had it right). Fixed, every final model
+    refitted; the results moved by at most 0.0005.
+15. **Taking the model apart.** The `example`, `ridgeparts`, `calibration`, `leak` and `rankings`
+    commands were added so that the final model's behaviour on one game, the worth of each block, its
+    calibration, the brought-Pokémon leak and the rankings are all read from files rather than quoted.
+16. **Informative priors for the Bradley–Terry model.** A posterior-mode version (`btprior`,
+    `docs/bt-priors.md`) showed that priors centred on the outside sources do not reliably beat
+    zero-centred ones at this sample size, while fitting on all games does help. That line of work,
+    and the fully Bayesian fit, belong to the companion Bradley–Terry analysis; the inputs it needs are
+    written by `btprior --export`.
 
 # What was not done, and why
 
@@ -1919,8 +2398,8 @@ The order of work, and the corrections made along the way, since several of them
   games, so it adds little information.
 - **Win probability added per Pokémon or per move** from model 6, which would rate how well Pokémon
   are played rather than how strong they are on paper: a natural next step.
-- **Scoring the Bradley–Terry model from the companion analysis on these exact test games**: ridge
-  logistic regression on species plays that role here.
+- **A Bayesian Bradley–Terry fit with informative priors**: the posterior-mode version is in
+  `docs/bt-priors.md`; the full fit is the companion analysis's.
 
 # Reproducing this notebook
 
@@ -1930,5 +2409,6 @@ bash scripts/run_nn.sh 2025regg    # one regulation
 ```
 
 Each command can also be run on its own (`python -m vgcnn fit | synergy | bringlead | bootstrap |
-preview | sets | matchup | turns | checks | forfeits | seeds --regulation <reg> --out
-outputs/nn/<reg>`); see the README for what each writes.
+preview | sets | matchup | turns | checks | forfeits | seeds | blackbox | benchmark --regulation <reg>
+--out outputs/nn/<reg>`; `knowledge | best | leak | example | rankings` also need `--smogon <folder>`;
+`ridgeparts | calibration` read the saved best models); see the README for what each writes.
