@@ -20,7 +20,7 @@ cd pokemon                      # or open pokemon.Rproj in RStudio and use its T
 
 # 2. Python package (parser + derived data) and its dependencies
 pip install -e ".[stream,refdata,dev,nn]"
-python -m pytest                # 33 tests on real battles in tests/fixtures (~10 s)
+python -m pytest                # 34 tests on real battles in tests/fixtures (~10 s)
 
 # 3. Raw logs -> data/raw/  (936,352 battles, 18 files, 6.8 GB, from Hugging Face)
 pip install huggingface_hub
@@ -168,6 +168,12 @@ python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf --simu
 python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # matchup study + model 8
 python -m vgcnn best      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # best models, saved in best/
 python -m vgcnn btprior   --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # Bradley-Terry with informative priors
+python -m vgcnn btprior   --regulation 2026regf --out outputs/nn/2026regf --smogon <folder> --export   # its inputs, for a Bayesian fit
+python -m vgcnn example   --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # one game taken apart; needs best/
+python -m vgcnn ridgeparts --regulation 2026regf --out outputs/nn/2026regf                     # what each ridge block adds; needs best/
+python -m vgcnn calibration --regulation 2026regf --out outputs/nn/2026regf                    # calibration of the saved best models
+python -m vgcnn leak      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # why brought Pokémon are not inputs
+python -m vgcnn rankings  --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # species, set, counter and team rankings
 ```
 
 The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_download.R <folder>` (about
@@ -271,7 +277,22 @@ the summaries in `best_summaries.parquet`, every game's predictions in `best_pre
 `bt_comparison_predictions.csv` exists, `best_vs_bradley_terry.csv`. Ideas for giving the Bradley–Terry
 model informative priors from the same sources: `docs/bt-priors.md`; `btprior` fits that model at its
 posterior mode on all games (`btprior.csv`, `btprior_species.csv`, `btprior_pairs.csv`,
-`btprior_prior_terms.csv`, and `btprior_bt_games.csv` on the games `analysis/model.qmd` covers).
+`btprior_prior_terms.csv`, and `btprior_bt_games.csv` on the games `analysis/model.qmd` covers), and
+`--export` writes the species covariates and every pair's prior features to `bt_bayes/` for a fully
+Bayesian fit. An interrupted `best` run resumes from the members it had finished (`best_partial/`).
+
+**Taking the best model apart** (`example`, `ridgeparts`, `calibration`, `leak`, `rankings`; all read
+`best/`). `example` splits one game's prediction into the three members and the stack, the ridge by block
+and by column, the network by term with its 36 pairing values and learned pairing surface, the trees by
+input group (TreeSHAP in both orders), and the predicted brings (`example/example_*.csv`). `ridgeparts`
+refits the ridge without each block (`ridge_blocks.csv`); `calibration` bins predicted against observed
+win rates with the calibration slope (`best_calibration.csv`); `leak` gives the win rate by how many
+Pokémon a side revealed and what restricting the matchups to the actual leads or four would add
+(`leak_reveal.csv`, `leak_actual_four.csv`); `rankings` writes the network's set and species ratings
+beyond matchups, each common species' best and worst opponents from the ridge's cross-team terms, and
+the most played team sheets' win probability against a field of test-period opponents, every summary
+computed afresh for the new pairings (`rankings_sets.csv`, `rankings_species.csv`,
+`rankings_counters.csv`, `rankings_teams.csv`).
 
 **Checks** (`checks`, `forfeits`, `seeds`). Calibration of model 1, model 1 + Elo and the turn model
 (binned observed vs predicted win rate, calibration slope, and the test log-loss after recalibrating
