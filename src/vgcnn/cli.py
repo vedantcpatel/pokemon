@@ -20,6 +20,7 @@
     python -m vgcnn ridgeparts --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn calibration --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn rankings  --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
+    python -m vgcnn leak      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -78,6 +79,9 @@ rankings   from the saved best sheets-only model: every set's and species' ratin
            and the most played team sheets' average win probability against a field of test-period
            opponents (new pairings, every summary computed afresh); writes rankings_sets.csv,
            rankings_species.csv, rankings_counters.csv, rankings_teams.csv
+leak       win rate by how many of a side's Pokémon were revealed (why the brought Pokémon are not inputs),
+           and, on the games where both fours were revealed, what restricting the matchups to the actual
+           leads or the actual four would add; writes leak_reveal.csv, leak_actual_four.csv
 calibration predicted against observed win rates on the test games for each saved stacked model, with
            the calibration slope; writes best_calibration.csv (needs best/)
 """
@@ -954,6 +958,21 @@ def cmd_rankings(a, log):
         log(teams.head(15).round(3).drop(columns="sheet").to_string(index=False))
 
 
+def cmd_leak(a, log):
+    """Why the brought Pokémon are not inputs, and what knowing them would add; writes leak_reveal.csv
+    and leak_actual_four.csv."""
+    from . import knowledge
+    from .bringfeat import bring_probabilities
+    from .leak import reveal_table, actual_four
+    ds = _dataset(a, log)
+    reveal_table(ds).to_csv(a.out / "leak_reveal.csv", index=False)
+    b = knowledge.build(ds, a.smogon, a.out / "calc", log=log)
+    pb, pl = bring_probabilities(ds, a.out / "calc" / f"bring_probs_{ds.regulation}.npz", log=log)
+    tab = actual_four(ds, b["mats"], pb, pl, log=log)
+    tab.to_csv(a.out / "leak_actual_four.csv", index=False)
+    log(tab.round(4).to_string(index=False))
+
+
 def cmd_btprior(a, log):
     """The Bradley-Terry model with informative priors from the matchup sources (docs/bt-priors.md)."""
     from . import knowledge
@@ -1012,7 +1031,8 @@ def main(argv=None) -> int:
                            ("example", "one game taken apart under the saved best sheets-only model"),
                            ("ridgeparts", "what each block of the saved ridge member adds"),
                            ("calibration", "calibration of the saved best models on the test games"),
-                           ("rankings", "set, species, counter and team rankings from the saved best model")):
+                           ("rankings", "set, species, counter and team rankings from the saved best model"),
+                           ("leak", "why the brought Pokémon are not inputs, and what knowing them would add")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -1049,6 +1069,8 @@ def main(argv=None) -> int:
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
+        if name == "leak":
+            s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
         if name == "rankings":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
             s.add_argument("--top", type=int, default=50, help="most played sheets to rank")
@@ -1081,7 +1103,7 @@ def main(argv=None) -> int:
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
      "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best, "btprior": cmd_btprior,
      "example": cmd_example, "ridgeparts": cmd_ridgeparts,
-     "calibration": cmd_calibration, "rankings": cmd_rankings}[a.cmd](a, log)
+     "calibration": cmd_calibration, "rankings": cmd_rankings, "leak": cmd_leak}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 
