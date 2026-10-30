@@ -20,7 +20,8 @@ data/processed/
 data/bt/*
 !data/bt/README.md
 
-# Rendered notebooks and their figures/tables (re-render from the .qmd files)
+# Rendered notebooks and their figures/tables (re-render from the .qmd files); the PDF of
+# analysis/nn_results.qmd is kept so the results can be read without rendering
 outputs/
 *.html
 *_files/

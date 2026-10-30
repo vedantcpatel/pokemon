@@ -60,7 +60,8 @@ Use `--workers` no higher than the number of performance cores (e.g. 4 on an M1/
 Then in R (once):
 
 ```r
-install.packages(c("tidyverse", "arrow", "ggrepel", "patchwork", "Matrix", "glmnet", "rmarkdown", "knitr"))
+install.packages(c("tidyverse", "arrow", "ggrepel", "patchwork", "Matrix", "glmnet", "rmarkdown", "knitr", "kableExtra", "tinytex"))
+tinytex::install_tinytex()   # LaTeX, for the PDF version of analysis/nn_results.qmd
 # `arrow` can be replaced by the dependency-free `nanoparquet`; the notebooks accept either.
 ```
 
@@ -174,6 +175,7 @@ python -m vgcnn ridgeparts --regulation 2026regf --out outputs/nn/2026regf      
 python -m vgcnn calibration --regulation 2026regf --out outputs/nn/2026regf                    # calibration of the saved best models
 python -m vgcnn leak      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # why brought Pokémon are not inputs
 python -m vgcnn rankings  --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # species, set, counter and team rankings
+python scripts/toy_trees.py outputs/nn/2026regf                                                  # three small trees for the notebook's figure
 ```
 
 The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_download.R <folder>` (about

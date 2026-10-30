@@ -34,7 +34,16 @@ Rscript scripts/bt_comparison.R outputs/nn/2026regf
 # the matchup study and model 8 (needs `Rscript scripts/smogon_download.R smogon` and `npm install` in calc/)
 if [ -d smogon/chaos ]; then
   for reg in "${regs[@]}"; do
-    python -m vgcnn knowledge --regulation "$reg" --out "outputs/nn/$reg" --smogon smogon
+    for step in knowledge best leak rankings; do
+      echo "== $step $reg"
+      python -m vgcnn "$step" --regulation "$reg" --out "outputs/nn/$reg" --smogon smogon
+    done
+    python -m vgcnn ridgeparts --regulation "$reg" --out "outputs/nn/$reg"
+    python -m vgcnn calibration --regulation "$reg" --out "outputs/nn/$reg"
   done
+  # the worked example and the toy trees, on 2026 F
+  python -m vgcnn example --regulation 2026regf --out outputs/nn/2026regf --smogon smogon
+  python scripts/toy_trees.py outputs/nn/2026regf
 fi
-Rscript -e 'rmarkdown::render("analysis/nn_results.qmd")'
+# the notebook as PDF (needs tinytex and kableExtra) and HTML
+Rscript -e 'rmarkdown::render("analysis/nn_results.qmd", output_format = "all")'
