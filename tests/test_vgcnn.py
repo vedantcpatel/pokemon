@@ -311,6 +311,19 @@ def test_best_save_and_reload(ds, tmp_path):
     again = load_and_predict(ds, F, extra, ctx, P, tmp_path / "best")
     for k, v in again.items():
         assert np.allclose(v, preds[k], atol=1e-4), k
+    # rankings: set ratings, counters, and the stack rebuilt on real and appended games
+    from vgcnn.rankings import set_ratings, species_ratings, counters, field_pairs, _append, predict_stack
+    sets = set_ratings(ds, tmp_path / "best", 3)
+    assert abs(sets["rating"].mean()) < 1 and len(species_ratings(sets, min_set_slots=1)) > 0
+    counters(ds, tmp_path / "best", min_meetings=1)
+    teams, opp, pairs = field_pairs(ds, top_sheets=2, field=2)
+    aug = _append(ds, pairs)
+    assert aug.n() == ds.n() + len(pairs)
+    assert (aug.config_key[ds.n(), 0] == ds.config_key[pairs[0, 0], pairs[0, 1]]).all()
+    assert (aug.config_key[ds.n(), 1] == ds.config_key[pairs[0, 2], pairs[0, 3]]).all()
+    rows = np.arange(ds.n())
+    p = predict_stack(ds, {"summary": F, **{k: extra[k] for k in ("psi", "chi")}}, tmp_path / "best", rows)
+    assert np.allclose(p["stack"], preds["BEST with additive, teams only (stack)"], atol=1e-4)
 
 
 def test_btprior_pair_means_antisymmetric(ds):

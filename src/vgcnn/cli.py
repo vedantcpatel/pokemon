@@ -19,6 +19,7 @@
     python -m vgcnn example   --regulation 2026regf --out outputs/nn/2026regf --smogon <folder> [--battle <id>]
     python -m vgcnn ridgeparts --regulation 2026regf --out outputs/nn/2026regf
     python -m vgcnn calibration --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn rankings  --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -72,6 +73,11 @@ example    one game taken apart under the saved best sheets-only model (needs be
 ridgeparts each block of the saved ridge member (tokens, format, set combinations, same-team pairs,
            cross-team pairs, summaries): how much it moves the predictions, and the test log-loss when the
            ridge is refitted without it; writes ridge_blocks.csv (needs best/)
+rankings   from the saved best sheets-only model: every set's and species' rating by the network member,
+           the best and worst opponents of the most used species by the regression's cross-team terms,
+           and the most played team sheets' average win probability against a field of test-period
+           opponents (new pairings, every summary computed afresh); writes rankings_sets.csv,
+           rankings_species.csv, rankings_counters.csv, rankings_teams.csv
 calibration predicted against observed win rates on the test games for each saved stacked model, with
            the calibration slope; writes best_calibration.csv (needs best/)
 """
@@ -930,6 +936,24 @@ def cmd_calibration(a, log):
     log(tab.round(3).to_string(index=False))
 
 
+def cmd_rankings(a, log):
+    """Set, species, counter and team rankings from the saved best sheets-only model."""
+    import json
+    from .rankings import set_ratings, species_ratings, counters, team_rankings
+    ds = _dataset(a, log)
+    folder = a.out / "best"
+    n_summary = len(json.loads((folder / "best_meta.json").read_text())["summaries"])
+    sets = set_ratings(ds, folder, n_summary)
+    sets[sets["slots"] >= 20].to_csv(a.out / "rankings_sets.csv", index=False)
+    species_ratings(sets).to_csv(a.out / "rankings_species.csv", index=False)
+    counters(ds, folder).to_csv(a.out / "rankings_counters.csv", index=False)
+    log("sets, species and counters written")
+    if not a.no_teams:
+        teams, check = team_rankings(ds, a.out, a.smogon, top_sheets=a.top, field=a.field, log=log)
+        teams.to_csv(a.out / "rankings_teams.csv", index=False)
+        log(teams.head(15).round(3).drop(columns="sheet").to_string(index=False))
+
+
 def cmd_btprior(a, log):
     """The Bradley-Terry model with informative priors from the matchup sources (docs/bt-priors.md)."""
     from . import knowledge
@@ -987,7 +1011,8 @@ def main(argv=None) -> int:
                            ("btprior", "Bradley-Terry model with informative priors on species and pair terms"),
                            ("example", "one game taken apart under the saved best sheets-only model"),
                            ("ridgeparts", "what each block of the saved ridge member adds"),
-                           ("calibration", "calibration of the saved best models on the test games")):
+                           ("calibration", "calibration of the saved best models on the test games"),
+                           ("rankings", "set, species, counter and team rankings from the saved best model")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -1024,6 +1049,11 @@ def main(argv=None) -> int:
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
+        if name == "rankings":
+            s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
+            s.add_argument("--top", type=int, default=50, help="most played sheets to rank")
+            s.add_argument("--field", type=int, default=200, help="opponent sides drawn from the test games")
+            s.add_argument("--no-teams", action="store_true", help="skip the team rankings (the slow part)")
         if name == "example":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
             s.add_argument("--battle", default="gen9vgc2026regf-2562349462", help="battle id of a game in this regulation")
@@ -1051,7 +1081,7 @@ def main(argv=None) -> int:
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
      "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best, "btprior": cmd_btprior,
      "example": cmd_example, "ridgeparts": cmd_ridgeparts,
-     "calibration": cmd_calibration}[a.cmd](a, log)
+     "calibration": cmd_calibration, "rankings": cmd_rankings}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 
