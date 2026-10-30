@@ -75,6 +75,17 @@ def build(ds: Dataset, smogon_dir: Path, work: Path, relations: Path = RELATIONS
     dmg = np.load(work / f"pair_damage_{ds.regulation}.npy").astype(np.float32)
     speed = np.load(work / f"speed_{ds.regulation}.npy")
     dmg = np.where(np.isnan(dmg), np.nanmedian(dmg), dmg)
+    psi, chi, mats = pair_inputs(sp, dmg, speed, sm, partner, beats)
+    if bring:
+        from .bringfeat import bring_probabilities, bring_features
+        pb, pl = bring_probabilities(ds, work / f"bring_probs_{ds.regulation}.npz", log=log)
+        F = pd.concat([F, bring_features(mats, pb, pl)], axis=1)
+    return {"summary": F, "psi": psi, "chi": chi, "mats": mats, "smogon": sm, "species": sp}
+
+
+def pair_inputs(sp, dmg, speed, sm, partner, beats):
+    """Per-pairing inputs of model 8 and the five matchup tables, for the games in sp (N, 2, 6).
+    dmg (N, 2, 6, 6) with missing values already filled; speed (N, 2, 6)."""
     dealt = np.clip(dmg[:, 0], 0, 1.5); taken = np.clip(dmg[:, 1].transpose(0, 2, 1), 0, 1.5)
     faster = np.sign(speed[:, 0][:, :, None] - speed[:, 1][:, None, :])
     m_sm, _ = _smogon_matrix(sp, sm)
@@ -82,7 +93,7 @@ def build(ds: Dataset, smogon_dir: Path, work: Path, relations: Path = RELATIONS
     psi = np.stack([dealt, taken, faster, m_sm, m_tx], -1).astype(np.float32)
     lift = _lift_table(sm)
     pt = np.log1p(partner)
-    chi = np.zeros((ds.n(), 2, 15, 2), np.float32)
+    chi = np.zeros((sp.shape[0], 2, 15, 2), np.float32)
     dl, dp = lift.to_dict(), pt.to_dict()
     for s in range(2):
         for k, (i, j) in enumerate(matchups_pairs()):
@@ -93,11 +104,7 @@ def build(ds: Dataset, smogon_dir: Path, work: Path, relations: Path = RELATIONS
     one = np.where(hA < hB, 1.0, np.where(hA > hB, -1.0, faster))
     mats = {"calc_damage": dealt - taken, "calc_1v1": one, "speed_edge": faster, "smogon_counter": m_sm,
             "text_beats": m_tx}
-    if bring:
-        from .bringfeat import bring_probabilities, bring_features
-        pb, pl = bring_probabilities(ds, work / f"bring_probs_{ds.regulation}.npz", log=log)
-        F = pd.concat([F, bring_features(mats, pb, pl)], axis=1)
-    return {"summary": F, "psi": psi, "chi": chi, "mats": mats, "smogon": sm, "species": sp}
+    return psi, chi, mats
 
 
 def matchups_pairs():

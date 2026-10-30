@@ -16,6 +16,9 @@
     python -m vgcnn benchmark --regulation 2026regf --out outputs/nn/2026regf [--simulate]
     python -m vgcnn knowledge --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
     python -m vgcnn best      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>
+    python -m vgcnn example   --regulation 2026regf --out outputs/nn/2026regf --smogon <folder> [--battle <id>]
+    python -m vgcnn ridgeparts --regulation 2026regf --out outputs/nn/2026regf
+    python -m vgcnn calibration --regulation 2026regf --out outputs/nn/2026regf
 
 fit        model 1 (additive ratings): baselines, several seeds, species-only ablation, Elo + team
            variant on the rated games; writes metrics.json, species_ratings.csv, config_ratings.csv,
@@ -63,6 +66,14 @@ best       the best pre-game models: with additive Pokémon strengths (ridge wit
            stacked on validation, with and without player information; saved under best/ with every
            game's predictions; best_models.csv, and best_vs_bradley_terry.csv on the games the
            Bradley-Terry model covers (needs bt_comparison_predictions.csv)
+example    one game taken apart under the saved best sheets-only model (needs best/ and calc/): the 36
+           pairings, each member's share of the stack, the ridge by block and by summary, the network's
+           four parts and twelve ratings, and the predicted brings; writes example/example_<table>.csv
+ridgeparts each block of the saved ridge member (tokens, format, set combinations, same-team pairs,
+           cross-team pairs, summaries): how much it moves the predictions, and the test log-loss when the
+           ridge is refitted without it; writes ridge_blocks.csv (needs best/)
+calibration predicted against observed win rates on the test games for each saved stacked model, with
+           the calibration slope; writes best_calibration.csv (needs best/)
 """
 
 from __future__ import annotations
@@ -891,6 +902,34 @@ def cmd_best(a, log):
         log(bt.round(4).to_string(index=False))
 
 
+def cmd_example(a, log):
+    """One test game taken apart under the saved best sheets-only model; writes <out>/example/."""
+    from .example import explain_game
+    ds = _dataset(a, log)
+    tabs = explain_game(ds, a.battle, a.out, a.smogon)
+    d = a.out / "example"; d.mkdir(parents=True, exist_ok=True)
+    for k, v in tabs.items():
+        v.to_csv(d / f"example_{k}.csv", index=False)
+        log(f"\n{k}\n{v.round(3).to_string(index=False)}")
+
+
+def cmd_ridgeparts(a, log):
+    """What each block of the saved ridge member does; writes ridge_blocks.csv."""
+    from .ridgeparts import ridge_blocks
+    ds = _dataset(a, log)
+    tab = ridge_blocks(ds, a.out, log=log)
+    tab.to_csv(a.out / "ridge_blocks.csv", index=False)
+    log(tab.round(4).to_string(index=False))
+
+
+def cmd_calibration(a, log):
+    """Calibration of the saved best models on the test games; writes best_calibration.csv."""
+    from .best import calibration
+    tab = calibration(a.out / "best")
+    tab.to_csv(a.out / "best_calibration.csv", index=False)
+    log(tab.round(3).to_string(index=False))
+
+
 def cmd_btprior(a, log):
     """The Bradley-Terry model with informative priors from the matchup sources (docs/bt-priors.md)."""
     from . import knowledge
@@ -938,7 +977,10 @@ def main(argv=None) -> int:
                            ("benchmark", "common model families on the same split; --simulate for the simulation"),
                            ("knowledge", "matchup study: Smogon statistics, damage calc, rules, written analyses; model 8"),
                            ("best", "best models with and without additive Pokémon strengths, saved; vs Bradley-Terry"),
-                           ("btprior", "Bradley-Terry model with informative priors on species and pair terms")):
+                           ("btprior", "Bradley-Terry model with informative priors on species and pair terms"),
+                           ("example", "one game taken apart under the saved best sheets-only model"),
+                           ("ridgeparts", "what each block of the saved ridge member adds"),
+                           ("calibration", "calibration of the saved best models on the test games")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -975,6 +1017,9 @@ def main(argv=None) -> int:
             s.add_argument("--gbdt-parts", action="store_true",
                            help="boosted trees restricted to additive / within-team / unrestricted, to locate their gain")
             s.add_argument("--seed", type=int, default=0)
+        if name == "example":
+            s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
+            s.add_argument("--battle", default="gen9vgc2026regf-2562349462", help="battle id of a game in this regulation")
         if name == "btprior":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
         if name == "best":
@@ -995,7 +1040,9 @@ def main(argv=None) -> int:
     {"fit": cmd_fit, "synergy": cmd_synergy, "bootstrap": cmd_bootstrap, "bringlead": cmd_bringlead,
      "preview": cmd_preview, "sets": cmd_sets, "matchup": cmd_matchup, "turns": cmd_turns,
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
-     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best, "btprior": cmd_btprior}[a.cmd](a, log)
+     "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best, "btprior": cmd_btprior,
+     "example": cmd_example, "ridgeparts": cmd_ridgeparts,
+     "calibration": cmd_calibration}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

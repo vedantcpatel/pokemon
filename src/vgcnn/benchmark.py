@@ -160,6 +160,42 @@ def design_block_sizes(ds: Dataset) -> Dict[str, int]:
     return {"across": _pairs_across(ds, ds.idx("train")).shape[1]}
 
 
+def design_names(ds: Dataset) -> pd.DataFrame:
+    """Block and name of every column of ``design(ds, "all_pairs")``, in order."""
+    tr = ds.idx("train")
+    V = len(ds.vocab["species"]); sp = np.array(ds.vocab["species"])
+    rows = [("tokens", f"{f}:{t or 'rare'}") for f in FIELDS + ["move"] for t in ds.vocab[f]]
+    rows += [("format", g) for g in ds.side_groups]
+    layout, base = [], 0
+    for f in ("item", "ability", "tera"):
+        layout.append((f, base, len(ds.vocab[f]))); base += V * len(ds.vocab[f])
+    layout.append(("move", base, len(ds.vocab["move"])))
+    col, m = _conjunctions(ds, tr)
+    code = np.zeros(m, dtype=np.int64)                       # recover each kept code from the column ids
+    s = ds.cat["species"]
+    parts = [base_ + s * v + ds.cat[f] for f, base_, v in layout[:3]]
+    parts.append(layout[3][1] + s[..., None] * layout[3][2] + ds.cat["move"])
+    flat = np.concatenate([p.reshape(ds.n(), 2, -1) for p in parts], -1)
+    code[col.ravel()] = flat.ravel()
+
+    def conj(c):
+        for f, b, v in reversed(layout):
+            if c >= b:
+                return f"{sp[(c - b) // v]} + {f}:{ds.vocab[f][(c - b) % v]}"
+    rows += [("set combinations", "rare combination")] + [("set combinations", conj(c)) for c in code[1:]]
+    col, m = _pairs_within(ds, tr)
+    srt = np.sort(s, -1); i, j = np.triu_indices(6, 1)
+    pc = np.zeros(m, dtype=np.int64); pc[col.ravel()] = (srt[..., i] * V + srt[..., j]).ravel()
+    rows += [("same-team pairs", "rare pair")] + [("same-team pairs", f"{sp[c // V]} & {sp[c % V]}") for c in pc[1:]]
+    a = s[:, 0][:, :, None]; b = s[:, 1][:, None, :]
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    sign = np.where(a < b, 1.0, np.where(a > b, -1.0, 0.0))
+    cc = (lo * V + hi).reshape(ds.n(), 36)
+    uniq, cnt = np.unique(cc[tr][sign.reshape(ds.n(), 36)[tr] != 0], return_counts=True)
+    rows += [("cross-team pairs", f"{sp[c // V]} vs {sp[c % V]}") for c in uniq[cnt >= 30]]
+    return pd.DataFrame(rows, columns=["block", "column"])
+
+
 def fit_ridge(X, ds: Dataset, Cs=(0.001, 0.003, 0.01, 0.03, 0.1, 0.3)):
     from sklearn.linear_model import LogisticRegression
     tr, va = ds.idx("train"), ds.idx("valid")

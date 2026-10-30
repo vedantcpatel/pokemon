@@ -209,6 +209,9 @@ def test_benchmark_designs(ds):
     for kind in ("species", "tokens", "conjunctions", "pairs_within", "pairs_across", "all_pairs"):
         X = design(ds, kind)
         assert X.shape[0] == ds.n()
+    from vgcnn.benchmark import design_names
+    names = design_names(ds)
+    assert len(names) == design(ds, "all_pairs").shape[1]
     tok, n = _side_tokens(ds, FIELDS, True)
     t = torch.from_numpy(tok.astype(np.int64)); g = torch.zeros(ds.n(), dtype=torch.long)
     m = FactorizationMachine(n, 1, k=4)

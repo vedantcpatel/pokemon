@@ -357,3 +357,21 @@ def compare_bt(preds: Dict[str, np.ndarray], ds: Dataset, bt: pd.DataFrame, n_bo
         out.append({"model": k, **metrics(p, y), "minus_bt_ridge": d["diff"], "lo": d["ci"][0], "hi": d["ci"][1]})
     return pd.DataFrame(out)
 
+
+def calibration(folder: Path, bins=(0, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 1)) -> pd.DataFrame:
+    """Predicted against observed win rate on the test games, in bins of the prediction, for each stacked
+    model, with the calibration slope (logistic regression of the outcome on the predicted log-odds)."""
+    from sklearn.linear_model import LogisticRegression
+    P = pd.read_parquet(Path(folder) / "best_predictions.parquet")
+    t = P[P["split"] == "test"]
+    rows = []
+    for k in [c for c in P.columns if c.startswith("BEST ")]:
+        p = t[k].to_numpy(np.float64); y = t["y"].to_numpy()
+        slope = LogisticRegression(C=1e6).fit(logit(p)[:, None], y).coef_[0, 0]
+        b = pd.cut(p, list(bins))
+        g = pd.DataFrame({"p": p, "y": y}).groupby(b, observed=True).agg(n=("y", "size"), predicted=("p", "mean"),
+                                                                          observed=("y", "mean")).reset_index()
+        g = g.rename(columns={g.columns[0]: "bin"}).astype({"bin": str})
+        rows.append(g[["bin", "n", "predicted", "observed"]].assign(model=k, slope=slope))
+    return pd.concat(rows, ignore_index=True)
+
