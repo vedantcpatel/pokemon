@@ -279,7 +279,8 @@ model informative priors from the same sources: `docs/bt-priors.md`; `btprior` f
 posterior mode on all games (`btprior.csv`, `btprior_species.csv`, `btprior_pairs.csv`,
 `btprior_prior_terms.csv`, and `btprior_bt_games.csv` on the games `analysis/model.qmd` covers), and
 `--export` writes the species covariates and every pair's prior features to `bt_bayes/` for a fully
-Bayesian fit. An interrupted `best` run resumes from the members it had finished (`best_partial/`).
+Bayesian fit; `scripts/bt_bayes.stan` and `scripts/bt_bayes.R` (cmdstanr) fit that model from those
+files and `bt_games.csv` (`scripts/bt_export.py`), with pathfinder, variational or NUTS. An interrupted `best` run resumes from the members it had finished (`best_partial/`).
 
 **Taking the best model apart** (`example`, `ridgeparts`, `calibration`, `leak`, `rankings`; all read
 `best/`). `example` splits one game's prediction into the three members and the stack, the ridge by block
