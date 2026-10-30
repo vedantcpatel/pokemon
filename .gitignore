@@ -38,3 +38,6 @@ node_modules
 
 # Smogon statistics and dex pages (Rscript scripts/smogon_download.R smogon)
 smogon/
+
+# LaTeX logs from rendering the PDF
+analysis/*.log
