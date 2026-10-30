@@ -624,7 +624,7 @@ members. In forecasting, the same idea is forecast combination (Bates and Grange
 long-standing finding is that a plain average often does as well as estimated weights; that is what
 happens here. Two simplifications relative to standard practice: one validation split instead of
 cross-validation, and unconstrained weights where Breiman recommended non-negative ones. The combination
-earns its place: in every regulation the stack is 0.0017–0.0024 better than its best single member,
+earns its place: in every regulation the stack is 0.0016–0.0024 better than its best single member,
 because the three kinds of model make partly different errors.
 
 ```{r}
@@ -650,7 +650,7 @@ every prediction slightly toward 50 % and corrects the members' mild overconfide
 members this correlated, the regression can subtract part of one member to cancel an error it shares
 with another. That is legitimate for prediction but makes the weights uninterpretable, so the equal
 average is always reported alongside; for the sheets-only model the two are within 0.0002 of each
-other. With player information the stack is 0.004–0.009 better than the plain average, because only
+other. With player information the stack is 0.004–0.006 better than the plain average, because only
 the regression and the trees see the players and the stack learns to lean on the trees.
 
 ```{r}
@@ -672,7 +672,7 @@ if (nrow(cal)) {
 ```
 
 The final model is close to calibrated: a logistic regression of the test outcomes on its log-odds has
-a slope between 0.95 and 1.01 in the four regulations, where 1 is perfect.
+a slope between 0.94 and 1.01 in the four regulations, where 1 is perfect.
 
 **Saving and reloading.** Every fitted part is saved under `outputs/nn/<regulation>/best/`: the
 regressions (pickled), the trees (LightGBM's text format), the three seeds of each network (PyTorch
@@ -688,12 +688,264 @@ randomised ordering of a set in the weather code; that was fixed before the resu
 
 # Results
 
-<!-- drafted with walkthrough parts 9 and 10: with and without additive strengths, players,
-comparison with Bradley–Terry -->
+## Two further versions
+
+**Without additive strengths.** To ask how far matchups alone go, every member is refitted with no term
+for any particular Pokémon: the regression keeps only the 54 summaries and the format term, the trees
+see only the summaries (31 leaves), and the network keeps its summary, pairing and same-team terms but
+not its ratings. This model knows nothing about which Pokémon are strong, only how the two sheets meet
+according to the outside sources.
+
+**With player information.** VGC is played by people, and some are better than others. The second
+version adds what is known about the two players before the game, as player A minus player B: the Elo
+rating (standardised, with a flag when a player is unrated), the log of the number of earlier games in
+the regulation, the earlier win rate (shrunk toward 50 % as if each player had two extra wins and two
+extra losses), and in a best-of-three the number of games already won in the series. All of these
+count only games uploaded before the one being predicted. The regression also gets a term for each
+player with at least five training games, with a lighter penalty than the sheet terms (a prior standard
+deviation three times larger), and the trees get each player's context side by side. The network is
+unchanged and sees the sheets only.
+
+## Test results
+
+```{r}
+#| label: results
+res_rows <- c("player 1 win rate" = NA, "ridge on species (Bradley–Terry)" = NA, "Elo only (rated games)" = NA,
+              "model 1 (3 seeds)" = "model 1 (3 seeds)",
+              "final model, sheets only" = "BEST with additive, teams only (stack)",
+              "final model, sheets + players" = "BEST with additive, teams + players (stack)",
+              "without additive strengths, sheets only" = "BEST without additive, teams only (stack)",
+              "without additive strengths, sheets + players" = "BEST without additive, teams + players (stack)")
+res <- map_dfr(regs, function(reg) {
+  best <- rd(reg, "best_models.csv")
+  out <- map_dfr(names(res_rows)[!is.na(res_rows)], function(k) {
+    r <- filter(best, model == res_rows[[k]])
+    tibble(model = k, logloss = r$logloss, accuracy = r$accuracy,
+           vs1 = if (is.na(r$minus_model1)) "" else sprintf("%+.4f [%+.4f, %+.4f]", r$minus_model1, r$lo, r$hi))
+  })
+  if (has(reg, "metrics.json")) {
+    b <- js(reg, "metrics.json")$baselines
+    out <- bind_rows(tibble(model = c("player 1 win rate", "ridge on species (Bradley–Terry)", "Elo only (rated games)"),
+                            logloss = c(b$side_rate$logloss, b$ridge_species$logloss, b$elo_only$logloss),
+                            accuracy = c(b$side_rate$accuracy, b$ridge_species$accuracy, b$elo_only$accuracy), vs1 = ""), out)
+  }
+  out |> mutate(regulation = reg_label[[reg]])
+})
+res |>
+  mutate(cell = sprintf("%.4f (%.1f %%)", logloss, 100 * accuracy), model = factor(model, names(res_rows))) |>
+  select(model, regulation, cell) |>
+  pivot_wider(names_from = regulation, values_from = cell) |> arrange(model) |>
+  kable(caption = "Test log-loss (accuracy) of the final models and the reference points. Elo only is scored on the rated test games only.")
+res |> filter(vs1 != "") |>
+  mutate(model = factor(model, names(res_rows))) |>
+  select(model, regulation, vs1) |> pivot_wider(names_from = regulation, values_from = vs1) |> arrange(model) |>
+  kable(caption = "Difference in test log-loss from model 1, with series-clustered 95 % intervals (negative is better)")
+```
+
+From the sheets alone, the final model is 0.005–0.006 better than model 1 in every regulation, with
+56–58.7 % accuracy, and every interval excludes zero. Adding what is known about the players moves it
+much further, to 59.7–61.9 % accuracy: who is playing matters more than what they bring, which is
+expected in a game decided mostly by play.
+
+Without any strength per Pokémon, the matchup summaries alone come within 0.002–0.010 of model 1 and,
+in three of the four regulations, beat the Bradley–Terry model on species. A model that knows only how
+the two sheets meet, and nothing about which Pokémon are good, predicts about as well as one that rates
+every species. The two kinds of information overlap, but neither replaces the other: together they are
+better than either.
+
+## Comparison with the Bradley–Terry model
+
+The companion Bradley–Terry model (`analysis/model.qmd`) is fitted on games in which both teams use only
+the 15 most common species, with a strength per species, pair terms within and across teams, and
+Firth's penalised likelihood. Its fitted predictions were exported for the 2026 F test games it
+covers, 366 of them, and every model here is scored on exactly those games.
+
+```{r}
+#| label: vs-bt
+if (has("2026regf", "best_vs_bradley_terry.csv")) {
+  keep <- c("Bradley-Terry, species only (Firth)" = "Bradley–Terry, species only (Firth)",
+            "Bradley-Terry, full (Firth)" = "Bradley–Terry with pair terms (Firth)",
+            "Bradley-Terry, full (ridge)" = "Bradley–Terry with pair terms (ridge): reference",
+            "BEST with additive, teams only (stack)" = "final model, sheets only",
+            "BEST with additive, teams + players (stack)" = "final model, sheets + players",
+            "BEST without additive, teams only (stack)" = "without additive strengths, sheets only")
+  rd("2026regf", "best_vs_bradley_terry.csv") |> filter(model %in% names(keep)) |>
+    transmute(model = factor(keep[model], keep), `log-loss` = logloss, accuracy = scales::percent(accuracy, 0.1),
+              `difference from reference` = if_else(minus_bt_ridge == 0, "",
+                                                    sprintf("%+.4f [%+.4f, %+.4f]", minus_bt_ridge, lo, hi))) |>
+    arrange(model) |>
+    kable(digits = 4, caption = "The 366 2026 F test games covered by the Bradley–Terry fit")
+}
+```
+
+On these games the Bradley–Terry fits are at coin-flip level; with all pair terms and Firth's penalty,
+the model over-fits its small sample and does worse than a coin flip. The final model is 0.014 better
+than the ridge version of the Bradley–Terry model, with an interval that excludes zero, and 0.028 better
+with player information. Three hundred games is a small test, so the intervals are wide; the larger
+point is that the Bradley–Terry model can only be fitted on about 2 % of games, while every model here
+uses all of them.
+
+# Rankings
+
+The models rank Pokémon, sets and teams in three complementary ways. The tables below are for 2026 F;
+the other regulations are in `outputs/nn/<regulation>/rankings_*.csv`.
+
+```{r}
+#| label: rank-setup
+sp_names <- read_csv(file.path(root, "data", "reference", "species.csv"), show_col_types = FALSE) |>
+  distinct(species_id, .keep_all = TRUE) |> select(species_id, species)
+nm <- function(id) coalesce(sp_names$species[match(id, sp_names$species_id)], id)
+```
+
+**Pokémon.** Model 1 gives each species an overall strength: its average rating over the sets it is
+used with, in log-odds per team slot against an average slot. Refitting model 1 on training sets
+resampled by best-of-three series gives the uncertainty. The final model's network gives a second
+rating: what a Pokémon adds *beyond* what its matchups (damage, speed, Smogon's counters, the analyses)
+already explain. A Pokémon high on the first but not the second is strong mostly because of whom it
+beats; one high on the second has value the outside sources do not see, such as support moves or
+flexibility.
+
+```{r}
+#| label: rank-species
+#| fig-height: 6.5
+#| fig-cap: "2026 F: the 20 highest-rated species among those filling at least 5,000 team slots. Model 1's rating with a 90 % interval from 20 refits on resampled series (blue), and the final network's rating beyond matchups (orange)."
+if (has("2026regf", "species_ratings_bootstrap.csv") && has("2026regf", "rankings_species.csv")) {
+  bs <- rd("2026regf", "species_ratings_bootstrap.csv") |> filter(slots >= 5000)
+  net <- rd("2026regf", "rankings_species.csv") |> select(species_id, beyond = rating)
+  top <- bs |> slice_max(rating_mean, n = 20) |> left_join(net, by = "species_id") |>
+    mutate(name = fct_reorder(nm(species_id), rating_mean))
+  ggplot(top, aes(y = name)) +
+    geom_vline(xintercept = 0, colour = "grey60", linetype = "dashed") +
+    geom_linerange(aes(xmin = rating_lo90, xmax = rating_hi90), colour = "steelblue", alpha = 0.6) +
+    geom_point(aes(x = rating_mean), colour = "steelblue", size = 2.4) +
+    geom_point(aes(x = beyond), colour = "darkorange", shape = 17, size = 2.2) +
+    labs(x = "rating (log-odds per team slot; 0 = average slot)", y = NULL)
+}
+```
+
+Among species filling at least 20,000 team slots in 2026 F, many of the highest ratings beyond matchups
+go to support Pokémon: Amoonguss (Spore, Rage Powder, the highest), Farigiraf (Armor Tail, Trick Room),
+Tornadus and Whimsicott (Prankster Tailwind) and Indeedee (Follow Me). Their value lies in moves that the damage
+calculator and the one-on-one scores do not see, so the network credits it to the Pokémon itself.
+
+**Sets.** Because the models rate whole sets, each species' best set can be read off directly. The
+table lists, for the most used species, the network's highest-rated set among those used at least 50
+times.
+
+```{r}
+#| label: rank-sets
+if (has("2026regf", "rankings_species.csv")) {
+  rd("2026regf", "rankings_species.csv") |> slice_max(slots, n = 12) |>
+    transmute(species = nm(species_id), `team slots` = slots,
+              `best set` = sprintf("%s @ %s, %s, tera %s", nm(species_id), item, ability, tera),
+              moves = str_replace_all(moves, ",", ", "),
+              `set rating` = best_set_rating, `species rating` = rating) |>
+    kable(digits = 3, format.args = list(big.mark = ","),
+          caption = "2026 F: the most used species, their best set by the network's rating (beyond matchups), and the species' average")
+}
+```
+
+**Counters.** The regression member's cross-team terms say which pairings go differently from what
+the two species' strengths and the outside summaries predict. For the most used species:
+
+```{r}
+#| label: rank-counters
+if (has("2026regf", "rankings_counters.csv")) {
+  rd("2026regf", "rankings_counters.csv") |>
+    filter(species %in% unique(species)[1:8]) |>
+    mutate(cell = sprintf("%s (%+.3f)", nm(opponent), pair_term)) |>
+    group_by(species, kind) |> summarise(opponents = paste(cell, collapse = ", "), .groups = "drop") |>
+    pivot_wider(names_from = kind, values_from = opponents) |>
+    mutate(species = nm(species)) |>
+    kable(caption = "2026 F: each species' three best and worst opponents by the regression's cross-team terms (log-odds per meeting, pairs with 300+ training meetings)")
+}
+```
+
+**Teams.** A team's strength depends on what it faces, so the most played team sheets (exact sets)
+are each put against the same field: 200 opponent teams drawn at random from the test games. Every
+pairing is new, so all 54 summaries, including the expected brings, are computed for it from scratch,
+and the final model predicts each game with the team in either seat. A team's field win probability is
+the average over the 200 opponents.
+
+```{r}
+#| label: rank-teams
+if (has("2026regf", "rankings_teams.csv")) {
+  rd("2026regf", "rankings_teams.csv") |> head(15) |>
+    mutate(team = map_chr(str_split(species, ", "), ~ paste(nm(.x), collapse = ", "))) |>
+    transmute(team, games, `observed win rate` = scales::percent(observed, 0.1),
+              `field win probability` = scales::percent(field_win, 0.1),
+              `± se` = scales::percent(field_win_sd, 0.1)) |>
+    kable(format.args = list(big.mark = ","),
+          caption = "2026 F: the most played team sheets ranked by the final model's average win probability against a field of 200 test-period teams. Rows with the same six species differ in items, moves or tera types.")
+}
+```
+
+The spread is narrow: from the sheets alone, even the best of the most played teams is only a modest
+favourite against the field (63 % in 2026 F), consistent with everything above. To check that the
+pipeline treats new pairings like real games, the same code was run on 2,000 real test games; its
+predictions differ from the saved ones by at most 0.0002 (0.005 in 2025 I, from refitting the bring
+model). The field probabilities agree with the teams'
+observed records (correlation 0.71 in 2026 F), but that agreement is flattering, because most of those
+games were training games. The model also rates these popular teams higher on average (56 %) than their
+records (51 %), and observed records spread further from 50 %: a record reflects who played the team and
+whom they met, not only the sheet.
 
 # Bradley–Terry with informative priors
 
-<!-- drafted with walkthrough part 10 -->
+The neural side's results suggest a way to improve the Bradley–Terry model on its own terms: much of
+what its pair terms try to learn from the games is predictable from outside knowledge, so that
+knowledge can become the prior. In the model
+
+$$
+\operatorname{logit} P(A \text{ wins}) = \sum_{i \in A} \beta_i - \sum_{j \in B} \beta_j
+  + \sum_{i<i' \in A} \theta_{ii'} - \sum_{j<j' \in B} \theta_{jj'}
+  + \sum_{i \in A,\, j \in B} \delta_{ij}, \qquad \delta_{ji} = -\delta_{ij},
+$$
+
+the usual priors are centred on zero. Here they are centred on what the outside sources predict:
+
+$$
+\beta_i \sim N(x_i^\top\gamma,\ \tau_\beta^2), \qquad
+\theta_{ii'} \sim N(s_{ii'}^\top\kappa,\ \tau_\theta^2), \qquad
+\delta_{ij} \sim N(m_{ij}^\top\lambda,\ \tau_\delta^2),
+$$
+
+with $x_i$ the species' base stats, base-stat total, types and log Smogon usage; $s_{ii'}$ the Smogon
+teammate lift and the analyses' partner statements; and $m_{ij}$ the five pairing scores of Section 5
+(damage exchange, one-on-one race, speed, Smogon counter rate, analyses' verdict), averaged over each
+species' sets, so antisymmetric as $\delta$ requires. Writing $\beta_i = x_i^\top\gamma + u_i$ with
+$u_i \sim N(0, \tau_\beta^2)$, and the same for $\theta$ and $\delta$, turns the posterior mode into a
+ridge regression with a separate penalty per block: lightly penalised columns for $\gamma$, $\kappa$
+and $\lambda$, and species and pair indicators penalised by $1/\tau^2$. The $\tau$s are chosen on the
+validation games from a small grid. Unlike `model.qmd`, the model is fitted on all games and all
+species: a species or pair never seen falls back to its prior mean. The full plan, including a fully
+Bayesian version, is in `docs/bt-priors.md`.
+
+```{r}
+#| label: btprior
+bp_rows <- c("Bradley-Terry, species only (ridge)" = "species only (zero-centred prior)",
+             "Bradley-Terry with pair terms (ridge, zero-centred)" = "species and pairs, zero-centred",
+             "prior on species only" = "informative prior on species",
+             "priors on species and pairs (full)" = "informative priors on species and pairs",
+             "features only (all taus zero)" = "prior means only (all τ = 0)")
+bp <- map_dfr(regs[map_lgl(regs, ~ has(.x, "btprior.csv"))], function(reg)
+  rd(reg, "btprior.csv") |> filter(model %in% names(bp_rows)) |>
+    transmute(model = factor(bp_rows[model], bp_rows), regulation = reg_label[[reg]], logloss))
+if (nrow(bp)) bp |> pivot_wider(names_from = regulation, values_from = logloss) |> arrange(model) |>
+  kable(digits = 4, caption = "Test log-loss of Bradley–Terry fits on all games, by prior")
+```
+
+With this much data, the informative priors do not reliably help: the full prior model is between
+0.0011 better and 0.0011 worse than zero-centred pair terms, because the common pairs are estimated
+well from the games either way. Pair terms of either kind help, and fitting on all games helps most:
+on the 366 games above, the full prior model is 0.0096 better than the `model.qmd` fit [0.0004, 0.019].
+The fitted prior means are sensible: per standard deviation, the damage exchange, speed order and Smogon
+counter rate carry the most weight (about 0.10 each in 2026 F). The species prior extrapolates oddly
+(a negative weight on base-stat total), so better species covariates, such as the previous
+regulation's strengths, are the first thing to improve. All species-level models stay behind model 1,
+because items, moves and tera types matter. Informative priors should matter most where data are
+scarce, early in a new regulation, and for a fully Bayesian fit, where they would narrow the intervals
+on every pair term.
 
 # Limitations and next steps
 
