@@ -1004,6 +1004,41 @@ def cmd_btprior(a, log):
         log(sub.round(4).to_string(index=False))
 
 
+def cmd_engine(a, log):
+    """Freeze what the live engine needs into <out>/engine/ (--build) and/or check it against the saved predictions."""
+    from . import engine
+    torch.set_num_threads(2)
+    ds = _dataset(a, log)
+    if a.build or not (a.out / "engine" / "engine.json").exists():
+        if a.smogon is None:
+            raise SystemExit("--smogon <folder> is needed to build the engine bundle")
+        engine.build(ds, a.out, a.smogon, log=log)
+    res = engine.check(ds, a.out, n=a.n, log=log)
+    (a.out / "engine" / "check.json").write_text(json.dumps(res, indent=1))
+
+
+def cmd_appdata(a, log):
+    """The tables behind the app, written to <app>/data/<regulation>/; with the engine, also the field of teams."""
+    from . import appdata
+    torch.set_num_threads(2)
+    ds = _dataset(a, log)
+    app = a.app / "data" / a.regulation
+    if not a.engine_only:
+        appdata.build_static(ds, a.out, app, processed=a.processed, log=log)
+    if (a.out / "engine" / "engine.json").exists():
+        appdata.build_engine_tables(ds, a.out, app, processed=a.processed, log=log)
+    else:
+        log("no engine bundle in <out>/engine: skipped the field, the lead model and the team-against-field numbers "
+            "(run `python -m vgcnn engine --build` and then this command again)")
+
+
+def cmd_serve(a, log):
+    """The local prediction service the app talks to."""
+    from .serve import serve
+    torch.set_num_threads(2)
+    serve(a.out, port=a.port, host=a.host, log=log)
+
+
 def metrics_of(p, y):
     from .train import metrics
     return metrics(p, y)
@@ -1032,7 +1067,10 @@ def main(argv=None) -> int:
                            ("ridgeparts", "what each block of the saved ridge member adds"),
                            ("calibration", "calibration of the saved best models on the test games"),
                            ("rankings", "set, species, counter and team rankings from the saved best model"),
-                           ("leak", "why the brought Pokémon are not inputs, and what knowing them would add")):
+                           ("leak", "why the brought Pokémon are not inputs, and what knowing them would add"),
+                           ("engine", "freeze the saved best model for live scoring of any two sheets; check it"),
+                           ("appdata", "the tables behind the Shiny app in app/"),
+                           ("serve", "local prediction service for the Shiny app")):
         s = sub.add_parser(name, help=helptext)
         s.add_argument("--regulation", required=True, help="e.g. 2026regf (Bo1 and Bo3 files are pooled)")
         s.add_argument("--out", type=Path, required=True)
@@ -1071,6 +1109,16 @@ def main(argv=None) -> int:
             s.add_argument("--seed", type=int, default=0)
         if name == "leak":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
+        if name == "engine":
+            s.add_argument("--smogon", type=Path, default=None, help="as for knowledge (needed with --build)")
+            s.add_argument("--build", action="store_true", help="rebuild <out>/engine/ even if it exists")
+            s.add_argument("--n", type=int, default=2000, help="real test games to rescore for the check")
+        if name == "appdata":
+            s.add_argument("--app", type=Path, default=Path(__file__).resolve().parents[2] / "app")
+            s.add_argument("--engine-only", action="store_true", help="only the tables that need the engine")
+        if name == "serve":
+            s.add_argument("--port", type=int, default=8765)
+            s.add_argument("--host", default="127.0.0.1")
         if name == "rankings":
             s.add_argument("--smogon", type=Path, required=True, help="as for knowledge")
             s.add_argument("--top", type=int, default=50, help="most played sheets to rank")
@@ -1103,7 +1151,8 @@ def main(argv=None) -> int:
      "checks": cmd_checks, "forfeits": cmd_forfeits, "seeds": cmd_seeds, "blackbox": cmd_blackbox,
      "benchmark": cmd_benchmark, "knowledge": cmd_knowledge, "best": cmd_best, "btprior": cmd_btprior,
      "example": cmd_example, "ridgeparts": cmd_ridgeparts,
-     "calibration": cmd_calibration, "rankings": cmd_rankings, "leak": cmd_leak}[a.cmd](a, log)
+     "calibration": cmd_calibration, "rankings": cmd_rankings, "leak": cmd_leak, "engine": cmd_engine,
+     "appdata": cmd_appdata, "serve": cmd_serve}[a.cmd](a, log)
     log(f"\ndone in {(time.time() - t0) / 60:.1f} min")
     return 0
 

@@ -1,0 +1,33 @@
+bin,n,predicted,observed,model,slope
+"(0.0, 0.35]",1546,0.29751,0.32083,"BEST with additive, teams only (stack)",0.94406
+"(0.35, 0.4]",1790,0.37845,0.3838,"BEST with additive, teams only (stack)",0.94406
+"(0.4, 0.45]",3117,0.42748,0.4392,"BEST with additive, teams only (stack)",0.94406
+"(0.45, 0.5]",4723,0.47602,0.47152,"BEST with additive, teams only (stack)",0.94406
+"(0.5, 0.55]",4617,0.52395,0.51592,"BEST with additive, teams only (stack)",0.94406
+"(0.55, 0.6]",3012,0.57252,0.56109,"BEST with additive, teams only (stack)",0.94406
+"(0.6, 0.65]",1620,0.62238,0.63827,"BEST with additive, teams only (stack)",0.94406
+"(0.65, 1.0]",1540,0.70628,0.70584,"BEST with additive, teams only (stack)",0.94406
+"(0.0, 0.35]",2895,0.28169,0.27703,"BEST with additive, teams + players (stack)",1.0326
+"(0.35, 0.4]",2145,0.37701,0.37529,"BEST with additive, teams + players (stack)",1.0326
+"(0.4, 0.45]",2956,0.42608,0.43742,"BEST with additive, teams + players (stack)",1.0326
+"(0.45, 0.5]",3277,0.4752,0.47116,"BEST with additive, teams + players (stack)",1.0326
+"(0.5, 0.55]",3286,0.52421,0.53104,"BEST with additive, teams + players (stack)",1.0326
+"(0.55, 0.6]",2718,0.57372,0.56439,"BEST with additive, teams + players (stack)",1.0326
+"(0.6, 0.65]",1932,0.6236,0.64079,"BEST with additive, teams + players (stack)",1.0326
+"(0.65, 1.0]",2756,0.72371,0.72968,"BEST with additive, teams + players (stack)",1.0326
+"(0.0, 0.35]",291,0.31294,0.24742,"BEST without additive, teams only (stack)",1.1387
+"(0.35, 0.4]",886,0.37957,0.3781,"BEST without additive, teams only (stack)",1.1387
+"(0.4, 0.45]",2974,0.43012,0.43174,"BEST without additive, teams only (stack)",1.1387
+"(0.45, 0.5]",7025,0.47797,0.47146,"BEST without additive, teams only (stack)",1.1387
+"(0.5, 0.55]",6900,0.52231,0.51855,"BEST without additive, teams only (stack)",1.1387
+"(0.55, 0.6]",2649,0.57004,0.5923,"BEST without additive, teams only (stack)",1.1387
+"(0.6, 0.65]",846,0.61982,0.63121,"BEST without additive, teams only (stack)",1.1387
+"(0.65, 1.0]",394,0.68787,0.73096,"BEST without additive, teams only (stack)",1.1387
+"(0.0, 0.35]",2473,0.28964,0.27861,"BEST without additive, teams + players (stack)",1.0664
+"(0.35, 0.4]",2140,0.37698,0.36682,"BEST without additive, teams + players (stack)",1.0664
+"(0.4, 0.45]",3232,0.42604,0.43936,"BEST without additive, teams + players (stack)",1.0664
+"(0.45, 0.5]",3463,0.47543,0.48224,"BEST without additive, teams + players (stack)",1.0664
+"(0.5, 0.55]",3522,0.52448,0.51902,"BEST without additive, teams + players (stack)",1.0664
+"(0.55, 0.6]",2875,0.57377,0.57565,"BEST without additive, teams + players (stack)",1.0664
+"(0.6, 0.65]",1956,0.62272,0.63957,"BEST without additive, teams + players (stack)",1.0664
+"(0.65, 1.0]",2304,0.71598,0.72656,"BEST without additive, teams + players (stack)",1.0664

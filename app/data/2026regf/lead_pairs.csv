@@ -1,0 +1,320 @@
+n,win,predicted,a,b,a_name,b_name,over
+13092,0.52291,0.50809,tornadus,urshifurapidstrike,Tornadus,Urshifu-Rapid-Strike,0.014823
+10991,0.47821,0.49731,fluttermane,incineroar,Flutter Mane,Incineroar,-0.019097
+8961,0.48499,0.49592,incineroar,urshifurapidstrike,Incineroar,Urshifu-Rapid-Strike,-0.010934
+7647,0.51903,0.50844,fluttermane,tornadus,Flutter Mane,Tornadus,0.010592
+7389,0.52984,0.5037,incineroar,ragingbolt,Incineroar,Raging Bolt,0.026145
+7372,0.5175,0.50021,farigiraf,incineroar,Farigiraf,Incineroar,0.017284
+6458,0.55544,0.52493,indeedeef,ironcrown,Indeedee-F,Iron Crown,0.030505
+6162,0.49935,0.49525,fluttermane,urshifurapidstrike,Flutter Mane,Urshifu-Rapid-Strike,0.0040985
+5788,0.53438,0.51694,incineroar,porygon2,Incineroar,Porygon2,0.017441
+5293,0.54846,0.53029,chienpao,dragonite,Chien-Pao,Dragonite,0.018171
+4931,0.55182,0.52101,hatterene,indeedeef,Hatterene,Indeedee-F,0.030809
+4898,0.52695,0.51716,chiyu,fluttermane,Chi-Yu,Flutter Mane,0.009787
+4361,0.52924,0.52273,fluttermane,ragingbolt,Flutter Mane,Raging Bolt,0.0065049
+4247,0.52743,0.5082,chienpao,urshifurapidstrike,Chien-Pao,Urshifu-Rapid-Strike,0.019228
+4118,0.51433,0.51051,fluttermane,ogerponwellspring,Flutter Mane,Ogerpon-Wellspring,0.0038136
+3972,0.5146,0.50493,landorus,tornadus,Landorus,Tornadus,0.0096704
+3854,0.48677,0.50443,incineroar,landorus,Incineroar,Landorus,-0.017659
+3794,0.48998,0.4982,amoonguss,incineroar,Amoonguss,Incineroar,-0.0082166
+3787,0.53657,0.51465,fluttermane,landorus,Flutter Mane,Landorus,0.021926
+3782,0.44553,0.49145,incineroar,tornadus,Incineroar,Tornadus,-0.045921
+3583,0.52944,0.51138,fluttermane,ogerponhearthflame,Flutter Mane,Ogerpon-Hearthflame,0.018061
+3505,0.55007,0.53278,arcaninehisui,fluttermane,Arcanine-Hisui,Flutter Mane,0.017291
+3426,0.53211,0.51876,ogerponhearthflame,tornadus,Ogerpon-Hearthflame,Tornadus,0.013344
+3307,0.52525,0.5073,ragingbolt,rillaboom,Raging Bolt,Rillaboom,0.017945
+3279,0.52973,0.52913,regidrago,tornadus,Regidrago,Tornadus,0.00060655
+3180,0.48711,0.50117,rillaboom,urshifurapidstrike,Rillaboom,Urshifu-Rapid-Strike,-0.014068
+3143,0.53102,0.50529,gholdengo,incineroar,Gholdengo,Incineroar,0.025727
+2829,0.53941,0.51504,landorustherian,tornadus,Landorus-Therian,Tornadus,0.024372
+2777,0.51422,0.50838,incineroar,ogerponhearthflame,Incineroar,Ogerpon-Hearthflame,0.0058429
+2715,0.53002,0.51917,fluttermane,torkoal,Flutter Mane,Torkoal,0.010848
+2703,0.54421,0.51472,chiyu,tornadus,Chi-Yu,Tornadus,0.029487
+2675,0.51813,0.51274,ogerponhearthflame,rillaboom,Ogerpon-Hearthflame,Rillaboom,0.0053915
+2666,0.49362,0.47511,archaludon,pelipper,Archaludon,Pelipper,0.018512
+2635,0.53662,0.51783,tornadus,urshifu,Tornadus,Urshifu,0.018795
+2490,0.54177,0.52824,cresselia,incineroar,Cresselia,Incineroar,0.01353
+2428,0.49835,0.49517,amoonguss,fluttermane,Amoonguss,Flutter Mane,0.0031862
+2407,0.57374,0.5136,articuno,ninetalesalola,Articuno,Ninetales-Alola,0.060141
+2397,0.51314,0.51011,ogerponhearthflame,urshifurapidstrike,Ogerpon-Hearthflame,Urshifu-Rapid-Strike,0.0030329
+2298,0.53438,0.51183,gholdengo,tornadus,Gholdengo,Tornadus,0.022551
+2297,0.49978,0.49961,amoonguss,urshifurapidstrike,Amoonguss,Urshifu-Rapid-Strike,0.00017719
+2243,0.45609,0.49743,fluttermane,rillaboom,Flutter Mane,Rillaboom,-0.041345
+2173,0.50897,0.5052,lilliganthisui,torkoal,Lilligant-Hisui,Torkoal,0.0037783
+2077,0.54309,0.53517,dragonite,gougingfire,Dragonite,Gouging Fire,0.0079223
+2035,0.53907,0.51812,glimmora,tornadus,Glimmora,Tornadus,0.020951
+1977,0.52352,0.51576,dondozo,tinglu,Dondozo,Ting-Lu,0.0077574
+1959,0.50026,0.49776,incineroar,ogerponwellspring,Incineroar,Ogerpon-Wellspring,0.0024924
+1952,0.50307,0.49711,ogerponwellspring,tornadus,Ogerpon-Wellspring,Tornadus,0.005966
+1950,0.5241,0.51388,amoonguss,porygon2,Amoonguss,Porygon2,0.010227
+1848,0.52381,0.48991,pelipper,urshifurapidstrike,Pelipper,Urshifu-Rapid-Strike,0.033902
+1809,0.51907,0.53332,farigiraf,smeargle,Farigiraf,Smeargle,-0.014244
+1801,0.58523,0.55053,gougingfire,kingambit,Gouging Fire,Kingambit,0.034701
+1757,0.50655,0.51229,ogerponwellspring,ragingbolt,Ogerpon-Wellspring,Raging Bolt,-0.005743
+1756,0.51253,0.50017,ragingbolt,urshifurapidstrike,Raging Bolt,Urshifu-Rapid-Strike,0.012355
+1628,0.48833,0.49997,farigiraf,fluttermane,Farigiraf,Flutter Mane,-0.011638
+1625,0.52,0.50817,landorus,rillaboom,Landorus,Rillaboom,0.011827
+1622,0.49322,0.51101,fluttermane,urshifu,Flutter Mane,Urshifu,-0.017788
+1593,0.51475,0.52103,ironcrown,tornadus,Iron Crown,Tornadus,-0.006281
+1540,0.56623,0.53086,tinglu,zapdosgalar,Ting-Lu,Zapdos-Galar,0.035372
+1529,0.50752,0.51199,farigiraf,ironhands,Farigiraf,Iron Hands,-0.0044667
+1527,0.54813,0.5394,gougingfire,tinglu,Gouging Fire,Ting-Lu,0.0087329
+1496,0.56551,0.51899,gholdengo,roaringmoon,Gholdengo,Roaring Moon,0.046517
+1474,0.46879,0.51373,incineroar,roaringmoon,Incineroar,Roaring Moon,-0.044937
+1423,0.5383,0.52412,smeargle,tornadus,Smeargle,Tornadus,0.014177
+1352,0.54956,0.52679,regigigas,weezinggalar,Regigigas,Weezing-Galar,0.022761
+1330,0.52406,0.51202,torkoal,walkingwake,Torkoal,Walking Wake,0.01204
+1323,0.50567,0.51665,landorus,ragingbolt,Landorus,Raging Bolt,-0.010986
+1315,0.51179,0.4899,farigiraf,ogerponwellspring,Farigiraf,Ogerpon-Wellspring,0.021888
+1296,0.53627,0.52193,entei,fluttermane,Entei,Flutter Mane,0.014338
+1288,0.60404,0.54931,fluttermane,moltresgalar,Flutter Mane,Moltres-Galar,0.054728
+1284,0.46262,0.47584,fluttermane,whimsicott,Flutter Mane,Whimsicott,-0.013226
+1284,0.48364,0.51052,landorus,ogerponwellspring,Landorus,Ogerpon-Wellspring,-0.026878
+1277,0.50744,0.49928,farigiraf,ogerponhearthflame,Farigiraf,Ogerpon-Hearthflame,0.0081564
+1269,0.51379,0.47421,farigiraf,urshifurapidstrike,Farigiraf,Urshifu-Rapid-Strike,0.039582
+1224,0.51307,0.50808,gholdengo,ogerponwellspring,Gholdengo,Ogerpon-Wellspring,0.0049896
+1221,0.52416,0.5374,chienpao,gougingfire,Chien-Pao,Gouging Fire,-0.013235
+1219,0.53158,0.50588,ragingbolt,tornadus,Raging Bolt,Tornadus,0.025703
+1186,0.51433,0.50643,urshifurapidstrike,whimsicott,Urshifu-Rapid-Strike,Whimsicott,0.0079054
+1175,0.5583,0.52782,ogerponhearthflame,regidrago,Ogerpon-Hearthflame,Regidrago,0.030481
+1155,0.43723,0.49901,chienpao,incineroar,Chien-Pao,Incineroar,-0.061781
+1101,0.47411,0.5037,landorus,urshifurapidstrike,Landorus,Urshifu-Rapid-Strike,-0.029588
+1082,0.54159,0.53005,farigiraf,ogerponcornerstone,Farigiraf,Ogerpon-Cornerstone,0.011539
+1074,0.41061,0.48308,incineroar,rillaboom,Incineroar,Rillaboom,-0.072464
+1064,0.49718,0.51128,indeedeef,urshifurapidstrike,Indeedee-F,Urshifu-Rapid-Strike,-0.014099
+1043,0.55513,0.52104,ogerponhearthflame,ragingbolt,Ogerpon-Hearthflame,Raging Bolt,0.034093
+1014,0.52564,0.51717,roaringmoon,urshifurapidstrike,Roaring Moon,Urshifu-Rapid-Strike,0.0084723
+1012,0.51877,0.52042,chienpao,entei,Chien-Pao,Entei,-0.0016441
+995,0.49648,0.5144,arcaninehisui,ogerponwellspring,Arcanine-Hisui,Ogerpon-Wellspring,-0.017914
+994,0.50101,0.51026,chienpao,rillaboom,Chien-Pao,Rillaboom,-0.0092507
+986,0.51217,0.51986,gougingfire,ogerponwellspring,Gouging Fire,Ogerpon-Wellspring,-0.0076914
+960,0.52292,0.5195,ironcrown,urshifurapidstrike,Iron Crown,Urshifu-Rapid-Strike,0.0034189
+933,0.58842,0.54808,gholdengo,regidrago,Gholdengo,Regidrago,0.040347
+923,0.46371,0.5039,chienpao,fluttermane,Chien-Pao,Flutter Mane,-0.040191
+907,0.49394,0.49653,amoonguss,gholdengo,Amoonguss,Gholdengo,-0.0025894
+901,0.53607,0.50359,amoonguss,landorus,Amoonguss,Landorus,0.032482
+894,0.52013,0.51682,fluttermane,glimmora,Flutter Mane,Glimmora,0.0033148
+887,0.51635,0.5015,tornadus,ursalunabloodmoon,Tornadus,Ursaluna-Bloodmoon,0.014847
+880,0.52727,0.51493,chienpao,ragingbolt,Chien-Pao,Raging Bolt,0.012344
+868,0.53687,0.50708,gallade,indeedeef,Gallade,Indeedee-F,0.029787
+860,0.53372,0.53969,regidrago,whimsicott,Regidrago,Whimsicott,-0.0059695
+858,0.49184,0.52148,landorus,roaringmoon,Landorus,Roaring Moon,-0.029638
+856,0.44393,0.485,farigiraf,ursalunabloodmoon,Farigiraf,Ursaluna-Bloodmoon,-0.041071
+854,0.53864,0.50023,chiyu,whimsicott,Chi-Yu,Whimsicott,0.038411
+847,0.43093,0.4737,amoonguss,farigiraf,Amoonguss,Farigiraf,-0.042765
+834,0.55755,0.52919,grimmsnarl,okidogi,Grimmsnarl,Okidogi,0.028369
+833,0.46819,0.4863,excadrill,tyranitar,Excadrill,Tyranitar,-0.018112
+832,0.53726,0.52456,indeedeef,regidrago,Indeedee-F,Regidrago,0.012697
+806,0.53722,0.51547,kingambit,rillaboom,Kingambit,Rillaboom,0.021749
+785,0.51592,0.51377,fluttermane,landorustherian,Flutter Mane,Landorus-Therian,0.0021541
+783,0.5083,0.50579,fluttermane,gholdengo,Flutter Mane,Gholdengo,0.0025124
+766,0.45431,0.4682,farigiraf,rillaboom,Farigiraf,Rillaboom,-0.013892
+762,0.54593,0.52119,fluttermane,ogerponcornerstone,Flutter Mane,Ogerpon-Cornerstone,0.02474
+751,0.5273,0.52606,thundurus,urshifurapidstrike,Thundurus,Urshifu-Rapid-Strike,0.0012324
+749,0.47931,0.48199,armarouge,indeedeef,Armarouge,Indeedee-F,-0.002683
+710,0.51831,0.52521,arcaninehisui,ragingbolt,Arcanine-Hisui,Raging Bolt,-0.0069022
+694,0.47695,0.46002,archaludon,tornadus,Archaludon,Tornadus,0.016928
+689,0.51379,0.53596,farigiraf,indeedeef,Farigiraf,Indeedee-F,-0.022167
+675,0.50519,0.51497,tornadus,ursaluna,Tornadus,Ursaluna,-0.009784
+674,0.45252,0.48075,incineroar,urshifu,Incineroar,Urshifu,-0.028226
+671,0.48584,0.51422,farigiraf,urshifu,Farigiraf,Urshifu,-0.028382
+666,0.49249,0.50968,dragonite,fluttermane,Dragonite,Flutter Mane,-0.017184
+650,0.50462,0.50449,arcaninehisui,ninetalesalola,Arcanine-Hisui,Ninetales-Alola,0.00012415
+649,0.36055,0.44649,incineroar,whimsicott,Incineroar,Whimsicott,-0.085933
+646,0.50464,0.50297,gholdengo,rillaboom,Gholdengo,Rillaboom,0.0016734
+633,0.52133,0.514,fluttermane,roaringmoon,Flutter Mane,Roaring Moon,0.0073263
+627,0.57257,0.5582,glimmora,roaringmoon,Glimmora,Roaring Moon,0.014365
+625,0.5264,0.51952,chienpao,ogerponwellspring,Chien-Pao,Ogerpon-Wellspring,0.0068833
+621,0.49275,0.51914,arcaninehisui,landorus,Arcanine-Hisui,Landorus,-0.026384
+617,0.4846,0.51117,gholdengo,urshifurapidstrike,Gholdengo,Urshifu-Rapid-Strike,-0.026568
+616,0.4789,0.50568,porygon2,ursaluna,Porygon2,Ursaluna,-0.026783
+614,0.49674,0.50401,archaludon,urshifurapidstrike,Archaludon,Urshifu-Rapid-Strike,-0.0072676
+612,0.48693,0.49957,chienpao,tornadus,Chien-Pao,Tornadus,-0.012642
+608,0.52467,0.53836,gougingfire,rillaboom,Gouging Fire,Rillaboom,-0.013688
+602,0.53156,0.51658,cresselia,ursaluna,Cresselia,Ursaluna,0.014982
+601,0.50416,0.52932,cresselia,fluttermane,Cresselia,Flutter Mane,-0.02516
+587,0.49063,0.50382,amoonguss,ragingbolt,Amoonguss,Raging Bolt,-0.013189
+586,0.47611,0.50958,ogerponwellspring,urshifu,Ogerpon-Wellspring,Urshifu,-0.033469
+586,0.52048,0.51889,indeedeef,urshifu,Indeedee-F,Urshifu,0.0015906
+585,0.56239,0.51847,porygon2,urshifurapidstrike,Porygon2,Urshifu-Rapid-Strike,0.043923
+584,0.46233,0.49892,chienpao,landorus,Chien-Pao,Landorus,-0.036588
+577,0.53033,0.52188,amoonguss,cresselia,Amoonguss,Cresselia,0.0084496
+571,0.45184,0.47553,incineroar,ursalunabloodmoon,Incineroar,Ursaluna-Bloodmoon,-0.023691
+569,0.46749,0.48486,amoonguss,tornadus,Amoonguss,Tornadus,-0.01737
+562,0.48932,0.51624,ogerponwellspring,roaringmoon,Ogerpon-Wellspring,Roaring Moon,-0.026917
+561,0.5098,0.48273,fluttermane,indeedeef,Flutter Mane,Indeedee-F,0.027075
+559,0.47764,0.50441,farigiraf,ragingbolt,Farigiraf,Raging Bolt,-0.026766
+558,0.52867,0.52259,landorus,ogerponhearthflame,Landorus,Ogerpon-Hearthflame,0.0060867
+556,0.52338,0.52416,gholdengo,whimsicott,Gholdengo,Whimsicott,-0.00077532
+554,0.50542,0.51135,amoonguss,roaringmoon,Amoonguss,Roaring Moon,-0.0059394
+539,0.49722,0.49865,ninetalesalola,ragingbolt,Ninetales-Alola,Raging Bolt,-0.001428
+526,0.43346,0.49,rillaboom,tornadus,Rillaboom,Tornadus,-0.056539
+525,0.46857,0.49963,ninetalesalola,ogerponwellspring,Ninetales-Alola,Ogerpon-Wellspring,-0.031056
+517,0.48743,0.499,landorus,ninetalesalola,Landorus,Ninetales-Alola,-0.011569
+516,0.5155,0.49632,ogerponhearthflame,whimsicott,Ogerpon-Hearthflame,Whimsicott,0.01918
+502,0.51793,0.53399,gougingfire,zapdosgalar,Gouging Fire,Zapdos-Galar,-0.016066
+487,0.49076,0.50496,fluttermane,porygon2,Flutter Mane,Porygon2,-0.014202
+486,0.54115,0.5396,gougingfire,urshifurapidstrike,Gouging Fire,Urshifu-Rapid-Strike,0.0015489
+476,0.51471,0.51299,indeedeef,ogerponhearthflame,Indeedee-F,Ogerpon-Hearthflame,0.0017144
+474,0.52743,0.51272,grimmsnarl,ogerponwellspring,Grimmsnarl,Ogerpon-Wellspring,0.014703
+468,0.49573,0.5237,ironcrown,ogerponhearthflame,Iron Crown,Ogerpon-Hearthflame,-0.027975
+458,0.50655,0.49841,fluttermane,ironhands,Flutter Mane,Iron Hands,0.008145
+454,0.52863,0.52394,fluttermane,walkingwake,Flutter Mane,Walking Wake,0.0046943
+447,0.45414,0.49959,amoonguss,chienpao,Amoonguss,Chien-Pao,-0.04545
+445,0.5573,0.50204,terrakion,whimsicott,Terrakion,Whimsicott,0.055264
+444,0.46622,0.47632,tornadus,walkingwake,Tornadus,Walking Wake,-0.010102
+441,0.4966,0.52075,chienpao,zapdosgalar,Chien-Pao,Zapdos-Galar,-0.024155
+438,0.61644,0.52978,entei,tornadus,Entei,Tornadus,0.086656
+436,0.47936,0.49726,landorus,pelipper,Landorus,Pelipper,-0.0179
+435,0.53793,0.5236,dragonite,tinglu,Dragonite,Ting-Lu,0.014331
+434,0.52304,0.5341,grimmsnarl,moltresgalar,Grimmsnarl,Moltres-Galar,-0.011059
+433,0.52887,0.53594,dragonite,zapdosgalar,Dragonite,Zapdos-Galar,-0.0070701
+428,0.51168,0.52711,cresselia,ogerponwellspring,Cresselia,Ogerpon-Wellspring,-0.015431
+420,0.44524,0.51472,incineroar,ursaluna,Incineroar,Ursaluna,-0.069485
+419,0.55131,0.52273,incineroar,ogerponcornerstone,Incineroar,Ogerpon-Cornerstone,0.028581
+417,0.52278,0.52426,ragingbolt,torkoal,Raging Bolt,Torkoal,-0.0014784
+416,0.4976,0.47323,ursalunabloodmoon,whimsicott,Ursaluna-Bloodmoon,Whimsicott,0.024368
+416,0.54808,0.52621,chiyu,glimmora,Chi-Yu,Glimmora,0.021863
+414,0.48068,0.49563,landorus,whimsicott,Landorus,Whimsicott,-0.014958
+411,0.54015,0.54136,fluttermane,heatran,Flutter Mane,Heatran,-0.0012128
+410,0.53415,0.53033,gholdengo,ogerponhearthflame,Gholdengo,Ogerpon-Hearthflame,0.0038195
+403,0.53846,0.50298,arcaninehisui,tornadus,Arcanine-Hisui,Tornadus,0.03548
+403,0.43921,0.46392,dragonite,incineroar,Dragonite,Incineroar,-0.024714
+401,0.54115,0.53903,thundurus,tinglu,Thundurus,Ting-Lu,0.0021194
+399,0.54386,0.52591,heatran,ogerponwellspring,Heatran,Ogerpon-Wellspring,0.017945
+397,0.50378,0.53636,hatterene,smeargle,Hatterene,Smeargle,-0.032584
+395,0.57215,0.51827,gholdengo,landorus,Gholdengo,Landorus,0.053881
+395,0.47595,0.46083,incineroar,ninetalesalola,Incineroar,Ninetales-Alola,0.015122
+388,0.4768,0.5211,fluttermane,weezinggalar,Flutter Mane,Weezing-Galar,-0.044293
+385,0.51169,0.49636,regigigas,weezing,Regigigas,Weezing,0.015329
+384,0.51823,0.52234,ogerponwellspring,porygon2,Ogerpon-Wellspring,Porygon2,-0.004113
+378,0.4709,0.47992,enamorus,thundurus,Enamorus,Thundurus,-0.0090169
+375,0.50133,0.51253,chiyu,ogerponwellspring,Chi-Yu,Ogerpon-Wellspring,-0.011197
+369,0.55014,0.50925,incineroar,ironcrown,Incineroar,Iron Crown,0.040885
+366,0.56831,0.5204,fluttermane,gougingfire,Flutter Mane,Gouging Fire,0.047905
+361,0.52909,0.50394,grimmsnarl,ragingbolt,Grimmsnarl,Raging Bolt,0.025147
+361,0.42382,0.45801,archaludon,incineroar,Archaludon,Incineroar,-0.034184
+359,0.49861,0.49537,ragingbolt,whimsicott,Raging Bolt,Whimsicott,0.0032385
+354,0.49718,0.50314,entei,ogerponwellspring,Entei,Ogerpon-Wellspring,-0.0059682
+354,0.49435,0.50232,gholdengo,grimmsnarl,Gholdengo,Grimmsnarl,-0.0079703
+353,0.49575,0.52011,chienpao,ogerponhearthflame,Chien-Pao,Ogerpon-Hearthflame,-0.024358
+351,0.55556,0.54766,dragonite,weezinggalar,Dragonite,Weezing-Galar,0.007893
+350,0.49143,0.49259,fluttermane,thundurus,Flutter Mane,Thundurus,-0.0011615
+348,0.42816,0.44626,basculegion,pelipper,Basculegion,Pelipper,-0.018094
+345,0.44928,0.4838,fluttermane,grimmsnarl,Flutter Mane,Grimmsnarl,-0.034524
+343,0.53353,0.50941,bronzong,incineroar,Bronzong,Incineroar,0.024114
+341,0.56012,0.51143,ragingbolt,urshifu,Raging Bolt,Urshifu,0.048688
+340,0.48235,0.52902,chienpao,tinglu,Chien-Pao,Ting-Lu,-0.046665
+339,0.51917,0.4768,jumpluff,torkoal,Jumpluff,Torkoal,0.042373
+338,0.49112,0.48661,urshifu,whimsicott,Urshifu,Whimsicott,0.0045094
+336,0.53869,0.52042,ogerponcornerstone,urshifurapidstrike,Ogerpon-Cornerstone,Urshifu-Rapid-Strike,0.018269
+331,0.46828,0.48319,amoonguss,archaludon,Amoonguss,Archaludon,-0.01491
+328,0.56098,0.52511,kingambit,ogerponwellspring,Kingambit,Ogerpon-Wellspring,0.035866
+328,0.40549,0.50414,glimmora,ogerponwellspring,Glimmora,Ogerpon-Wellspring,-0.098653
+327,0.38532,0.4886,farigiraf,ursaluna,Farigiraf,Ursaluna,-0.10328
+326,0.47239,0.49487,incineroar,thundurus,Incineroar,Thundurus,-0.022481
+324,0.5216,0.51472,ogerponcornerstone,tornadus,Ogerpon-Cornerstone,Tornadus,0.0068836
+323,0.42105,0.50576,dondozo,tatsugiri,Dondozo,Tatsugiri,-0.08471
+322,0.48137,0.48668,incineroar,weezinggalar,Incineroar,Weezing-Galar,-0.0053164
+321,0.56386,0.5313,regidrago,urshifurapidstrike,Regidrago,Urshifu-Rapid-Strike,0.032561
+318,0.56604,0.53733,indeedee,sneasler,Indeedee,Sneasler,0.028704
+315,0.42857,0.49583,farigiraf,tornadus,Farigiraf,Tornadus,-0.067259
+308,0.51623,0.50537,dragonite,urshifurapidstrike,Dragonite,Urshifu-Rapid-Strike,0.010868
+308,0.45455,0.45752,grimmsnarl,incineroar,Grimmsnarl,Incineroar,-0.0029712
+308,0.48377,0.45349,mukalola,smeargle,Muk-Alola,Smeargle,0.030279
+307,0.48208,0.48041,fluttermane,pelipper,Flutter Mane,Pelipper,0.0016701
+305,0.4918,0.51292,fluttermane,kingambit,Flutter Mane,Kingambit,-0.021121
+304,0.48684,0.48585,annihilape,mausholdfour,Annihilape,Maushold-Four,0.00099155
+304,0.53947,0.4953,ogerponwellspring,ursalunabloodmoon,Ogerpon-Wellspring,Ursaluna-Bloodmoon,0.044172
+301,0.49502,0.52757,fluttermane,okidogi,Flutter Mane,Okidogi,-0.032551
+300,0.57667,0.56277,chienpao,weezinggalar,Chien-Pao,Weezing-Galar,0.013901
+296,0.5,0.4948,farigiraf,landorus,Farigiraf,Landorus,0.0051985
+293,0.54608,0.53816,ironcrown,landorustherian,Iron Crown,Landorus-Therian,0.0079197
+292,0.50685,0.5202,ironcrown,regidrago,Iron Crown,Regidrago,-0.013346
+292,0.4863,0.51291,landorustherian,urshifurapidstrike,Landorus-Therian,Urshifu-Rapid-Strike,-0.026605
+290,0.4,0.49209,ogerponwellspring,rillaboom,Ogerpon-Wellspring,Rillaboom,-0.092089
+289,0.55709,0.55537,arcaninehisui,moltresgalar,Arcanine-Hisui,Moltres-Galar,0.0017205
+288,0.51042,0.52583,ogerponhearthflame,roaringmoon,Ogerpon-Hearthflame,Roaring Moon,-0.015414
+286,0.6049,0.52803,chiyu,ragingbolt,Chi-Yu,Raging Bolt,0.076866
+283,0.54417,0.54439,chienpao,kingambit,Chien-Pao,Kingambit,-0.00021803
+280,0.39286,0.52553,smeargle,urshifu,Smeargle,Urshifu,-0.13268
+280,0.52143,0.50734,dragonite,tornadus,Dragonite,Tornadus,0.014091
+280,0.45714,0.48377,amoonguss,pelipper,Amoonguss,Pelipper,-0.026631
+280,0.42143,0.47807,gothitelle,screamtail,Gothitelle,Scream Tail,-0.056641
+275,0.56364,0.54133,okidogi,roaringmoon,Okidogi,Roaring Moon,0.022301
+274,0.49635,0.50667,dragonite,rillaboom,Dragonite,Rillaboom,-0.010317
+274,0.4562,0.5114,fluttermane,zapdosgalar,Flutter Mane,Zapdos-Galar,-0.055197
+274,0.51095,0.52163,entei,grimmsnarl,Entei,Grimmsnarl,-0.010684
+273,0.56044,0.52683,urshifurapidstrike,weezinggalar,Urshifu-Rapid-Strike,Weezing-Galar,0.033606
+273,0.49451,0.49748,incineroar,tinglu,Incineroar,Ting-Lu,-0.0029753
+272,0.54044,0.54758,chienpao,okidogi,Chien-Pao,Okidogi,-0.0071407
+268,0.45896,0.46894,ogerponwellspring,whimsicott,Ogerpon-Wellspring,Whimsicott,-0.0099816
+267,0.53184,0.54416,ogerponcornerstone,whimsicott,Ogerpon-Cornerstone,Whimsicott,-0.012321
+267,0.51311,0.52807,cresselia,urshifurapidstrike,Cresselia,Urshifu-Rapid-Strike,-0.014963
+267,0.58801,0.53343,gougingfire,thundurus,Gouging Fire,Thundurus,0.054586
+263,0.51711,0.52645,grimmsnarl,roaringmoon,Grimmsnarl,Roaring Moon,-0.0093388
+262,0.46565,0.45313,annihilape,maushold,Annihilape,Maushold,0.012514
+262,0.50382,0.49044,corviknight,incineroar,Corviknight,Incineroar,0.013375
+262,0.48855,0.49343,archaludon,fluttermane,Archaludon,Flutter Mane,-0.004883
+262,0.55725,0.48246,landorus,ogerponcornerstone,Landorus,Ogerpon-Cornerstone,0.074796
+262,0.5687,0.50254,incineroar,kommoo,Incineroar,Kommo-o,0.066167
+262,0.51908,0.51252,fluttermane,ninetales,Flutter Mane,Ninetales,0.0065678
+261,0.3908,0.49093,farigiraf,torkoal,Farigiraf,Torkoal,-0.10013
+261,0.60536,0.53736,orthworm,tinglu,Orthworm,Ting-Lu,0.068007
+259,0.42857,0.46409,indeedeef,sneasler,Indeedee-F,Sneasler,-0.035516
+258,0.42636,0.46458,rillaboom,sneasler,Rillaboom,Sneasler,-0.038227
+258,0.56977,0.51696,heatran,incineroar,Heatran,Incineroar,0.052805
+257,0.50195,0.54893,moltresgalar,ogerponwellspring,Moltres-Galar,Ogerpon-Wellspring,-0.046988
+257,0.47471,0.48663,grimmsnarl,urshifurapidstrike,Grimmsnarl,Urshifu-Rapid-Strike,-0.011926
+255,0.50588,0.48718,ironhands,tornadus,Iron Hands,Tornadus,0.0187
+255,0.46275,0.4579,incineroar,pelipper,Incineroar,Pelipper,0.0048457
+252,0.40873,0.49877,gholdengo,landorustherian,Gholdengo,Landorus-Therian,-0.090042
+251,0.46614,0.5215,indeedeef,zapdosgalar,Indeedee-F,Zapdos-Galar,-0.05536
+251,0.47809,0.46639,walkingwake,whimsicott,Walking Wake,Whimsicott,0.011694
+249,0.46586,0.47723,fluttermane,ursalunabloodmoon,Flutter Mane,Ursaluna-Bloodmoon,-0.011365
+248,0.4879,0.49584,incineroar,zapdosgalar,Incineroar,Zapdos-Galar,-0.0079336
+248,0.43145,0.4542,slaking,weezinggalar,Slaking,Weezing-Galar,-0.022744
+246,0.5,0.49796,grimmsnarl,landorus,Grimmsnarl,Landorus,0.0020373
+245,0.55102,0.53346,dondozo,dragonite,Dondozo,Dragonite,0.017561
+241,0.49793,0.50752,gholdengo,ragingbolt,Gholdengo,Raging Bolt,-0.0095989
+239,0.47699,0.52439,landorus,urshifu,Landorus,Urshifu,-0.047406
+238,0.53361,0.54286,fluttermane,sneasler,Flutter Mane,Sneasler,-0.0092454
+236,0.49576,0.53322,ragingbolt,smeargle,Raging Bolt,Smeargle,-0.037462
+234,0.5641,0.50806,ogerponhearthflame,ursalunabloodmoon,Ogerpon-Hearthflame,Ursaluna-Bloodmoon,0.056042
+234,0.50427,0.47202,incineroar,primarina,Incineroar,Primarina,0.032252
+233,0.41202,0.48807,incineroar,screamtail,Incineroar,Scream Tail,-0.076057
+233,0.48069,0.48257,amoonguss,ogerponwellspring,Amoonguss,Ogerpon-Wellspring,-0.001881
+233,0.43348,0.50932,arcaninehisui,rillaboom,Arcanine-Hisui,Rillaboom,-0.075845
+232,0.54741,0.49017,rillaboom,volcarona,Rillaboom,Volcarona,0.057248
+232,0.49138,0.53544,incineroar,okidogi,Incineroar,Okidogi,-0.044063
+230,0.50435,0.52238,ogerponwellspring,zapdosgalar,Ogerpon-Wellspring,Zapdos-Galar,-0.018034
+230,0.55652,0.50211,landorus,thundurus,Landorus,Thundurus,0.054416
+230,0.46957,0.50474,dragonite,gholdengo,Dragonite,Gholdengo,-0.035175
+229,0.41048,0.47234,incineroar,torkoal,Incineroar,Torkoal,-0.061862
+227,0.5859,0.55006,gougingfire,okidogi,Gouging Fire,Okidogi,0.035848
+227,0.42731,0.485,indeedeef,ursaluna,Indeedee-F,Ursaluna,-0.057685
+226,0.47788,0.51401,heatran,rillaboom,Heatran,Rillaboom,-0.036133
+226,0.46018,0.45822,toedscruel,weezinggalar,Toedscruel,Weezing-Galar,0.0019538
+226,0.5885,0.52474,ironcrown,whimsicott,Iron Crown,Whimsicott,0.063755
+224,0.54018,0.52505,entei,ragingbolt,Entei,Raging Bolt,0.015126
+224,0.62054,0.53269,chiyu,dondozo,Chi-Yu,Dondozo,0.087851
+224,0.55357,0.53038,heatran,ragingbolt,Heatran,Raging Bolt,0.023195
+223,0.49776,0.51044,landorustherian,ogerponwellspring,Landorus-Therian,Ogerpon-Wellspring,-0.012681
+221,0.53846,0.49383,fluttermane,tatsugiri,Flutter Mane,Tatsugiri,0.044631
+221,0.54751,0.45069,annihilape,grimmsnarl,Annihilape,Grimmsnarl,0.096823
+221,0.47511,0.51423,dragonite,ogerponwellspring,Dragonite,Ogerpon-Wellspring,-0.039115
+219,0.51598,0.50332,ironhands,roaringmoon,Iron Hands,Roaring Moon,0.012665
+218,0.55046,0.53293,fluttermane,smeargle,Flutter Mane,Smeargle,0.017532
+214,0.46729,0.49113,incineroar,latias,Incineroar,Latias,-0.023842
+214,0.46729,0.47461,fluttermane,gothitelle,Flutter Mane,Gothitelle,-0.007319
+214,0.47664,0.48862,ironbundle,ninetalesalola,Iron Bundle,Ninetales-Alola,-0.011981
+212,0.48585,0.48995,amoonguss,ironhands,Amoonguss,Iron Hands,-0.0041021
+210,0.59048,0.54891,chienpao,ogerpon,Chien-Pao,Ogerpon,0.041563
+209,0.44498,0.49229,ironhands,ogerponwellspring,Iron Hands,Ogerpon-Wellspring,-0.04731
+209,0.33014,0.41815,archaludon,politoed,Archaludon,Politoed,-0.088006
+209,0.54067,0.54142,annihilape,gougingfire,Annihilape,Gouging Fire,-0.00075377
+208,0.48558,0.52693,chienpao,gholdengo,Chien-Pao,Gholdengo,-0.041353
+207,0.57488,0.49522,ninetalesalola,urshifurapidstrike,Ninetales-Alola,Urshifu-Rapid-Strike,0.079664
+207,0.47343,0.51651,landorustherian,ragingbolt,Landorus-Therian,Raging Bolt,-0.043075
+202,0.5297,0.48049,glimmora,incineroar,Glimmora,Incineroar,0.049218
+200,0.5,0.53159,dondozo,gougingfire,Dondozo,Gouging Fire,-0.031586

@@ -74,6 +74,13 @@ def build_turns(ds: Dataset, processed=None) -> TurnData:
     for pos, _ in POSITIONS:
         cols += [f"{pos}_slot", f"{pos}_hp", f"{pos}_status", f"{pos}_boosts"]
     t = load_table("turns", formats=fmts, processed_dir=processed, columns=cols)
+    mons = load_table("pokemon", formats=fmts, processed_dir=processed,
+                      columns=["battle_id", "side", "member_slot", "faint_turn", "tera_turn"])
+    return turn_data(ds, t, mons)
+
+
+def turn_data(ds: Dataset, t: pd.DataFrame, mons: pd.DataFrame) -> TurnData:
+    """The turn snapshots (``turns`` table rows) and team table rows of the games in ds as arrays."""
     index = pd.Series(np.arange(ds.n()), index=ds.battle_id)
     t["game"] = index.reindex(t["battle_id"]).to_numpy()
     t = t[t["game"].notna()].copy()
@@ -104,8 +111,7 @@ def build_turns(ds: Dataset, processed=None) -> TurnData:
     last_st = pd.DataFrame(obs_st.reshape(R, 12)).groupby(g).ffill().to_numpy().reshape(R, 2, 6)
     seen = pd.DataFrame(active.reshape(R, 12).astype(np.int8)).groupby(g).cummax().to_numpy().reshape(R, 2, 6) > 0
 
-    mons = load_table("pokemon", formats=fmts, processed_dir=processed,
-                      columns=["battle_id", "side", "member_slot", "faint_turn", "tera_turn"])
+    mons = mons.copy()
     mons["game"] = index.reindex(mons["battle_id"]).to_numpy()
     mons = mons[mons["game"].notna()]
     faint = np.full((ds.n(), 2, 6), np.inf); tera = np.full((ds.n(), 2, 6), np.inf)

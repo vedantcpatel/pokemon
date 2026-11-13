@@ -44,6 +44,11 @@ if [ -d smogon/chaos ]; then
   # the worked example and the toy trees, on 2026 F
   python -m vgcnn example --regulation 2026regf --out outputs/nn/2026regf --smogon smogon
   python scripts/toy_trees.py outputs/nn/2026regf
+  # the app: the saved best model frozen for live scoring, and the app's tables
+  for reg in "${regs[@]}"; do
+    python -m vgcnn engine --regulation "$reg" --out "outputs/nn/$reg" --smogon smogon --build
+    python -m vgcnn appdata --regulation "$reg" --out "outputs/nn/$reg"
+  done
 fi
 # the notebook as PDF (needs tinytex and kableExtra) and HTML
 Rscript -e 'rmarkdown::render("analysis/nn_results.qmd", output_format = "all")'

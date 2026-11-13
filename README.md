@@ -61,6 +61,7 @@ Then in R (once):
 
 ```r
 install.packages(c("tidyverse", "arrow", "ggrepel", "patchwork", "Matrix", "glmnet", "rmarkdown", "knitr", "kableExtra", "tinytex"))
+install.packages(c("shiny", "bslib", "DT", "plotly", "httr2", "processx"))   # for the app in app/
 tinytex::install_tinytex()   # LaTeX, for the PDF version of analysis/nn_results.qmd
 # `arrow` can be replaced by the dependency-free `nanoparquet`; the notebooks accept either.
 ```
@@ -85,7 +86,9 @@ analysis/          Quarto notebooks: eda.qmd (shared EDA), bt.qmd (Bradley–Ter
 data/reference/    Static tables: species types / base stats, move categories, type chart (committed)
 data/raw/          Showdown battle logs (git-ignored; `python -m vgcparse download`)
 data/processed/    Parquet tables from `python -m vgcparse extract` (git-ignored, reproducible)
+data/csv/          flat CSV exports from `python -m vgcdata csv` (git-ignored)
 data/bt/           Bradley–Terry design matrices from `python -m vgcdata bt` (git-ignored, reproducible)
+app/               Shiny app for players (matchup, team preview, team building, Pokémon and meta pages); see app/README.md
 scripts/run_nn.sh  Refits every neural model and renders the results notebook
 calc/              Node scripts around the Smogon damage calculator (npm install inside calc/)
 outputs/nn/        Fitted models, metrics and rating tables from `python -m vgcnn` (git-ignored, reproducible)
@@ -111,6 +114,13 @@ mons    = add_roles(mons)                                          # physical / 
 ```r
 battles <- arrow::read_parquet("data/processed/gen9vgc2025regi/battles.parquet")   # or nanoparquet::read_parquet
 ```
+
+**Just want CSVs?** `bash scripts/get_csvs.sh 2026regf` downloads the regulation's logs, parses them and
+writes `data/csv/2026regf/{games,pokemon,players}.csv` with a README listing every column: one row per
+game with both team sheets side by side (`p1_1_species … p2_6_tera_type`), one row per Pokémon per game
+with what it did, one row per player per game. The games and the `split` column are exactly what the
+models use. `TURNS=1` adds the turn-by-turn table, `GZIP=1` writes `.csv.gz`; `python -m vgcdata csv
+--regulation 2026regf` does the export step alone when the Parquet files are already there.
 
 Other CLI commands: `python -m vgcparse count "data/raw/*.json"` (battles per file, streams),
 `python -m vgcparse show data/raw/logs_gen9vgc2023regd.json --table pokemon` (one parsed battle),
@@ -176,6 +186,9 @@ python -m vgcnn calibration --regulation 2026regf --out outputs/nn/2026regf     
 python -m vgcnn leak      --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # why brought Pokémon are not inputs
 python -m vgcnn rankings  --regulation 2026regf --out outputs/nn/2026regf --smogon <folder>   # species, set, counter and team rankings
 python scripts/toy_trees.py outputs/nn/2026regf                                                  # three small trees for the notebook's figure
+python -m vgcnn engine    --regulation 2026regf --out outputs/nn/2026regf --smogon <folder> --build   # freeze best/ for live scoring; check it
+python -m vgcnn appdata   --regulation 2026regf --out outputs/nn/2026regf                      # the app's tables (app/data/2026regf/)
+python -m vgcnn serve     --regulation 2026regf --out outputs/nn/2026regf                      # local prediction service for the app
 ```
 
 The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_download.R <folder>` (about
@@ -183,6 +196,21 @@ The matchup study needs Smogon's statistics and node: `Rscript scripts/smogon_do
 
 `bash scripts/run_nn.sh` runs the whole sequence for the four regulations in the results and renders
 `analysis/nn_results.qmd`; `bash scripts/run_nn.sh 2025regg` does one.
+
+**The app** (`engine`, `appdata`, `serve`; `app/`). `shiny::runApp("app")` opens a Shiny app that puts the
+models in front of players: the win probability of one pasted team sheet against another with what it is
+made of; the opponent's likely four and leads and how each of your fifteen leads fares against them; your
+team against the most played teams and the single changes that help most; per-Pokémon pages (sets, what
+each item / tera / move is worth, partners, best and worst opponents); the most played teams; the
+metagame (strength against usage, archetype against archetype, risers and fallers); and a replay's win
+probability turn by turn. `engine --build` freezes everything the batch pipeline derives from the training
+games (vocabulary, kept columns, damage-calculator units and their damage table, Smogon tables, fill-in
+values, the two cross-fitted bring/lead models) into `outputs/nn/<reg>/engine/`, so a new pairing is
+scored in a fraction of a second with the saved models and no game data, Smogon files or node; it then
+rescored 2,000 real test games as if they were new pairings and reports the largest difference from the
+saved summaries and predictions. `appdata` writes the tables the app reads and, with the engine, fits the
+lead model (the result given both leads, beyond the sheets) and checks its advice on held-out games.
+`serve` is the local JSON service the app calls. Details and caveats: `app/README.md`.
 
 **Model 1 — additive ratings** (`fit`). Every Pokémon on a sheet is scored by one shared network from
 its species, item, ability, moves, tera type, base stats and types; a team's strength is the sum of

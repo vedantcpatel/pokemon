@@ -71,8 +71,9 @@ def _lookup(code: np.ndarray, keep: np.ndarray):
     return idx, (idx < len(keep)) & (keep[np.minimum(idx, len(keep) - 1)] == code)
 
 
-def _conjunctions(ds: Dataset, tr: np.ndarray, min_count=20):
-    """species|item, species|ability, species|tera, species|move tokens kept if seen min_count times in training."""
+def _conjunctions(ds: Dataset, tr: np.ndarray, min_count=20, keep: Optional[np.ndarray] = None):
+    """species|item, species|ability, species|tera, species|move tokens kept if seen min_count times in training
+    (or the given ``keep`` codes, to rebuild the same columns for games outside the data)."""
     sp = ds.cat["species"]
     parts = [(ds.cat["item"], len(ds.vocab["item"])), (ds.cat["ability"], len(ds.vocab["ability"])),
              (ds.cat["tera"], len(ds.vocab["tera"]))]
@@ -83,33 +84,36 @@ def _conjunctions(ds: Dataset, tr: np.ndarray, min_count=20):
     vm = len(ds.vocab["move"])
     codes.append(base + sp[..., None] * vm + mv)
     flat = np.concatenate([c.reshape(ds.n(), 2, -1) for c in codes], -1)       # (N, 2, 6*3 + 24)
-    uniq, cnt = np.unique(flat[tr].ravel(), return_counts=True)
-    keep = uniq[cnt >= min_count]
+    if keep is None:
+        uniq, cnt = np.unique(flat[tr].ravel(), return_counts=True)
+        keep = uniq[cnt >= min_count]
     idx, hit = _lookup(flat, keep)
     col = np.where(hit, idx + 1, 0)                                            # 0 = rare conjunction
     return col, len(keep) + 1
 
 
-def _pairs_within(ds: Dataset, tr: np.ndarray, min_count=30):
+def _pairs_within(ds: Dataset, tr: np.ndarray, min_count=30, keep: Optional[np.ndarray] = None):
     sp = np.sort(ds.cat["species"], -1)
     V = len(ds.vocab["species"])
     i, j = np.triu_indices(6, 1)
     code = sp[..., i] * V + sp[..., j]                                         # (N, 2, 15)
-    uniq, cnt = np.unique(code[tr].ravel(), return_counts=True)
-    keep = uniq[cnt >= min_count]
+    if keep is None:
+        uniq, cnt = np.unique(code[tr].ravel(), return_counts=True)
+        keep = uniq[cnt >= min_count]
     idx, hit = _lookup(code, keep)
     return np.where(hit, idx + 1, 0), len(keep) + 1
 
 
-def _pairs_across(ds: Dataset, tr: np.ndarray, min_count=30) -> sparse.csr_matrix:
+def _pairs_across(ds: Dataset, tr: np.ndarray, min_count=30, keep: Optional[np.ndarray] = None) -> sparse.csr_matrix:
     """Antisymmetric species-vs-species features: +1 for (i on A, j on B) with i < j, -1 for i > j."""
     V = len(ds.vocab["species"])
     a = ds.cat["species"][:, 0][:, :, None]; b = ds.cat["species"][:, 1][:, None, :]
     lo, hi = np.minimum(a, b), np.maximum(a, b)
     sign = np.where(a < b, 1.0, np.where(a > b, -1.0, 0.0))
     code = (lo * V + hi).reshape(ds.n(), 36); sign = sign.reshape(ds.n(), 36)
-    uniq, cnt = np.unique(code[tr][sign[tr] != 0], return_counts=True)
-    keep = uniq[cnt >= min_count]
+    if keep is None:
+        uniq, cnt = np.unique(code[tr][sign[tr] != 0], return_counts=True)
+        keep = uniq[cnt >= min_count]
     idx, hit = _lookup(code, keep)
     hit &= sign != 0
     r, c = np.nonzero(hit)
@@ -134,9 +138,35 @@ def counter_table(ds: Dataset, coef: np.ndarray, min_count=30, top=25) -> pd.Dat
     return t.reindex(t["a_vs_b"].abs().sort_values(ascending=False).index).head(top)
 
 
-def design(ds: Dataset, kind: str) -> sparse.csr_matrix:
-    """Antisymmetric design matrix (team A minus team B) plus side-group columns."""
+def design_keeps(ds: Dataset) -> Dict[str, np.ndarray]:
+    """The set-combination and pair codes ``design(ds, "all_pairs")`` keeps (chosen on the training games)."""
     tr = ds.idx("train")
+    V = len(ds.vocab["species"])
+    sp = ds.cat["species"]
+    parts = [(ds.cat["item"], len(ds.vocab["item"])), (ds.cat["ability"], len(ds.vocab["ability"])),
+             (ds.cat["tera"], len(ds.vocab["tera"]))]
+    codes, base = [], 0
+    for x, v in parts:
+        codes.append(base + sp * v + x); base += V * v
+    codes.append(base + sp[..., None] * len(ds.vocab["move"]) + ds.cat["move"])
+    flat = np.concatenate([c.reshape(ds.n(), 2, -1) for c in codes], -1)
+    uniq, cnt = np.unique(flat[tr].ravel(), return_counts=True)
+    out = {"conjunctions": uniq[cnt >= 20]}
+    srt = np.sort(sp, -1); i, j = np.triu_indices(6, 1)
+    uniq, cnt = np.unique((srt[..., i] * V + srt[..., j])[tr].ravel(), return_counts=True)
+    out["within"] = uniq[cnt >= 30]
+    a = sp[:, 0][:, :, None]; b = sp[:, 1][:, None, :]
+    code = (np.minimum(a, b) * V + np.maximum(a, b)).reshape(ds.n(), 36)
+    uniq, cnt = np.unique(code[tr][(a != b).reshape(ds.n(), 36)[tr]], return_counts=True)
+    out["across"] = uniq[cnt >= 30]
+    return out
+
+
+def design(ds: Dataset, kind: str, keeps: Optional[Dict[str, np.ndarray]] = None) -> sparse.csr_matrix:
+    """Antisymmetric design matrix (team A minus team B) plus side-group columns.  ``keeps`` (from
+    ``design_keeps`` on the fitted data) rebuilds the same columns for games that are not in the data."""
+    tr = ds.idx("train")
+    k = keeps or {}
     G = sparse.csr_matrix((np.ones(ds.n(), dtype=np.float32), (np.arange(ds.n()), ds.side_group)),
                           shape=(ds.n(), len(ds.side_groups)))
     if kind == "species":
@@ -146,13 +176,13 @@ def design(ds: Dataset, kind: str) -> sparse.csr_matrix:
     X = _counts(tok[:, 0], n) - _counts(tok[:, 1], n)
     blocks = [X, G]
     if kind in ("conjunctions", "pairs_within", "pairs_across", "all_pairs"):
-        col, m = _conjunctions(ds, tr)
+        col, m = _conjunctions(ds, tr, keep=k.get("conjunctions"))
         blocks.append(_counts(col[:, 0], m) - _counts(col[:, 1], m))
     if kind in ("pairs_within", "all_pairs"):
-        col, m = _pairs_within(ds, tr)
+        col, m = _pairs_within(ds, tr, keep=k.get("within"))
         blocks.append(_counts(col[:, 0], m) - _counts(col[:, 1], m))
     if kind in ("pairs_across", "all_pairs"):
-        blocks.append(_pairs_across(ds, tr))
+        blocks.append(_pairs_across(ds, tr, keep=k.get("across")))
     return sparse.hstack(blocks).tocsr()
 
 

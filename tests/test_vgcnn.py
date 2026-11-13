@@ -366,3 +366,45 @@ def test_field_and_bring_features_symmetric():
     a = bring_features(m, b, l)
     s = bring_features({"x": -m["x"].transpose(0, 2, 1)}, b[:, ::-1], l[:, ::-1])
     assert np.allclose(a.to_numpy(), -s.to_numpy())
+
+
+def test_frozen_design_and_engine_helpers(ds):
+    """The pieces of the live engine that do not need the Smogon files or node."""
+    from vgcnn.benchmark import design, design_keeps
+    from vgcnn.engine import parse_paste, to_paste, lead_features, lead_tables, LEAD_PAIRS
+    from vgcnn.serve import _clean
+    from vgcnn import matchups
+    # the same columns rebuilt from the frozen codes, for all games and for one game on its own
+    keeps = design_keeps(ds)
+    full, frozen = design(ds, "all_pairs"), design(ds, "all_pairs", keeps=keeps)
+    assert full.shape == frozen.shape and abs(full - frozen).sum() == 0
+    one = design(ds.subset(np.array([1])), "all_pairs", keeps=keeps)
+    assert one.shape[1] == full.shape[1] and abs(one - full[[1]]).sum() == 0
+
+    text = ("Fishy (Urshifu-Rapid-Strike) (F) @ Mystic Water\nAbility: Unseen Fist\nLevel: 50\nTera Type: Water\n"
+            "EVs: 4 HP / 252 Atk / 252 Spe\nAdamant Nature\n- Surging Strikes\n- Close Combat\n- Taunt\n- Protect\n\n"
+            "Flutter Mane @ Choice Specs\nAbility: Protosynthesis\nTera Type: Fairy\n- Moonblast\n- Icy Wind\n\n"
+            "Tornadus (M)\nAbility: Prankster\n- Tailwind\n")
+    team = parse_paste(text)
+    assert [p["species"] for p in team] == ["Urshifu-Rapid-Strike", "Flutter Mane", "Tornadus"]
+    assert team[0]["item"] == "Mystic Water" and team[0]["tera"] == "Water" and team[0]["ability"] == "Unseen Fist"
+    assert team[0]["moves"] == ["Surging Strikes", "Close Combat", "Taunt", "Protect"] and team[2]["item"] == ""
+    assert parse_paste(to_paste(team))[1]["moves"] == ["Moonblast", "Icy Wind"]
+
+    rng = np.random.default_rng(0)
+    m = rng.normal(size=(3, 6, 6))
+    mean, answer = lead_features(m)
+    for x, (i1, i2) in enumerate(LEAD_PAIRS):
+        for y, (j1, j2) in ((0, LEAD_PAIRS[0]), (7, LEAD_PAIRS[7]), (14, LEAD_PAIRS[14])):
+            ma = np.zeros((3, 6), bool); ma[:, [i1, i2]] = True
+            mb = np.zeros((3, 6), bool); mb[:, [j1, j2]] = True
+            r = matchups.masked_cross(m, ma, mb, "p")
+            assert np.allclose(r["p_mean"], mean[:, x, y]) and np.allclose(r["p_answer"], answer[:, x, y])
+    # swapping the teams negates the lead table and transposes it
+    sp = np.array([[["a", "b", "c", "d", "e", "f"], ["g", "h", "i", "j", "k", "l"]]], dtype=object)
+    lm = {"species": {"a": 0.2, "h": -0.1}, "features": {"lead2_x_mean": {"coef": 0.5, "mean": 0.0, "sd": 2.0},
+                                                         "lead2_x_answer": {"coef": 0.3, "mean": 0.0, "sd": 1.0}}}
+    t_ab = lead_tables({"x": m[[0]]}, sp, lm)[0]
+    t_ba = lead_tables({"x": -m[[0]].transpose(0, 2, 1)}, sp[:, ::-1], lm)[0]
+    assert np.allclose(t_ab, -t_ba.T)
+    assert _clean({"a": np.float32("nan"), "b": [np.int64(2), np.bool_(True)], "c": np.arange(2)}) == {"a": None, "b": [2, True], "c": [0, 1]}

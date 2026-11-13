@@ -1,0 +1,39 @@
+{
+ "regulation": "2026regf",
+ "games": 237052,
+ "sides": 474104,
+ "from": "2025-11-02",
+ "to": "2026-06-12",
+ "recent_from": "2026-02-28",
+ "test_games": 21965,
+ "logloss": 0.6740327390748261,
+ "accuracy": 0.5731846118825404,
+ "logloss_players": 0.6534924731223234,
+ "accuracy_players": 0.6081038015023902,
+ "p05": 0.33012068271636963,
+ "p95": 0.6714337468147278,
+ "side_groups": [
+  "gen9vgc2026regf/ladder",
+  "gen9vgc2026regf/tournament",
+  "gen9vgc2026regf/unrated",
+  "gen9vgc2026regfbo3/ladder",
+  "gen9vgc2026regfbo3/tournament",
+  "gen9vgc2026regfbo3/unrated"
+ ],
+ "bring": {
+  "exact": 0.16914686617884842,
+  "baseline": 0.10729260873139851,
+  "lead_exact": 0.18713862963806055,
+  "lead_baseline": 0.12670157068062826
+ },
+ "elo": {
+  "stack": 0.8765069896836366,
+  "elo": 0.8091618955396479,
+  "test_games": 17228,
+  "test_logloss": 0.6688577424487164,
+  "test_logloss_sheets": 0.6750589715887412,
+  "test_logloss_players_tier": 0.6514770297455851,
+  "test_accuracy": 0.5863129788716044
+ },
+ "field_teams": 150
+}
