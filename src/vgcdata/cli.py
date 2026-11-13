@@ -3,6 +3,7 @@
                          [--team sheet|brought] [--min-games 100] [--no-other] [--min-rating 1200]
                          [--ladder-only] [--drop-forfeits] [--out data/bt]
     python -m vgcdata roles [--formats F ...]        # print a role-share table per species (validation)
+    python -m vgcdata csv --regulation 2026regf [--out data/csv] [--turns] [--gzip]   # flat CSVs of one regulation
 """
 from __future__ import annotations
 
@@ -31,6 +32,12 @@ def main(argv=None) -> int:
     pr = sub.add_parser("roles")
     pr.add_argument("--formats", nargs="*", default=None)
     pr.add_argument("--min-n", type=int, default=500)
+    pc = sub.add_parser("csv", help="flat CSV export of one regulation (games, pokemon, players[, turns])")
+    pc.add_argument("--regulation", required=True, help="e.g. 2026regf; pools the Bo1 and Bo3 files")
+    pc.add_argument("--processed", type=Path, default=None)
+    pc.add_argument("--out", type=Path, default=Path("data/csv"))
+    pc.add_argument("--turns", action="store_true", help="also write the turn-by-turn table (large)")
+    pc.add_argument("--gzip", action="store_true", help="write .csv.gz")
     a = p.parse_args(argv)
 
     if a.cmd == "refdata":
@@ -45,6 +52,12 @@ def main(argv=None) -> int:
         for r in res:
             print(f"{r['format_id']:<22} matches {r['n_matches']:>8,}  units kept {r['n_units_kept']:>4}/{r['n_units_total']:<4} "
                   f"slots covered {r['share_slots_in_kept_units']:.1%}  pairs {r['n_pairs']:>7,}  cleaning {r['cleaning']}")
+        return 0
+    if a.cmd == "csv":
+        from .csv import export_csv
+        r = export_csv(a.regulation, a.out, processed=a.processed, turns=a.turns, gzip=a.gzip)
+        rows = ", ".join(f"{k} {v:,}" for k, v in r["rows"].items())
+        print(f"{a.regulation}: {r['n_raw']:,} games parsed, {r['cleaning']['kept']:,} kept -> {r['out']} ({rows})")
         return 0
     if a.cmd == "roles":
         import pandas as pd

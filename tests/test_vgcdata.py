@@ -83,3 +83,21 @@ def test_assign_splits_time_ordered_and_series_aware():
     assert counts["test"] == 11 and counts["valid"] == 10 and counts["train"] == 79
     assert s.set_index("battle_id").loc[["x-97", "x-98"], "split"].nunique() == 1
     assert (s[s.split == "train"].upload_ts.max() < s[s.split == "valid"].upload_ts.min() < s[s.split == "test"].upload_ts.min())
+
+
+def test_csv_export(tmp_path):
+    from vgcparse.extract import extract_file
+    from vgcdata.csv import export_csv
+    extract_file(FIXTURE, tmp_path / "processed", keep_events=False, progress=False, format_id="gen9vgc2023regd")
+    r = export_csv("2023regd", tmp_path / "csv", processed=tmp_path / "processed", turns=True)
+    out = tmp_path / "csv" / "2023regd"
+    games = pd.read_csv(out / "games.csv")
+    mons = pd.read_csv(out / "pokemon.csv")
+    assert r["rows"]["games"] == len(games) == r["cleaning"]["kept"] >= 1
+    assert len(mons) == 12 * len(games) and (out / "players.csv").exists() and (out / "turns.csv").exists()
+    assert {"split", "winner_side", "p1_1_species", "p2_6_tera_type", "p1_lead_slots"} <= set(games.columns)
+    # the wide sheet agrees with the long table
+    g, m = games.iloc[0], mons[mons.battle_id == games.battle_id.iloc[0]]
+    assert g["p1_1_species"] == m[(m.side == "p1") & (m.member_slot == 1)].species.iloc[0]
+    assert g["p2_6_move4"] == m[(m.side == "p2") & (m.member_slot == 6)].move4.iloc[0]
+    assert "pokemon.csv" in (out / "README.md").read_text(encoding="utf-8")
