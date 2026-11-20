@@ -97,7 +97,7 @@ plot_backline <- function(b) {
 plot_lead_check <- function(ch) {
   ch <- ch |> mutate(group = factor(group, levels = rev(group)), pts = 100 * over, lo = 100 * (over - 1.645 * se), hi = 100 * (over + 1.645 * se))
   ggplot(ch, aes(pts, group, colour = pts > 0)) + geom_vline(xintercept = 0, colour = "grey40") +
-    geom_errorbarh(aes(xmin = lo, xmax = hi), height = 0.2) + geom_point(size = 3.5) +
+    geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y") + geom_point(size = 3.5) +
     geom_text(aes(x = hi, label = paste0("  ", pct(share, 0), " of players")), hjust = 0, size = 3.3, colour = "grey35") +
     scale_colour_manual(values = c(`TRUE` = BLUE, `FALSE` = ORANGE), guide = "none") + scale_x_continuous(expand = expansion(mult = c(0.05, 0.3))) +
     labs(x = "win rate minus what the sheets predicted (points, 90% interval)", y = "where the advisor ranked\nthe lead they chose")

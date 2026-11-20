@@ -104,13 +104,41 @@ engine_health <- function() {
              httr2::resp_body_json(simplifyVector = TRUE), error = function(e) NULL)
 }
 
+# Is the engine process this app started still alive, and what did it last print?
+engine_alive <- function() !is.null(ENGINE$proc) && ENGINE$proc$is_alive()
+engine_log_tail <- function(n = 3) {
+  if (is.null(ENGINE$log) || !file.exists(ENGINE$log)) return("")
+  x <- tryCatch(readLines(ENGINE$log, warn = FALSE), error = function(e) character(0))
+  x <- trimws(x[nzchar(trimws(x))])
+  if (length(x) == 0) "" else paste(utils::tail(x, n), collapse = " | ")
+}
+
+# The first start after a reboot can take a minute or two (python has to load torch from a cold disk):
+# a request made in that time waits for the engine instead of failing.
+engine_wait <- function(max_seconds = 240) {
+  t0 <- Sys.time()
+  while (is.null(engine_health()) && engine_alive() && as.numeric(difftime(Sys.time(), t0, units = "secs")) < max_seconds) {
+    try(shiny::setProgress(detail = "waiting for the prediction engine to start (up to a minute or two the first time)"), silent = TRUE)
+    Sys.sleep(1)
+  }
+  try(shiny::setProgress(detail = ""), silent = TRUE)
+  !is.null(engine_health())
+}
+
+engine_down_message <- function() {
+  tail <- if (!engine_alive()) engine_log_tail() else ""
+  paste0("The prediction engine is not running (see the About tab for how to start it).",
+         if (nzchar(tail)) paste0(" Its last output: ", tail) else "")
+}
+
 engine_post <- function(path, body, timeout = 600) {
   if (!requireNamespace("httr2", quietly = TRUE)) return(list(error = "The httr2 package is needed for the live features: install.packages('httr2')."))
+  if (is.null(engine_health()) && engine_alive()) engine_wait()
   body <- body[!vapply(body, function(v) is.null(v) || (length(v) == 1 && is.na(v)), logical(1))]
   r <- tryCatch(httr2::request(paste0(engine_url(), path)) |> httr2::req_body_json(body, auto_unbox = TRUE) |>
                   httr2::req_timeout(timeout) |> httr2::req_error(is_error = function(resp) FALSE) |> httr2::req_perform(),
                 error = function(e) e)
-  if (inherits(r, "error")) return(list(error = "The prediction engine is not running (see the About tab for how to start it)."))
+  if (inherits(r, "error")) return(list(error = engine_down_message()))
   httr2::resp_body_json(r, simplifyVector = TRUE)
 }
 
@@ -125,7 +153,7 @@ engine_start <- function(reg) {
   if (!requireNamespace("processx", quietly = TRUE)) return("the processx package is needed to start the engine")
   py <- Sys.getenv("VGC_PYTHON", ""); if (py == "") py <- Sys.which("python"); if (py == "") py <- Sys.which("python3")
   if (py == "") return("python not found (set VGC_PYTHON)")
-  if (!is.null(ENGINE$proc) && ENGINE$proc$is_alive()) return("starting")
+  if (engine_alive()) return("starting")
   port <- sub(".*:(\\d+)/?$", "\\1", engine_url())
   ENGINE$log <- file.path(tempdir(), "vgc_engine.log")
   ENGINE$proc <- tryCatch(processx::process$new(py, c("-m", "vgcnn", "serve", "--regulation", reg, "--out", out, "--port", port),
@@ -134,4 +162,4 @@ engine_start <- function(reg) {
   if (is.null(ENGINE$proc)) "could not start python" else "starting"
 }
 
-engine_stop <- function() if (!is.null(ENGINE$proc) && ENGINE$proc$is_alive()) ENGINE$proc$kill()
+engine_stop <- function() if (engine_alive()) ENGINE$proc$kill()

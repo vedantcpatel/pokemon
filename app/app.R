@@ -20,8 +20,8 @@ PICK_OPTS <- list(placeholder = "pick a popular team, or paste below",
                   score = I("function(search) { var s = this.getScoreFunction(search); return function(item) { return s(item) > 0 ? 1 : 0; }; }"))
 card_plot <- function(title, id, height = "380px", note = NULL)
   card(card_header(title), plotOutput(id, height = height), if (!is.null(note)) card_footer(class = "text-muted small", note), full_screen = TRUE)
-need_engine <- function(x) {
-  validate(need(!is.null(x), "Paste the teams on the left and press the button."))
+need_engine <- function(x, hint = "Paste the teams on the left and press the button.") {
+  validate(need(!is.null(x), hint))
   validate(need(is.null(x$error), ""))                       # the message is shown once, at the top of the page
   x
 }
@@ -35,7 +35,9 @@ ui <- page_navbar(
     textarea.form-control { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; }
     .bar { height: 14px; border-radius: 7px; background: #FF8C00; overflow: hidden; }
     .bar > div { height: 100%; background: #4682B4; }
-    .card-footer { background: transparent; }"))),
+    .card-footer { background: transparent; }")),
+    # a newly opened page starts at its top, not where the last one was scrolled to
+    tags$script(HTML("$(document).on('shown.bs.tab', function() { var el = document.querySelector('.tab-pane.active'); while (el) { el.scrollTop = 0; el = el.parentElement; } window.scrollTo(0, 0); });"))),
   sidebar = sidebar(
     width = 330, title = NULL,
     if (length(REGS) > 1) selectInput("reg", "Regulation", setNames(REGS, reg_label(REGS)), DEFAULT_REG),
@@ -163,7 +165,9 @@ server <- function(input, output, session) {
   output$engine_status <- renderUI({
     h <- health()
     if (!is.null(h)) return(div(class = "small text-success mt-2", paste0("Engine ready (", reg_label(h$regulation), ")")))
-    msg <- switch(rv$engine, starting = "Starting the prediction engine… (about 15 seconds)", running = "Engine ready",
+    if (identical(rv$engine, "starting") && !engine_alive())
+      return(div(class = "small text-danger mt-2", paste0("The prediction engine stopped. ", engine_log_tail(), " The Pokémon, Teams and Meta pages work without it.")))
+    msg <- switch(rv$engine, starting = "Starting the prediction engine… (about 15 seconds; up to a minute or two the first time)", running = "Engine ready",
                   paste0("Live predictions are off: ", rv$engine, ". The Pokémon, Teams and Meta pages work without it."))
     div(class = "small text-muted mt-2", msg)
   })
@@ -408,7 +412,7 @@ server <- function(input, output, session) {
     }
     withProgress(message = "Reading the replay…", value = 0.5, rv$replay <- engine_post("/replay", list(log = log, id = id)))
   })
-  RP <- reactive(need_engine(rv$replay))
+  RP <- reactive(need_engine(rv$replay, "Paste a replay address or its log above and press Analyse replay."))
   output$replay_head <- renderUI({
     r <- rv$replay; if (is.null(r)) return(NULL)
     if (!is.null(r$error)) return(card(card_body(class = "text-danger", r$error)))
