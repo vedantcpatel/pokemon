@@ -1,0 +1,839 @@
+species,base,dex_entries,on_other_list,status,form_not_named,training_slots,pooled_train,pooled_valid,pooled_test
+Urshifu-Rapid-Strike,urshifu,NA,TRUE,eligible (Other Eligible list),FALSE,126090,0,0,0
+Tornadus,tornadus,NA,TRUE,eligible (Other Eligible list),FALSE,89437,0,0,0
+Landorus,landorus,NA,TRUE,eligible (Other Eligible list),FALSE,76806,0,0,0
+Urshifu,urshifu,NA,TRUE,eligible (Other Eligible list),FALSE,39674,0,0,0
+Ursaluna,ursaluna,Kitakami 196,TRUE,eligible (Other Eligible list),FALSE,36933,0,0,0
+Arcanine-Hisui,arcanine,Kitakami 79; Paldea 214,TRUE,eligible (Other Eligible list),FALSE,21469,0,0,0
+Regidrago,regidrago,NA,TRUE,eligible (Other Eligible list),FALSE,18642,0,0,0
+Landorus-Therian,landorus,NA,TRUE,eligible (Other Eligible list),FALSE,15203,0,0,0
+Cresselia,cresselia,NA,TRUE,eligible (Other Eligible list),FALSE,11580,0,0,0
+Entei,entei,NA,TRUE,eligible (Other Eligible list),FALSE,10507,0,0,0
+Zapdos-Galar,zapdos,NA,TRUE,eligible (Other Eligible list),FALSE,10306,0,0,0
+Heatran,heatran,NA,TRUE,eligible (Other Eligible list),FALSE,9700,0,0,0
+Moltres-Galar,moltres,NA,TRUE,eligible (Other Eligible list),FALSE,9524,0,0,0
+Articuno,articuno,NA,TRUE,eligible (Other Eligible list),FALSE,8402,0,0,0
+Thundurus,thundurus,NA,TRUE,eligible (Other Eligible list),FALSE,6958,0,0,0
+Weezing-Galar,weezing,Kitakami 136,TRUE,eligible (Other Eligible list),FALSE,6641,0,0,0
+Lilligant-Hisui,lilligant,Kitakami 67; Paldea 105,TRUE,eligible (Other Eligible list),FALSE,6154,0,0,0
+Sneasler,sneasler,NA,TRUE,eligible (Other Eligible list),FALSE,5433,0,0,0
+Latios,latios,NA,TRUE,eligible (Other Eligible list),FALSE,2557,0,0,0
+Regigigas,regigigas,NA,TRUE,eligible (Other Eligible list),FALSE,2129,0,0,0
+Typhlosion-Hisui,typhlosion,Blueberry 178,TRUE,eligible (Other Eligible list),FALSE,2006,0,0,0
+Goodra-Hisui,goodra,Kitakami 180; Paldea 174,TRUE,eligible (Other Eligible list),FALSE,1906,0,0,0
+Latias,latias,NA,TRUE,eligible (Other Eligible list),FALSE,1748,0,0,0
+Regieleki,regieleki,NA,TRUE,eligible (Other Eligible list),FALSE,1733,0,0,0
+Enamorus,enamorus,NA,TRUE,eligible (Other Eligible list),FALSE,1356,0,0,0
+Registeel,registeel,NA,TRUE,eligible (Other Eligible list),FALSE,1255,0,0,0
+Glastrier,glastrier,NA,TRUE,eligible (Other Eligible list),FALSE,1172,0,0,0
+Suicune,suicune,NA,TRUE,eligible (Other Eligible list),FALSE,1151,0,0,0
+Thundurus-Therian,thundurus,NA,TRUE,eligible (Other Eligible list),FALSE,1075,0,0,0
+Enamorus-Therian,enamorus,NA,TRUE,eligible (Other Eligible list),FALSE,1023,0,0,0
+Spectrier,spectrier,NA,TRUE,eligible (Other Eligible list),FALSE,1023,0,0,0
+Zapdos,zapdos,NA,TRUE,eligible (Other Eligible list),FALSE,994,0,0,0
+Terrakion,terrakion,NA,TRUE,eligible (Other Eligible list),FALSE,927,0,0,0
+Articuno-Galar,articuno,NA,TRUE,eligible (Other Eligible list),FALSE,922,0,0,0
+Regice,regice,NA,TRUE,eligible (Other Eligible list),FALSE,885,0,0,0
+Cobalion,cobalion,NA,TRUE,eligible (Other Eligible list),FALSE,488,0,0,0
+Decidueye-Hisui,decidueye,Blueberry 220,TRUE,eligible (Other Eligible list),FALSE,343,0,0,0
+Raikou,raikou,NA,TRUE,eligible (Other Eligible list),FALSE,308,0,0,0
+Moltres,moltres,NA,TRUE,eligible (Other Eligible list),FALSE,266,0,0,0
+Wyrdeer,wyrdeer,NA,TRUE,eligible (Other Eligible list),FALSE,236,0,0,0
+Braviary-Hisui,braviary,Blueberry 33; Paldea 366,TRUE,eligible (Other Eligible list),FALSE,234,0,0,0
+Electrode-Hisui,electrode,Paldea 208,TRUE,eligible (Other Eligible list),FALSE,227,0,0,0
+Avalugg-Hisui,avalugg,Paldea 364,TRUE,eligible (Other Eligible list),FALSE,94,94,22,71
+Uxie,uxie,NA,TRUE,eligible (Other Eligible list),FALSE,186,0,0,0
+Samurott-Hisui,samurott,Blueberry 208,TRUE,eligible (Other Eligible list),FALSE,183,0,0,0
+Raichu-Alola,raichu,Kitakami 22; Paldea 75,TRUE,eligible (Other Eligible list),FALSE,170,0,0,0
+Perrserker,perrserker,NA,TRUE,eligible (Other Eligible list),FALSE,168,0,0,0
+Regirock,regirock,NA,TRUE,eligible (Other Eligible list),FALSE,164,0,0,0
+Azelf,azelf,NA,TRUE,eligible (Other Eligible list),FALSE,90,90,30,40
+Tornadus-Therian,tornadus,NA,TRUE,eligible (Other Eligible list),FALSE,158,0,0,0
+Persian-Alola,persian,Paldea 142,TRUE,eligible (Other Eligible list),FALSE,96,96,22,23
+Sneasel-Hisui,sneasel,Kitakami 170; Paldea 230,TRUE,eligible (Other Eligible list),FALSE,75,75,9,53
+Sliggoo-Hisui,sliggoo,Kitakami 179; Paldea 173,TRUE,eligible (Other Eligible list),FALSE,66,66,19,37
+Mesprit,mesprit,NA,TRUE,eligible (Other Eligible list),FALSE,62,62,6,14
+Virizion,virizion,NA,TRUE,eligible (Other Eligible list),FALSE,40,40,21,8
+Growlithe-Hisui,growlithe,Kitakami 78; Paldea 213,TRUE,eligible (Other Eligible list),FALSE,32,32,4,21
+Kubfu,kubfu,NA,TRUE,eligible (Other Eligible list),FALSE,11,11,5,9
+Meowth-Alola,meowth,Paldea 141,TRUE,eligible (Other Eligible list),FALSE,23,23,0,0
+Voltorb-Hisui,voltorb,Paldea 207,TRUE,eligible (Other Eligible list),FALSE,10,10,0,10
+Meowth-Galar,meowth,Paldea 141,TRUE,eligible (Other Eligible list),FALSE,0,0,1,0
+Flutter Mane,flutter-mane,Paldea 379,FALSE,eligible (regional dex),FALSE,143250,0,0,0
+Incineroar,incineroar,Blueberry 223,FALSE,eligible (regional dex),FALSE,135607,0,0,0
+Raging Bolt,raging-bolt,Blueberry 237,FALSE,eligible (regional dex),FALSE,97845,0,0,0
+Ogerpon-Wellspring,ogerpon,Kitakami 200,FALSE,eligible (regional dex),FALSE,81152,0,0,0
+Rillaboom,rillaboom,Blueberry 229,FALSE,eligible (regional dex),FALSE,74923,0,0,0
+Amoonguss,amoonguss,Paldea 206,FALSE,eligible (regional dex),FALSE,66315,0,0,0
+Ogerpon-Hearthflame,ogerpon,Kitakami 200,FALSE,eligible (regional dex),FALSE,65260,0,0,0
+Chien-Pao,chien-pao,Paldea 394,FALSE,eligible (regional dex),FALSE,56434,0,0,0
+Farigiraf,farigiraf,Blueberry 26; Paldea 193,FALSE,eligible (regional dex),FALSE,56144,0,0,0
+Gholdengo,gholdengo,Paldea 392,FALSE,eligible (regional dex),FALSE,41575,0,0,0
+Indeedee-F,indeedee,Kitakami 193; Paldea 241,FALSE,eligible (regional dex),FALSE,36472,0,0,0
+Dragonite,dragonite,Paldea 349,FALSE,eligible (regional dex),FALSE,31753,0,0,0
+Torkoal,torkoal,Blueberry 86; Paldea 150,FALSE,eligible (regional dex),FALSE,27258,0,0,0
+Chi-Yu,chi-yu,Paldea 396,FALSE,eligible (regional dex),FALSE,26245,0,0,0
+Iron Crown,iron-crown,Blueberry 238,FALSE,eligible (regional dex),FALSE,22786,0,0,0
+Gouging Fire,gouging-fire,Blueberry 236,FALSE,eligible (regional dex),FALSE,21412,0,0,0
+Roaring Moon,roaring-moon,Paldea 397,FALSE,eligible (regional dex),FALSE,20503,0,0,0
+Ursaluna-Bloodmoon,ursaluna,Kitakami 196,FALSE,eligible (regional dex),TRUE,20052,0,0,0
+Porygon2,porygon2,Blueberry 130,FALSE,eligible (regional dex),FALSE,18633,0,0,0
+Whimsicott,whimsicott,Blueberry 57,FALSE,eligible (regional dex),FALSE,16940,0,0,0
+Iron Hands,iron-hands,Paldea 384,FALSE,eligible (regional dex),FALSE,16327,0,0,0
+Ting-Lu,ting-lu,Paldea 395,FALSE,eligible (regional dex),FALSE,15978,0,0,0
+Dondozo,dondozo,Paldea 374,FALSE,eligible (regional dex),FALSE,15605,0,0,0
+Archaludon,archaludon,Blueberry 162,FALSE,eligible (regional dex),FALSE,15453,0,0,0
+Ninetales-Alola,ninetales,Blueberry 158; Kitakami 38,FALSE,eligible (regional dex),TRUE,14336,0,0,0
+Pelipper,pelipper,Paldea 133,FALSE,eligible (regional dex),FALSE,13616,0,0,0
+Ogerpon-Cornerstone,ogerpon,Kitakami 200,FALSE,eligible (regional dex),FALSE,12675,0,0,0
+Glimmora,glimmora,Kitakami 157; Paldea 309,FALSE,eligible (regional dex),FALSE,12128,0,0,0
+Kingambit,kingambit,Kitakami 188; Paldea 369,FALSE,eligible (regional dex),FALSE,11459,0,0,0
+Sinistcha,sinistcha,Kitakami 77,FALSE,eligible (regional dex),FALSE,10398,0,0,0
+Walking Wake,walking-wake,Blueberry 241,FALSE,eligible (regional dex),FALSE,9853,0,0,0
+Smeargle,smeargle,Blueberry 40,FALSE,eligible (regional dex),FALSE,9672,0,0,0
+Grimmsnarl,grimmsnarl,Kitakami 192; Paldea 287,FALSE,eligible (regional dex),FALSE,9665,0,0,0
+Hatterene,hatterene,Kitakami 94; Paldea 284,FALSE,eligible (regional dex),FALSE,9458,0,0,0
+Okidogi,okidogi,Kitakami 197,FALSE,eligible (regional dex),FALSE,9110,0,0,0
+Tatsugiri,tatsugiri,Paldea 375,FALSE,eligible (regional dex),FALSE,8182,0,0,0
+Annihilape,annihilape,Kitakami 101; Paldea 160,FALSE,eligible (regional dex),FALSE,6557,0,0,0
+Iron Bundle,iron-bundle,Paldea 383,FALSE,eligible (regional dex),FALSE,6192,0,0,0
+Tyranitar,tyranitar,Paldea 318,FALSE,eligible (regional dex),FALSE,5721,0,0,0
+Corviknight,corviknight,Paldea 42,FALSE,eligible (regional dex),FALSE,4614,0,0,0
+Volcarona,volcarona,Paldea 275,FALSE,eligible (regional dex),FALSE,4293,0,0,0
+Ogerpon,ogerpon,Kitakami 200,FALSE,eligible (regional dex),FALSE,4124,0,0,0
+Primarina,primarina,Blueberry 226,FALSE,eligible (regional dex),FALSE,3863,0,0,0
+Scream Tail,scream-tail,Paldea 377,FALSE,eligible (regional dex),FALSE,3624,0,0,0
+Excadrill,excadrill,Blueberry 100,FALSE,eligible (regional dex),FALSE,3411,0,0,0
+Dragapult,dragapult,Paldea 307,FALSE,eligible (regional dex),FALSE,3158,0,0,0
+Basculegion,basculegion,Kitakami 195,FALSE,eligible (regional dex),FALSE,3157,0,0,0
+Gothitelle,gothitelle,Blueberry 103; Paldea 236,FALSE,eligible (regional dex),FALSE,3004,0,0,0
+Gallade,gallade,Kitakami 60; Paldea 65,FALSE,eligible (regional dex),FALSE,2990,0,0,0
+Baxcalibur,baxcalibur,Paldea 390,FALSE,eligible (regional dex),FALSE,2946,0,0,0
+Kommo-o,kommo-o,Kitakami 133,FALSE,eligible (regional dex),FALSE,2752,0,0,0
+Metagross,metagross,Blueberry 139,FALSE,eligible (regional dex),FALSE,2546,0,0,0
+Iron Boulder,iron-boulder,Blueberry 239,FALSE,eligible (regional dex),FALSE,2465,0,0,0
+Indeedee,indeedee,Kitakami 193; Paldea 241,FALSE,eligible (regional dex),FALSE,2450,0,0,0
+Brute Bonnet,brute-bonnet,Paldea 378,FALSE,eligible (regional dex),FALSE,2432,0,0,0
+Armarouge,armarouge,Paldea 166,FALSE,eligible (regional dex),FALSE,2376,0,0,0
+Bronzong,bronzong,Kitakami 155; Paldea 154,FALSE,eligible (regional dex),FALSE,2258,0,0,0
+Garchomp,garchomp,Kitakami 166; Paldea 128,FALSE,eligible (regional dex),FALSE,2201,0,0,0
+Sinistcha-Masterpiece,sinistcha,Kitakami 77,FALSE,eligible (regional dex),FALSE,2198,0,0,0
+Scizor,scizor,Blueberry 20; Paldea 261,FALSE,eligible (regional dex),FALSE,2173,0,0,0
+Tatsugiri-Droopy,tatsugiri,Paldea 375,FALSE,eligible (regional dex),FALSE,2142,0,0,0
+Clefairy,clefairy,Kitakami 152,FALSE,eligible (regional dex),FALSE,2116,0,0,0
+Politoed,politoed,Kitakami 42,FALSE,eligible (regional dex),FALSE,1912,0,0,0
+Maushold-Four,maushold,Kitakami 98; Paldea 72,FALSE,eligible (regional dex),FALSE,1881,0,0,0
+Iron Valiant,iron-valiant,Paldea 398,FALSE,eligible (regional dex),FALSE,1871,0,0,0
+Gyarados,gyarados,Kitakami 44; Paldea 135,FALSE,eligible (regional dex),FALSE,1702,0,0,0
+Talonflame,talonflame,Blueberry 89; Paldea 21,FALSE,eligible (regional dex),FALSE,1666,0,0,0
+Sylveon,sylveon,Paldea 187,FALSE,eligible (regional dex),FALSE,1645,0,0,0
+Tinkaton,tinkaton,Paldea 281,FALSE,eligible (regional dex),FALSE,1628,0,0,0
+Gastrodon,gastrodon,Paldea 328,FALSE,eligible (regional dex),FALSE,1593,0,0,0
+Maushold,maushold,Kitakami 98; Paldea 72,FALSE,eligible (regional dex),FALSE,1477,0,0,0
+Orthworm,orthworm,Kitakami 96; Paldea 296,FALSE,eligible (regional dex),FALSE,1471,0,0,0
+Ninetales,ninetales,Blueberry 158; Kitakami 38,FALSE,eligible (regional dex),FALSE,1470,0,0,0
+Great Tusk,great-tusk,Paldea 376,FALSE,eligible (regional dex),FALSE,1467,0,0,0
+Iron Moth,iron-moth,Paldea 386,FALSE,eligible (regional dex),FALSE,1399,0,0,0
+Iron Jugulis,iron-jugulis,Paldea 385,FALSE,eligible (regional dex),FALSE,1395,0,0,0
+Milotic,milotic,Kitakami 159,FALSE,eligible (regional dex),FALSE,1377,0,0,0
+Comfey,comfey,Blueberry 58,FALSE,eligible (regional dex),FALSE,1327,0,0,0
+Salamence,salamence,Paldea 278,FALSE,eligible (regional dex),FALSE,1318,0,0,0
+Oranguru,oranguru,Paldea 313,FALSE,eligible (regional dex),FALSE,1306,0,0,0
+Venusaur,venusaur,Blueberry 166,FALSE,eligible (regional dex),FALSE,1266,0,0,0
+Weezing,weezing,Kitakami 136,FALSE,eligible (regional dex),FALSE,1236,0,0,0
+Araquanid,araquanid,Blueberry 91,FALSE,eligible (regional dex),FALSE,1216,0,0,0
+Iron Treads,iron-treads,Paldea 382,FALSE,eligible (regional dex),FALSE,1203,0,0,0
+Garganacl,garganacl,Paldea 131,FALSE,eligible (regional dex),FALSE,1189,0,0,0
+Raichu,raichu,Kitakami 22; Paldea 75,FALSE,eligible (regional dex),FALSE,1168,0,0,0
+Jumpluff,jumpluff,Paldea 18,FALSE,eligible (regional dex),FALSE,1127,0,0,0
+Murkrow,murkrow,Paldea 232,FALSE,eligible (regional dex),FALSE,1060,0,0,0
+Wo-Chien,wo-chien,Paldea 393,FALSE,eligible (regional dex),FALSE,1022,0,0,0
+Sableye,sableye,Paldea 297,FALSE,eligible (regional dex),FALSE,1021,0,0,0
+Kilowattrel,kilowattrel,Paldea 178,FALSE,eligible (regional dex),FALSE,1009,0,0,0
+Tsareena,tsareena,Paldea 83,FALSE,eligible (regional dex),FALSE,993,0,0,0
+Charizard,charizard,Blueberry 169,FALSE,eligible (regional dex),FALSE,987,0,0,0
+Mamoswine,mamoswine,Kitakami 52,FALSE,eligible (regional dex),FALSE,926,0,0,0
+Gastrodon-East,gastrodon,Paldea 328,FALSE,eligible (regional dex),FALSE,914,0,0,0
+Meowscarada,meowscarada,Paldea 3,FALSE,eligible (regional dex),FALSE,880,0,0,0
+Hitmontop,hitmontop,Blueberry 95,FALSE,eligible (regional dex),FALSE,856,0,0,0
+Kingdra,kingdra,Blueberry 54,FALSE,eligible (regional dex),FALSE,844,0,0,0
+Electabuzz,electabuzz,Blueberry 11,FALSE,eligible (regional dex),FALSE,815,0,0,0
+Hydreigon,hydreigon,Paldea 372,FALSE,eligible (regional dex),FALSE,781,0,0,0
+Arcanine,arcanine,Kitakami 79; Paldea 214,FALSE,eligible (regional dex),FALSE,769,0,0,0
+Ceruledge,ceruledge,Paldea 167,FALSE,eligible (regional dex),FALSE,763,0,0,0
+Slaking,slaking,Blueberry 61; Paldea 80,FALSE,eligible (regional dex),FALSE,762,0,0,0
+Hydrapple,hydrapple,Blueberry 163,FALSE,eligible (regional dex),FALSE,761,0,0,0
+Palafin,palafin,Paldea 292,FALSE,eligible (regional dex),FALSE,746,0,0,0
+Flamigo,flamigo,Paldea 346,FALSE,eligible (regional dex),FALSE,737,0,0,0
+Slither Wing,slither-wing,Paldea 380,FALSE,eligible (regional dex),FALSE,733,0,0,0
+Empoleon,empoleon,Blueberry 199,FALSE,eligible (regional dex),FALSE,728,0,0,0
+Pincurchin,pincurchin,Paldea 321,FALSE,eligible (regional dex),FALSE,719,0,0,0
+Blaziken,blaziken,Blueberry 187,FALSE,eligible (regional dex),FALSE,669,0,0,0
+Mimikyu,mimikyu,Kitakami 189; Paldea 239,FALSE,eligible (regional dex),FALSE,664,0,0,0
+Azumarill,azumarill,Paldea 48,FALSE,eligible (regional dex),FALSE,636,0,0,0
+Fezandipiti,fezandipiti,Kitakami 199,FALSE,eligible (regional dex),FALSE,623,0,0,0
+Chesnaught,chesnaught,Blueberry 211,FALSE,eligible (regional dex),FALSE,620,0,0,0
+Frosmoth,frosmoth,Paldea 351,FALSE,eligible (regional dex),FALSE,618,0,0,0
+Klefki,klefki,Paldea 240,FALSE,eligible (regional dex),FALSE,611,0,0,0
+Snorlax,snorlax,Kitakami 103,FALSE,eligible (regional dex),FALSE,609,0,0,0
+Clefable,clefable,Kitakami 153,FALSE,eligible (regional dex),FALSE,596,0,0,0
+Kleavor,kleavor,Blueberry 21,FALSE,eligible (regional dex),FALSE,589,0,0,0
+Muk-Alola,muk,Blueberry 69; Paldea 195,FALSE,eligible (regional dex),TRUE,583,0,0,0
+Rhyperior,rhyperior,Blueberry 7,FALSE,eligible (regional dex),FALSE,580,0,0,0
+Serperior,serperior,Blueberry 202,FALSE,eligible (regional dex),FALSE,578,0,0,0
+Gengar,gengar,Kitakami 120; Paldea 70,FALSE,eligible (regional dex),FALSE,577,0,0,0
+Chandelure,chandelure,Kitakami 148,FALSE,eligible (regional dex),FALSE,566,0,0,0
+Scrafty,scrafty,Blueberry 122,FALSE,eligible (regional dex),FALSE,546,0,0,0
+Clodsire,clodsire,Paldea 54,FALSE,eligible (regional dex),FALSE,537,0,0,0
+Blastoise,blastoise,Blueberry 172,FALSE,eligible (regional dex),FALSE,528,0,0,0
+Toxapex,toxapex,Paldea 345,FALSE,eligible (regional dex),FALSE,518,0,0,0
+Gardevoir,gardevoir,Kitakami 59; Paldea 64,FALSE,eligible (regional dex),FALSE,512,0,0,0
+Abomasnow,abomasnow,Blueberry 160; Paldea 353,FALSE,eligible (regional dex),FALSE,510,0,0,0
+Overqwil,overqwil,Blueberry 147,FALSE,eligible (regional dex),FALSE,496,0,0,0
+Vikavolt,vikavolt,Kitakami 114,FALSE,eligible (regional dex),FALSE,489,0,0,0
+Rhydon,rhydon,Blueberry 6,FALSE,eligible (regional dex),FALSE,488,0,0,0
+Magmar,magmar,Blueberry 14,FALSE,eligible (regional dex),FALSE,478,0,0,0
+Lucario,lucario,Kitakami 65; Paldea 164,FALSE,eligible (regional dex),FALSE,477,0,0,0
+Sandy Shocks,sandy-shocks,Paldea 381,FALSE,eligible (regional dex),FALSE,473,0,0,0
+Toedscruel,toedscruel,Kitakami 75; Paldea 245,FALSE,eligible (regional dex),FALSE,471,0,0,0
+Dusclops,dusclops,Kitakami 140,FALSE,eligible (regional dex),FALSE,455,0,0,0
+Pawmot,pawmot,Paldea 24,FALSE,eligible (regional dex),FALSE,448,0,0,0
+Toxicroak,toxicroak,Paldea 176,FALSE,eligible (regional dex),FALSE,432,0,0,0
+Gliscor,gliscor,Kitakami 122,FALSE,eligible (regional dex),FALSE,419,0,0,0
+Breloom,breloom,Paldea 107,FALSE,eligible (regional dex),FALSE,415,0,0,0
+Malamar,malamar,Blueberry 81,FALSE,eligible (regional dex),FALSE,415,0,0,0
+Mienshao,mienshao,Kitakami 138,FALSE,eligible (regional dex),FALSE,411,0,0,0
+Exeggutor,exeggutor,Blueberry 4,FALSE,eligible (regional dex),FALSE,408,0,0,0
+Skeledirge,skeledirge,Paldea 6,FALSE,eligible (regional dex),FALSE,403,0,0,0
+Slowking-Galar,slowking,Blueberry 77; Paldea 326,FALSE,eligible (regional dex),TRUE,401,0,0,0
+Umbreon,umbreon,Paldea 184,FALSE,eligible (regional dex),FALSE,399,0,0,0
+Rotom-Wash,rotom,Blueberry 41; Paldea 310,FALSE,eligible (regional dex),FALSE,393,0,0,0
+Ribombee,ribombee,Kitakami 17,FALSE,eligible (regional dex),FALSE,392,0,0,0
+Meowstic,meowstic,Blueberry 105,FALSE,eligible (regional dex),FALSE,390,0,0,0
+Dragalge,dragalge,Paldea 338,FALSE,eligible (regional dex),FALSE,389,0,0,0
+Glaceon,glaceon,Paldea 186,FALSE,eligible (regional dex),FALSE,388,0,0,0
+Weavile,weavile,Kitakami 171; Paldea 231,FALSE,eligible (regional dex),FALSE,384,0,0,0
+Espathra,espathra,Paldea 264,FALSE,eligible (regional dex),FALSE,377,0,0,0
+Shiftry,shiftry,Kitakami 56,FALSE,eligible (regional dex),FALSE,373,0,0,0
+Oricorio-Sensu,oricorio,Blueberry 74; Kitakami 115; Paldea 100,FALSE,eligible (regional dex),FALSE,364,0,0,0
+Illumise,illumise,Kitakami 10,FALSE,eligible (regional dex),FALSE,353,0,0,0
+Noivern,noivern,Kitakami 89; Paldea 304,FALSE,eligible (regional dex),FALSE,345,0,0,0
+Iron Leaves,iron-leaves,Blueberry 242,FALSE,eligible (regional dex),FALSE,340,0,0,0
+Krookodile,krookodile,Blueberry 29; Paldea 269,FALSE,eligible (regional dex),FALSE,331,0,0,0
+Munkidori,munkidori,Kitakami 198,FALSE,eligible (regional dex),FALSE,329,0,0,0
+Quaquaval,quaquaval,Paldea 9,FALSE,eligible (regional dex),FALSE,328,0,0,0
+Pikachu,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,320,0,0,0
+Scyther,scyther,Blueberry 19; Paldea 260,FALSE,eligible (regional dex),FALSE,317,0,0,0
+Barraskewda,barraskewda,Kitakami 91; Paldea 137,FALSE,eligible (regional dex),FALSE,309,0,0,0
+Reuniclus,reuniclus,Blueberry 150,FALSE,eligible (regional dex),FALSE,306,0,0,0
+Brambleghast,brambleghast,Paldea 243,FALSE,eligible (regional dex),FALSE,302,0,0,0
+Hariyama,hariyama,Paldea 117,FALSE,eligible (regional dex),FALSE,300,0,0,0
+Lapras,lapras,Blueberry 145,FALSE,eligible (regional dex),FALSE,300,0,0,0
+Alcremie,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,291,0,0,0
+Houndstone,houndstone,Paldea 312,FALSE,eligible (regional dex),FALSE,290,0,0,0
+Ditto,ditto,Paldea 212,FALSE,eligible (regional dex),FALSE,281,0,0,0
+Arboliva,arboliva,Paldea 86,FALSE,eligible (regional dex),FALSE,276,0,0,0
+Ambipom,ambipom,Kitakami 48,FALSE,eligible (regional dex),FALSE,275,0,0,0
+Greninja,greninja,Blueberry 217,FALSE,eligible (regional dex),FALSE,274,0,0,0
+Drifblim,drifblim,Paldea 144,FALSE,eligible (regional dex),FALSE,270,0,0,0
+Yanmega,yanmega,Kitakami 4,FALSE,eligible (regional dex),FALSE,270,0,0,0
+Altaria,altaria,Blueberry 115; Paldea 220,FALSE,eligible (regional dex),FALSE,269,0,0,0
+Rotom-Heat,rotom,Blueberry 41; Paldea 310,FALSE,eligible (regional dex),FALSE,262,0,0,0
+Trevenant,trevenant,Kitakami 69,FALSE,eligible (regional dex),FALSE,262,0,0,0
+Bruxish,bruxish,Blueberry 55; Paldea 335,FALSE,eligible (regional dex),FALSE,260,0,0,0
+Conkeldurr,conkeldurr,Kitakami 87,FALSE,eligible (regional dex),FALSE,260,0,0,0
+Infernape,infernape,Blueberry 196,FALSE,eligible (regional dex),FALSE,258,0,0,0
+Slowking,slowking,Blueberry 77; Paldea 326,FALSE,eligible (regional dex),FALSE,256,0,0,0
+Foongus,foongus,Paldea 205,FALSE,eligible (regional dex),FALSE,255,0,0,0
+Drednaw,drednaw,Kitakami 184; Paldea 58,FALSE,eligible (regional dex),FALSE,254,0,0,0
+Swampert,swampert,Blueberry 190,FALSE,eligible (regional dex),FALSE,253,0,0,0
+Delphox,delphox,Blueberry 214,FALSE,eligible (regional dex),FALSE,252,0,0,0
+Stonjourner,stonjourner,Paldea 319,FALSE,eligible (regional dex),FALSE,252,0,0,0
+Toxtricity,toxtricity,Paldea 199,FALSE,eligible (regional dex),FALSE,252,0,0,0
+Venonat,venonat,Blueberry 8; Paldea 256,FALSE,eligible (regional dex),FALSE,250,0,0,0
+Jolteon,jolteon,Paldea 181,FALSE,eligible (regional dex),FALSE,247,0,0,0
+Ludicolo,ludicolo,Kitakami 106,FALSE,eligible (regional dex),FALSE,246,0,0,0
+Torterra,torterra,Blueberry 193,FALSE,eligible (regional dex),FALSE,244,0,0,0
+Riolu,riolu,Kitakami 64; Paldea 163,FALSE,eligible (regional dex),FALSE,241,0,0,0
+Cinderace,cinderace,Blueberry 232,FALSE,eligible (regional dex),FALSE,237,0,0,0
+Haxorus,haxorus,Blueberry 142; Paldea 157,FALSE,eligible (regional dex),FALSE,237,0,0,0
+Emboar,emboar,Blueberry 205,FALSE,eligible (regional dex),FALSE,95,95,23,118
+Espeon,espeon,Paldea 183,FALSE,eligible (regional dex),FALSE,234,0,0,0
+Magmortar,magmortar,Blueberry 15,FALSE,eligible (regional dex),FALSE,85,85,59,85
+Clawitzer,clawitzer,Paldea 340,FALSE,eligible (regional dex),FALSE,227,0,0,0
+Slowbro,slowbro,Blueberry 76; Paldea 325,FALSE,eligible (regional dex),FALSE,226,0,0,0
+Cetitan,cetitan,Paldea 362,FALSE,eligible (regional dex),FALSE,225,0,0,0
+Rampardos,rampardos,Blueberry 108,FALSE,eligible (regional dex),FALSE,223,0,0,0
+Grafaiai,grafaiai,Paldea 203,FALSE,eligible (regional dex),FALSE,222,0,0,0
+Scraggy,scraggy,Blueberry 121,FALSE,eligible (regional dex),FALSE,222,0,0,0
+Spiritomb,spiritomb,Paldea 302,FALSE,eligible (regional dex),FALSE,222,0,0,0
+Tauros-Paldea-Aqua,tauros,Blueberry 22; Paldea 223,FALSE,eligible (regional dex),FALSE,222,0,0,0
+Vaporeon,vaporeon,Paldea 180,FALSE,eligible (regional dex),FALSE,85,85,64,68
+Gligar,gligar,Kitakami 121,FALSE,eligible (regional dex),FALSE,212,0,0,0
+Mudsdale,mudsdale,Kitakami 130; Paldea 273,FALSE,eligible (regional dex),FALSE,211,0,0,0
+Vulpix-Alola,vulpix,Blueberry 157; Kitakami 37,FALSE,eligible (regional dex),TRUE,209,0,0,0
+Bisharp,bisharp,Kitakami 187; Paldea 368,FALSE,eligible (regional dex),FALSE,208,0,0,0
+Sceptile,sceptile,Blueberry 184,FALSE,eligible (regional dex),FALSE,208,0,0,0
+Tatsugiri-Stretchy,tatsugiri,Paldea 375,FALSE,eligible (regional dex),FALSE,207,0,0,0
+Lilligant,lilligant,Kitakami 67; Paldea 105,FALSE,eligible (regional dex),FALSE,206,0,0,0
+Volbeat,volbeat,Kitakami 9,FALSE,eligible (regional dex),FALSE,203,0,0,0
+Magnezone,magnezone,Blueberry 118; Paldea 211,FALSE,eligible (regional dex),FALSE,200,0,0,0
+Leafeon,leafeon,Paldea 185,FALSE,eligible (regional dex),FALSE,90,90,63,46
+Rabsca,rabsca,Blueberry 31; Paldea 255,FALSE,eligible (regional dex),FALSE,195,0,0,0
+Torracat,torracat,Blueberry 222,FALSE,eligible (regional dex),FALSE,192,0,0,0
+Porygon-Z,porygon-z,Blueberry 131,FALSE,eligible (regional dex),FALSE,191,0,0,0
+Charjabug,charjabug,Kitakami 113,FALSE,eligible (regional dex),FALSE,97,97,53,40
+Golem-Alola,golem,Blueberry 98; Kitakami 82,FALSE,eligible (regional dex),TRUE,188,0,0,0
+Pachirisu,pachirisu,Kitakami 63; Paldea 201,FALSE,eligible (regional dex),FALSE,188,0,0,0
+Crawdaunt,crawdaunt,Kitakami 12,FALSE,eligible (regional dex),FALSE,87,87,56,44
+Braviary,braviary,Blueberry 33; Paldea 366,FALSE,eligible (regional dex),FALSE,76,76,56,54
+Medicham,medicham,Paldea 162,FALSE,eligible (regional dex),FALSE,185,0,0,0
+Lycanroc-Dusk,lycanroc,Kitakami 71; Paldea 90,FALSE,eligible (regional dex),FALSE,96,96,32,56
+Porygon,porygon,Blueberry 129,FALSE,eligible (regional dex),FALSE,183,0,0,0
+Haunter,haunter,Kitakami 119; Paldea 69,FALSE,eligible (regional dex),FALSE,86,86,42,55
+Galvantula,galvantula,Blueberry 133,FALSE,eligible (regional dex),FALSE,181,0,0,0
+Thwackey,thwackey,Blueberry 228,FALSE,eligible (regional dex),FALSE,181,0,0,0
+Oricorio-Pom-Pom,oricorio,Blueberry 74; Kitakami 115; Paldea 100,FALSE,eligible (regional dex),FALSE,180,0,0,0
+Feraligatr,feraligatr,Blueberry 181,FALSE,eligible (regional dex),FALSE,83,83,33,63
+Salazzle,salazzle,Kitakami 169; Paldea 121,FALSE,eligible (regional dex),FALSE,178,0,0,0
+Florges,florges,Paldea 147,FALSE,eligible (regional dex),FALSE,176,0,0,0
+Electrode,electrode,Paldea 208,FALSE,eligible (regional dex),FALSE,88,88,55,33
+Decidueye,decidueye,Blueberry 220,FALSE,eligible (regional dex),FALSE,75,75,49,52
+Flygon,flygon,Blueberry 46,FALSE,eligible (regional dex),FALSE,174,0,0,0
+Golurk,golurk,Blueberry 124,FALSE,eligible (regional dex),FALSE,174,0,0,0
+Crabominable,crabominable,Blueberry 73; Paldea 119,FALSE,eligible (regional dex),FALSE,83,83,36,55
+Morgrem,morgrem,Kitakami 191; Paldea 286,FALSE,eligible (regional dex),FALSE,78,78,33,63
+Beartic,beartic,Blueberry 154; Paldea 356,FALSE,eligible (regional dex),FALSE,173,0,0,0
+Honchkrow,honchkrow,Paldea 233,FALSE,eligible (regional dex),FALSE,98,98,45,30
+Toxtricity-Low-Key,toxtricity,Paldea 199,FALSE,eligible (regional dex),FALSE,91,91,33,46
+Exeggutor-Alola,exeggutor,Blueberry 4,FALSE,eligible (regional dex),TRUE,169,0,0,0
+Revavroom,revavroom,Paldea 294,FALSE,eligible (regional dex),FALSE,87,87,24,57
+Fletchinder,fletchinder,Blueberry 88; Paldea 20,FALSE,eligible (regional dex),FALSE,80,80,64,24
+Hawlucha,hawlucha,Paldea 301,FALSE,eligible (regional dex),FALSE,167,0,0,0
+Ampharos,ampharos,Paldea 103,FALSE,eligible (regional dex),FALSE,71,71,42,51
+Poliwrath,poliwrath,Kitakami 41,FALSE,eligible (regional dex),FALSE,87,87,48,28
+Hippowdon,hippowdon,Paldea 266,FALSE,eligible (regional dex),FALSE,162,0,0,0
+Rotom-Frost,rotom,Blueberry 41; Paldea 310,FALSE,eligible (regional dex),FALSE,90,90,39,33
+Morpeko,morpeko,Kitakami 95,FALSE,eligible (regional dex),FALSE,161,0,0,0
+Staraptor,staraptor,Kitakami 30; Paldea 99,FALSE,eligible (regional dex),FALSE,161,0,0,0
+Bellibolt,bellibolt,Paldea 171,FALSE,eligible (regional dex),FALSE,159,0,0,0
+Falinks,falinks,Paldea 300,FALSE,eligible (regional dex),FALSE,94,94,23,42
+Basculegion-F,basculegion,Kitakami 195,FALSE,eligible (regional dex),FALSE,158,0,0,0
+Bastiodon,bastiodon,Blueberry 110,FALSE,eligible (regional dex),FALSE,158,0,0,0
+Grookey,grookey,Blueberry 227,FALSE,eligible (regional dex),FALSE,156,0,0,0
+Inteleon,inteleon,Blueberry 235,FALSE,eligible (regional dex),FALSE,155,0,0,0
+Lycanroc,lycanroc,Kitakami 71; Paldea 90,FALSE,eligible (regional dex),FALSE,151,0,0,0
+Coalossal,coalossal,Paldea 93,FALSE,eligible (regional dex),FALSE,150,0,0,0
+Mismagius,mismagius,Paldea 115,FALSE,eligible (regional dex),FALSE,97,97,23,30
+Forretress,forretress,Paldea 259,FALSE,eligible (regional dex),FALSE,63,63,54,32
+Wiglett,wiglett,Paldea 288,FALSE,eligible (regional dex),FALSE,148,0,0,0
+Poltchageist,poltchageist,Kitakami 76,FALSE,eligible (regional dex),FALSE,84,84,21,43
+Cloyster,cloyster,Paldea 330,FALSE,eligible (regional dex),FALSE,147,0,0,0
+Tauros-Paldea-Blaze,tauros,Blueberry 22; Paldea 223,FALSE,eligible (regional dex),FALSE,147,0,0,0
+Glimmet,glimmet,Kitakami 156; Paldea 308,FALSE,eligible (regional dex),FALSE,76,76,24,45
+Dugtrio,dugtrio,Blueberry 67; Paldea 149,FALSE,eligible (regional dex),FALSE,83,83,28,33
+Litten,litten,Blueberry 221,FALSE,eligible (regional dex),FALSE,92,92,3,48
+Qwilfish-Hisui,qwilfish,Blueberry 146; Paldea 331,FALSE,eligible (regional dex),TRUE,93,93,21,27
+Dachsbun,dachsbun,Paldea 77,FALSE,eligible (regional dex),FALSE,140,0,0,0
+Dudunsparce,dudunsparce,Kitakami 161; Paldea 189,FALSE,eligible (regional dex),FALSE,64,64,40,34
+Duraludon,duraludon,Blueberry 161,FALSE,eligible (regional dex),FALSE,137,0,0,0
+Heracross,heracross,Kitakami 49; Paldea 262,FALSE,eligible (regional dex),FALSE,137,0,0,0
+Iron Thorns,iron-thorns,Paldea 387,FALSE,eligible (regional dex),FALSE,137,0,0,0
+Scovillain,scovillain,Paldea 251,FALSE,eligible (regional dex),FALSE,137,0,0,0
+Mandibuzz,mandibuzz,Blueberry 35; Kitakami 128,FALSE,eligible (regional dex),FALSE,133,0,0,0
+Yanma,yanma,Kitakami 3,FALSE,eligible (regional dex),FALSE,59,59,23,51
+Electivire,electivire,Blueberry 12,FALSE,eligible (regional dex),FALSE,132,0,0,0
+Dodrio,dodrio,Blueberry 2,FALSE,eligible (regional dex),FALSE,59,59,27,46
+Cinccino,cinccino,Blueberry 112,FALSE,eligible (regional dex),FALSE,129,0,0,0
+Dewgong,dewgong,Blueberry 144,FALSE,eligible (regional dex),FALSE,129,0,0,0
+Lokix,lokix,Paldea 15,FALSE,eligible (regional dex),FALSE,129,0,0,0
+Typhlosion,typhlosion,Blueberry 178,FALSE,eligible (regional dex),FALSE,129,0,0,0
+Lurantis,lurantis,Kitakami 32; Paldea 248,FALSE,eligible (regional dex),FALSE,128,0,0,0
+Gurdurr,gurdurr,Kitakami 86,FALSE,eligible (regional dex),FALSE,42,42,63,23
+Floatzel,floatzel,Paldea 52,FALSE,eligible (regional dex),FALSE,77,77,27,23
+Sunflora,sunflora,Paldea 32,FALSE,eligible (regional dex),FALSE,74,74,33,20
+Appletun,appletun,Kitakami 35; Paldea 110,FALSE,eligible (regional dex),FALSE,125,0,0,0
+Gothorita,gothorita,Blueberry 102; Paldea 235,FALSE,eligible (regional dex),FALSE,35,35,45,45
+Avalugg,avalugg,Paldea 364,FALSE,eligible (regional dex),FALSE,124,0,0,0
+Blissey,blissey,Blueberry 18; Paldea 45,FALSE,eligible (regional dex),FALSE,124,0,0,0
+Cyclizar,cyclizar,Paldea 295,FALSE,eligible (regional dex),FALSE,124,0,0,0
+Muk,muk,Blueberry 69; Paldea 195,FALSE,eligible (regional dex),FALSE,123,0,0,0
+Golduck,golduck,Paldea 56,FALSE,eligible (regional dex),FALSE,122,0,0,0
+Vivillon,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,122,0,0,0
+Corphish,corphish,Kitakami 11,FALSE,eligible (regional dex),FALSE,121,0,0,0
+Sandslash-Alola,sandslash,Blueberry 156; Kitakami 117,FALSE,eligible (regional dex),TRUE,121,0,0,0
+Quagsire,quagsire,Kitakami 6,FALSE,eligible (regional dex),FALSE,75,75,15,31
+Sawsbuck-Winter,sawsbuck,Blueberry 39; Paldea 191,FALSE,eligible (regional dex),FALSE,120,0,0,0
+Goodra,goodra,Kitakami 180; Paldea 174,FALSE,eligible (regional dex),FALSE,117,0,0,0
+Slowpoke,slowpoke,Blueberry 75; Paldea 324,FALSE,eligible (regional dex),FALSE,117,0,0,0
+Dipplin,dipplin,Kitakami 36,FALSE,eligible (regional dex),FALSE,75,75,19,23
+Tentacruel,tentacruel,Blueberry 51,FALSE,eligible (regional dex),FALSE,69,69,30,17
+Gastly,gastly,Kitakami 118; Paldea 68,FALSE,eligible (regional dex),FALSE,73,73,10,32
+Flareon,flareon,Paldea 182,FALSE,eligible (regional dex),FALSE,68,68,17,30
+Eelektross,eelektross,Blueberry 136; Kitakami 177; Paldea 343,FALSE,eligible (regional dex),FALSE,114,0,0,0
+Misdreavus,misdreavus,Paldea 114,FALSE,eligible (regional dex),FALSE,53,53,16,44
+Dudunsparce-Three-Segment,dudunsparce,Kitakami 161; Paldea 189,FALSE,eligible (regional dex),FALSE,47,47,23,43
+Igglybuff,igglybuff,Paldea 59,FALSE,eligible (regional dex),FALSE,112,0,0,0
+Masquerain,masquerain,Kitakami 150; Paldea 50,FALSE,eligible (regional dex),FALSE,111,0,0,0
+Chansey,chansey,Blueberry 17; Paldea 44,FALSE,eligible (regional dex),FALSE,69,69,35,7
+Primeape,primeape,Kitakami 100; Paldea 159,FALSE,eligible (regional dex),FALSE,69,69,35,7
+Passimian,passimian,Paldea 314,FALSE,eligible (regional dex),FALSE,68,68,25,18
+Dusknoir,dusknoir,Kitakami 141,FALSE,eligible (regional dex),FALSE,110,0,0,0
+Skarmory,skarmory,Blueberry 113,FALSE,eligible (regional dex),FALSE,109,0,0,0
+Alcremie-Rainbow-Swirl,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,62,62,15,32
+Granbull,granbull,Blueberry 152,FALSE,eligible (regional dex),FALSE,26,26,32,50
+Froslass,froslass,Kitakami 174; Paldea 359,FALSE,eligible (regional dex),FALSE,107,0,0,0
+Luxray,luxray,Kitakami 111; Paldea 96,FALSE,eligible (regional dex),FALSE,107,0,0,0
+Rotom-Mow,rotom,Blueberry 41; Paldea 310,FALSE,eligible (regional dex),FALSE,67,67,19,21
+Alomomola,alomomola,Blueberry 85; Paldea 336,FALSE,eligible (regional dex),FALSE,65,65,19,23
+Camerupt,camerupt,Blueberry 126; Paldea 152,FALSE,eligible (regional dex),FALSE,105,0,0,0
+Cleffa,cleffa,Kitakami 151,FALSE,eligible (regional dex),FALSE,105,0,0,0
+Slowbro-Galar,slowbro,Blueberry 76; Paldea 325,FALSE,eligible (regional dex),TRUE,105,0,0,0
+Oricorio,oricorio,Blueberry 74; Kitakami 115; Paldea 100,FALSE,eligible (regional dex),FALSE,53,53,22,30
+Pawniard,pawniard,Kitakami 186; Paldea 367,FALSE,eligible (regional dex),FALSE,51,51,9,45
+Golem,golem,Blueberry 98; Kitakami 82,FALSE,eligible (regional dex),FALSE,104,0,0,0
+Lumineon,lumineon,Blueberry 84; Paldea 334,FALSE,eligible (regional dex),FALSE,104,0,0,0
+Alcremie-Ruby-Swirl,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,59,59,17,28
+Hitmonlee,hitmonlee,Blueberry 93,FALSE,eligible (regional dex),FALSE,53,53,41,10
+Carbink,carbink,Kitakami 167,FALSE,eligible (regional dex),FALSE,103,0,0,0
+Copperajah,copperajah,Paldea 125,FALSE,eligible (regional dex),FALSE,102,0,0,0
+Elekid,elekid,Blueberry 10,FALSE,eligible (regional dex),FALSE,102,0,0,0
+Cramorant,cramorant,Kitakami 185,FALSE,eligible (regional dex),FALSE,46,46,39,17
+Bombirdier,bombirdier,Kitakami 134; Paldea 290,FALSE,eligible (regional dex),FALSE,101,0,0,0
+Cryogonal,cryogonal,Paldea 360,FALSE,eligible (regional dex),FALSE,56,56,22,22
+Vivillon-Fancy,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,71,71,9,19
+Munchlax,munchlax,Kitakami 102,FALSE,eligible (regional dex),FALSE,53,53,26,20
+Houndoom,houndoom,Kitakami 124; Paldea 26,FALSE,eligible (regional dex),FALSE,57,57,22,19
+Fletchling,fletchling,Blueberry 87; Paldea 19,FALSE,eligible (regional dex),FALSE,36,36,39,23
+Mienfoo,mienfoo,Kitakami 137,FALSE,eligible (regional dex),FALSE,54,54,9,33
+Duosion,duosion,Blueberry 149,FALSE,eligible (regional dex),FALSE,33,33,25,38
+Florges-Blue,florges,Paldea 147,FALSE,eligible (regional dex),FALSE,68,68,13,13
+Leavanny,leavanny,Kitakami 15,FALSE,eligible (regional dex),FALSE,67,67,11,16
+Arbok,arbok,Kitakami 19,FALSE,eligible (regional dex),FALSE,45,45,38,11
+Dedenne,dedenne,Paldea 200,FALSE,eligible (regional dex),FALSE,65,65,20,8
+Vileplume,vileplume,Blueberry 64,FALSE,eligible (regional dex),FALSE,41,41,23,28
+Tropius,tropius,Paldea 246,FALSE,eligible (regional dex),FALSE,54,54,12,25
+Impidimp,impidimp,Kitakami 190; Paldea 285,FALSE,eligible (regional dex),FALSE,48,48,17,26
+Vulpix,vulpix,Blueberry 157; Kitakami 37,FALSE,eligible (regional dex),FALSE,31,31,34,25
+Girafarig,girafarig,Blueberry 25; Paldea 192,FALSE,eligible (regional dex),FALSE,24,24,23,43
+Meganium,meganium,Blueberry 175,FALSE,eligible (regional dex),FALSE,59,59,10,20
+Sandaconda,sandaconda,Paldea 271,FALSE,eligible (regional dex),FALSE,26,26,21,41
+Furret,furret,Kitakami 27,FALSE,eligible (regional dex),FALSE,45,45,12,29
+Totodile,totodile,Blueberry 179,FALSE,eligible (regional dex),FALSE,75,75,1,9
+Whiscash,whiscash,Kitakami 163; Paldea 169,FALSE,eligible (regional dex),FALSE,52,52,23,10
+Mabosstiff,mabosstiff,Paldea 197,FALSE,eligible (regional dex),FALSE,50,50,7,27
+Tauros,tauros,Blueberry 22; Paldea 223,FALSE,eligible (regional dex),FALSE,25,25,13,46
+Cacturne,cacturne,Paldea 253,FALSE,eligible (regional dex),FALSE,24,24,23,37
+Ariados,ariados,Kitakami 2,FALSE,eligible (regional dex),FALSE,50,50,11,22
+Eiscue,eiscue,Paldea 320,FALSE,eligible (regional dex),FALSE,45,45,27,11
+Bronzor,bronzor,Kitakami 154; Paldea 153,FALSE,eligible (regional dex),FALSE,33,33,10,38
+Vivillon-Pokeball,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,52,52,24,4
+Dugtrio-Alola,dugtrio,Blueberry 67; Paldea 149,FALSE,eligible (regional dex),TRUE,42,42,18,20
+Bellossom,bellossom,Blueberry 65,FALSE,eligible (regional dex),FALSE,52,52,9,18
+Magneton,magneton,Blueberry 117; Paldea 210,FALSE,eligible (regional dex),FALSE,41,41,24,14
+Combusken,combusken,Blueberry 186,FALSE,eligible (regional dex),FALSE,43,43,12,23
+Cottonee,cottonee,Blueberry 56,FALSE,eligible (regional dex),FALSE,39,39,6,29
+Zebstrika,zebstrika,Blueberry 24,FALSE,eligible (regional dex),FALSE,39,39,11,24
+Sneasel,sneasel,Kitakami 170; Paldea 230,FALSE,eligible (regional dex),FALSE,32,32,9,33
+Seel,seel,Blueberry 143,FALSE,eligible (regional dex),FALSE,30,30,31,13
+Lanturn,lanturn,Blueberry 79,FALSE,eligible (regional dex),FALSE,52,52,8,13
+Minior,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,42,42,10,21
+Hitmonchan,hitmonchan,Blueberry 94,FALSE,eligible (regional dex),FALSE,30,30,7,36
+Tinkatuff,tinkatuff,Paldea 280,FALSE,eligible (regional dex),FALSE,23,23,13,36
+Flapple,flapple,Kitakami 34; Paldea 109,FALSE,eligible (regional dex),FALSE,58,58,10,3
+Brionne,brionne,Blueberry 225,FALSE,eligible (regional dex),FALSE,29,29,16,26
+Vivillon-Ocean,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,21,21,46,4
+Gothita,gothita,Blueberry 101; Paldea 234,FALSE,eligible (regional dex),FALSE,64,64,0,6
+Trapinch,trapinch,Blueberry 44,FALSE,eligible (regional dex),FALSE,40,40,17,12
+Palossand,palossand,Paldea 323,FALSE,eligible (regional dex),FALSE,39,39,22,8
+Stantler,stantler,Kitakami 53; Paldea 204,FALSE,eligible (regional dex),FALSE,23,23,15,31
+Alcremie-Salted-Cream,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,41,41,6,20
+Grumpig,grumpig,Kitakami 126; Paldea 112,FALSE,eligible (regional dex),FALSE,54,54,12,0
+Basculin-White-Striped,basculin,Kitakami 194; Paldea 138,FALSE,eligible (regional dex),FALSE,47,47,2,17
+Banette,banette,Paldea 299,FALSE,eligible (regional dex),FALSE,37,37,23,6
+Donphan,donphan,Paldea 123,FALSE,eligible (regional dex),FALSE,31,31,26,9
+Wigglytuff,wigglytuff,Paldea 61,FALSE,eligible (regional dex),FALSE,26,26,24,16
+Mudbray,mudbray,Kitakami 129; Paldea 272,FALSE,eligible (regional dex),FALSE,35,35,7,23
+Ursaring,ursaring,Paldea 216,FALSE,eligible (regional dex),FALSE,25,25,13,26
+Rotom,rotom,Blueberry 41; Paldea 310,FALSE,eligible (regional dex),FALSE,9,9,29,26
+Drakloak,drakloak,Paldea 306,FALSE,eligible (regional dex),FALSE,34,34,14,15
+Gogoat,gogoat,Paldea 222,FALSE,eligible (regional dex),FALSE,33,33,9,21
+Lycanroc-Midnight,lycanroc,Kitakami 71; Paldea 90,FALSE,eligible (regional dex),FALSE,21,21,32,9
+Cutiefly,cutiefly,Kitakami 16,FALSE,eligible (regional dex),FALSE,43,43,8,10
+Venomoth,venomoth,Blueberry 9; Paldea 257,FALSE,eligible (regional dex),FALSE,30,30,16,15
+Gabite,gabite,Kitakami 165; Paldea 127,FALSE,eligible (regional dex),FALSE,10,10,20,31
+Noctowl,noctowl,Kitakami 46,FALSE,eligible (regional dex),FALSE,51,51,7,2
+Dunsparce,dunsparce,Kitakami 160; Paldea 188,FALSE,eligible (regional dex),FALSE,25,25,16,19
+Probopass,probopass,Kitakami 108,FALSE,eligible (regional dex),FALSE,41,41,9,9
+Hypno,hypno,Paldea 67,FALSE,eligible (regional dex),FALSE,23,23,26,10
+Wartortle,wartortle,Blueberry 171,FALSE,eligible (regional dex),FALSE,39,39,12,7
+Lampent,lampent,Kitakami 147,FALSE,eligible (regional dex),FALSE,26,26,27,5
+Vivillon-Savanna,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,0,0,2,55
+Ivysaur,ivysaur,Blueberry 165,FALSE,eligible (regional dex),FALSE,37,37,10,9
+Zangoose,zangoose,Blueberry 70; Paldea 217,FALSE,eligible (regional dex),FALSE,33,33,9,14
+Quilava,quilava,Blueberry 177,FALSE,eligible (regional dex),FALSE,24,24,20,10
+Chimecho,chimecho,Kitakami 143,FALSE,eligible (regional dex),FALSE,16,16,14,24
+Servine,servine,Blueberry 201,FALSE,eligible (regional dex),FALSE,15,15,14,25
+Diglett,diglett,Blueberry 66; Paldea 148,FALSE,eligible (regional dex),FALSE,46,46,2,5
+Gloom,gloom,Blueberry 63,FALSE,eligible (regional dex),FALSE,38,38,6,9
+Meditite,meditite,Paldea 161,FALSE,eligible (regional dex),FALSE,33,33,2,18
+Meowstic-F,meowstic,Blueberry 105,FALSE,eligible (regional dex),FALSE,26,26,3,24
+Piplup,piplup,Blueberry 197,FALSE,eligible (regional dex),FALSE,44,44,1,6
+Aipom,aipom,Kitakami 47,FALSE,eligible (regional dex),FALSE,43,43,7,0
+Greedent,greedent,Kitakami 73; Paldea 30,FALSE,eligible (regional dex),FALSE,26,26,2,22
+Florges-White,florges,Paldea 147,FALSE,eligible (regional dex),FALSE,26,26,13,10
+Drifloon,drifloon,Paldea 143,FALSE,eligible (regional dex),FALSE,25,25,8,16
+Cranidos,cranidos,Blueberry 107,FALSE,eligible (regional dex),FALSE,21,21,11,16
+Tandemaus,tandemaus,Kitakami 97; Paldea 71,FALSE,eligible (regional dex),FALSE,23,23,17,7
+Wattrel,wattrel,Paldea 177,FALSE,eligible (regional dex),FALSE,28,28,3,15
+Vullaby,vullaby,Blueberry 34; Kitakami 127,FALSE,eligible (regional dex),FALSE,23,23,7,16
+Frogadier,frogadier,Blueberry 216,FALSE,eligible (regional dex),FALSE,13,13,8,25
+Duskull,duskull,Kitakami 139,FALSE,eligible (regional dex),FALSE,31,31,3,11
+Alcremie-Mint-Cream,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,21,21,17,7
+Delibird,delibird,Paldea 354,FALSE,eligible (regional dex),FALSE,19,19,19,7
+Spidops,spidops,Paldea 13,FALSE,eligible (regional dex),FALSE,19,19,18,8
+Alcremie-Ruby-Cream,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,16,16,8,21
+Oinkologne-F,oinkologne,Paldea 11,FALSE,eligible (regional dex),FALSE,3,3,26,16
+Sawsbuck,sawsbuck,Blueberry 39; Paldea 191,FALSE,eligible (regional dex),FALSE,26,26,7,11
+Prinplup,prinplup,Blueberry 198,FALSE,eligible (regional dex),FALSE,22,22,15,7
+Pignite,pignite,Blueberry 204,FALSE,eligible (regional dex),FALSE,17,17,6,21
+Bayleef,bayleef,Blueberry 174,FALSE,eligible (regional dex),FALSE,15,15,5,24
+Solosis,solosis,Blueberry 148,FALSE,eligible (regional dex),FALSE,27,27,12,3
+Piloswine,piloswine,Kitakami 51,FALSE,eligible (regional dex),FALSE,26,26,7,9
+Toedscool,toedscool,Kitakami 74; Paldea 244,FALSE,eligible (regional dex),FALSE,25,25,6,11
+Nosepass,nosepass,Kitakami 107,FALSE,eligible (regional dex),FALSE,12,12,12,18
+Sentret,sentret,Kitakami 26,FALSE,eligible (regional dex),FALSE,27,27,8,6
+Alcremie-Caramel-Swirl,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,19,19,10,12
+Squawkabilly,squawkabilly,Paldea 113,FALSE,eligible (regional dex),FALSE,10,10,17,14
+Rufflet,rufflet,Blueberry 32; Paldea 365,FALSE,eligible (regional dex),FALSE,35,35,2,3
+Persian,persian,Paldea 142,FALSE,eligible (regional dex),FALSE,24,24,9,7
+Poltchageist-Artisan,poltchageist,Kitakami 76,FALSE,eligible (regional dex),FALSE,20,20,9,11
+Samurott,samurott,Blueberry 208,FALSE,eligible (regional dex),FALSE,18,18,2,20
+Seadra,seadra,Blueberry 53,FALSE,eligible (regional dex),FALSE,10,10,28,2
+Plusle,plusle,Blueberry 119,FALSE,eligible (regional dex),FALSE,26,26,10,2
+Krokorok,krokorok,Blueberry 28; Paldea 268,FALSE,eligible (regional dex),FALSE,21,21,6,11
+Dragonair,dragonair,Paldea 348,FALSE,eligible (regional dex),FALSE,16,16,4,17
+Veluza,veluza,Paldea 373,FALSE,eligible (regional dex),FALSE,14,14,13,10
+Skiploom,skiploom,Paldea 17,FALSE,eligible (regional dex),FALSE,12,12,9,16
+Spoink,spoink,Kitakami 125; Paldea 111,FALSE,eligible (regional dex),FALSE,36,36,0,0
+Toucannon,toucannon,Blueberry 49,FALSE,eligible (regional dex),FALSE,23,23,12,1
+Snivy,snivy,Blueberry 200,FALSE,eligible (regional dex),FALSE,17,17,10,9
+Numel,numel,Blueberry 125; Paldea 151,FALSE,eligible (regional dex),FALSE,20,20,2,13
+Polteageist,polteageist,Blueberry 128; Paldea 238,FALSE,eligible (regional dex),FALSE,19,19,5,11
+Koffing,koffing,Kitakami 135,FALSE,eligible (regional dex),FALSE,13,13,2,20
+Victreebel,victreebel,Kitakami 25,FALSE,eligible (regional dex),FALSE,10,10,10,15
+Wugtrio,wugtrio,Paldea 289,FALSE,eligible (regional dex),FALSE,20,20,4,10
+Mightyena,mightyena,Kitakami 8,FALSE,eligible (regional dex),FALSE,25,25,8,0
+Magby,magby,Blueberry 13,FALSE,eligible (regional dex),FALSE,19,19,1,13
+Sandshrew-Alola,sandshrew,Blueberry 155; Kitakami 116,FALSE,eligible (regional dex),TRUE,18,18,7,8
+Skuntank,skuntank,Paldea 227,FALSE,eligible (regional dex),FALSE,16,16,1,16
+Carkol,carkol,Paldea 92,FALSE,eligible (regional dex),FALSE,20,20,10,2
+Naclstack,naclstack,Paldea 130,FALSE,eligible (regional dex),FALSE,16,16,3,13
+Hippopotas,hippopotas,Paldea 265,FALSE,eligible (regional dex),FALSE,13,13,6,13
+Timburr,timburr,Kitakami 85,FALSE,eligible (regional dex),FALSE,20,20,1,10
+Bulbasaur,bulbasaur,Blueberry 164,FALSE,eligible (regional dex),FALSE,10,10,3,18
+Snom,snom,Paldea 350,FALSE,eligible (regional dex),FALSE,14,14,16,0
+Fraxure,fraxure,Blueberry 141; Paldea 156,FALSE,eligible (regional dex),FALSE,13,13,7,10
+Alcremie-Matcha-Cream,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,26,26,1,2
+Polteageist-Antique,polteageist,Blueberry 128; Paldea 238,FALSE,eligible (regional dex),FALSE,24,24,4,1
+Pyroar,pyroar,Blueberry 37; Paldea 225,FALSE,eligible (regional dex),FALSE,17,17,6,6
+Glalie,glalie,Kitakami 173; Paldea 358,FALSE,eligible (regional dex),FALSE,12,12,9,8
+Qwilfish,qwilfish,Blueberry 146; Paldea 331,FALSE,eligible (regional dex),FALSE,10,10,7,12
+Cyndaquil,cyndaquil,Blueberry 176,FALSE,eligible (regional dex),FALSE,17,17,1,10
+Minun,minun,Blueberry 120,FALSE,eligible (regional dex),FALSE,13,13,8,7
+Sunkern,sunkern,Paldea 31,FALSE,eligible (regional dex),FALSE,23,23,0,4
+Dewpider,dewpider,Blueberry 90,FALSE,eligible (regional dex),FALSE,20,20,7,0
+Growlithe,growlithe,Kitakami 78; Paldea 213,FALSE,eligible (regional dex),FALSE,18,18,8,1
+Metang,metang,Blueberry 138,FALSE,eligible (regional dex),FALSE,16,16,4,7
+Monferno,monferno,Blueberry 195,FALSE,eligible (regional dex),FALSE,11,11,4,12
+Litwick,litwick,Kitakami 146,FALSE,eligible (regional dex),FALSE,23,23,0,3
+Vespiquen,vespiquen,Paldea 39,FALSE,eligible (regional dex),FALSE,18,18,4,4
+Inkay,inkay,Blueberry 80,FALSE,eligible (regional dex),FALSE,16,16,6,4
+Phantump,phantump,Kitakami 68,FALSE,eligible (regional dex),FALSE,16,16,6,4
+Grotle,grotle,Blueberry 192,FALSE,eligible (regional dex),FALSE,4,4,21,1
+Oinkologne,oinkologne,Paldea 11,FALSE,eligible (regional dex),FALSE,23,23,0,2
+Magcargo,magcargo,Kitakami 145,FALSE,eligible (regional dex),FALSE,12,12,6,7
+Dartrix,dartrix,Blueberry 219,FALSE,eligible (regional dex),FALSE,10,10,5,10
+Silicobra,silicobra,Paldea 270,FALSE,eligible (regional dex),FALSE,10,10,5,10
+Blitzle,blitzle,Blueberry 23,FALSE,eligible (regional dex),FALSE,9,9,12,4
+Jigglypuff,jigglypuff,Paldea 60,FALSE,eligible (regional dex),FALSE,7,7,10,8
+Popplio,popplio,Blueberry 224,FALSE,eligible (regional dex),FALSE,19,19,0,5
+Psyduck,psyduck,Paldea 55,FALSE,eligible (regional dex),FALSE,13,13,1,10
+Squawkabilly-White,squawkabilly,Paldea 113,FALSE,eligible (regional dex),FALSE,8,8,5,11
+Magikarp,magikarp,Kitakami 43; Paldea 134,FALSE,eligible (regional dex),FALSE,19,19,1,3
+Klawf,klawf,Paldea 249,FALSE,eligible (regional dex),FALSE,17,17,5,1
+Minccino,minccino,Blueberry 111,FALSE,eligible (regional dex),FALSE,11,11,0,12
+Slowpoke-Galar,slowpoke,Blueberry 75; Paldea 324,FALSE,eligible (regional dex),TRUE,14,14,6,2
+Zweilous,zweilous,Paldea 371,FALSE,eligible (regional dex),FALSE,14,14,8,0
+Snubbull,snubbull,Blueberry 151,FALSE,eligible (regional dex),FALSE,13,13,1,8
+Swablu,swablu,Blueberry 114; Paldea 219,FALSE,eligible (regional dex),FALSE,11,11,7,4
+Axew,axew,Blueberry 140; Paldea 155,FALSE,eligible (regional dex),FALSE,6,6,0,16
+Dratini,dratini,Paldea 347,FALSE,eligible (regional dex),FALSE,5,5,2,15
+Hattrem,hattrem,Kitakami 93; Paldea 283,FALSE,eligible (regional dex),FALSE,4,4,12,6
+Torchic,torchic,Blueberry 185,FALSE,eligible (regional dex),FALSE,18,18,3,0
+Graveler-Alola,graveler,Blueberry 97; Kitakami 81,FALSE,eligible (regional dex),TRUE,12,12,5,4
+Komala,komala,Paldea 315,FALSE,eligible (regional dex),FALSE,11,11,5,5
+Vivillon-Tundra,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,11,11,5,5
+Vigoroth,vigoroth,Blueberry 60; Paldea 79,FALSE,eligible (regional dex),FALSE,9,9,2,10
+Mareanie,mareanie,Paldea 344,FALSE,eligible (regional dex),FALSE,12,12,2,6
+Sudowoodo,sudowoodo,Kitakami 84; Paldea 88,FALSE,eligible (regional dex),FALSE,10,10,4,6
+Snorunt,snorunt,Kitakami 172; Paldea 357,FALSE,eligible (regional dex),FALSE,7,7,0,13
+Vivillon-Polar,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,7,7,11,2
+Poliwhirl,poliwhirl,Kitakami 40,FALSE,eligible (regional dex),FALSE,4,4,2,14
+Gumshoos,gumshoos,Paldea 28,FALSE,eligible (regional dex),FALSE,14,14,0,5
+Swalot,swalot,Paldea 140,FALSE,eligible (regional dex),FALSE,10,10,4,5
+Buizel,buizel,Paldea 51,FALSE,eligible (regional dex),FALSE,9,9,0,10
+Luxio,luxio,Kitakami 110; Paldea 95,FALSE,eligible (regional dex),FALSE,6,6,7,6
+Alcremie-Lemon-Cream,alcremie,Blueberry 43,FALSE,eligible (regional dex),FALSE,5,5,1,13
+Cetoddle,cetoddle,Paldea 361,FALSE,eligible (regional dex),FALSE,5,5,8,6
+Squirtle,squirtle,Blueberry 170,FALSE,eligible (regional dex),FALSE,5,5,1,13
+Quilladin,quilladin,Blueberry 210,FALSE,eligible (regional dex),FALSE,12,12,3,3
+Rotom-Fan,rotom,Blueberry 41; Paldea 310,FALSE,eligible (regional dex),FALSE,12,12,1,4
+Charmeleon,charmeleon,Blueberry 168,FALSE,eligible (regional dex),FALSE,10,10,5,2
+Kricketune,kricketune,Kitakami 62; Paldea 34,FALSE,eligible (regional dex),FALSE,8,8,5,4
+Wooper-Paldea,wooper,Kitakami 5; Paldea 53,FALSE,eligible (regional dex),FALSE,8,8,3,6
+Sandslash,sandslash,Blueberry 156; Kitakami 117,FALSE,eligible (regional dex),FALSE,5,5,2,10
+Luvdisc,luvdisc,Blueberry 82; Paldea 332,FALSE,eligible (regional dex),FALSE,14,14,2,0
+Bramblin,bramblin,Paldea 242,FALSE,eligible (regional dex),FALSE,10,10,0,6
+Shroodle,shroodle,Paldea 202,FALSE,eligible (regional dex),FALSE,7,7,0,9
+Vivillon-Jungle,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,12,12,3,0
+Weepinbell,weepinbell,Kitakami 24,FALSE,eligible (regional dex),FALSE,11,11,0,4
+Raboot,raboot,Blueberry 231,FALSE,eligible (regional dex),FALSE,10,10,5,0
+Pikachu-Original,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,9,9,0,6
+Crabrawler,crabrawler,Blueberry 72; Paldea 118,FALSE,eligible (regional dex),FALSE,6,6,3,6
+Pawmo,pawmo,Paldea 23,FALSE,eligible (regional dex),FALSE,6,6,4,5
+Shellder,shellder,Paldea 329,FALSE,eligible (regional dex),FALSE,6,6,2,7
+Joltik,joltik,Blueberry 132,FALSE,eligible (regional dex),FALSE,4,4,7,4
+Oricorio-Pa'u,oricorio,Blueberry 74; Kitakami 115; Paldea 100,FALSE,eligible (regional dex),FALSE,4,4,6,5
+Skrelp,skrelp,Paldea 337,FALSE,eligible (regional dex),FALSE,4,4,6,5
+Froakie,froakie,Blueberry 215,FALSE,eligible (regional dex),FALSE,3,3,4,8
+Rhyhorn,rhyhorn,Blueberry 5,FALSE,eligible (regional dex),FALSE,2,2,7,6
+Chinchou,chinchou,Blueberry 78,FALSE,eligible (regional dex),FALSE,13,13,1,0
+Makuhita,makuhita,Paldea 116,FALSE,eligible (regional dex),FALSE,12,12,0,2
+Lombre,lombre,Kitakami 105,FALSE,eligible (regional dex),FALSE,10,10,4,0
+Sandile,sandile,Blueberry 27; Paldea 267,FALSE,eligible (regional dex),FALSE,8,8,0,6
+Dewott,dewott,Blueberry 207,FALSE,eligible (regional dex),FALSE,7,7,0,7
+Eevee,eevee,Paldea 179,FALSE,eligible (regional dex),FALSE,7,7,2,5
+Pichu,pichu,Kitakami 20; Paldea 73,FALSE,eligible (regional dex),FALSE,6,6,2,6
+Gible,gible,Kitakami 164; Paldea 126,FALSE,eligible (regional dex),FALSE,5,5,6,3
+Croagunk,croagunk,Paldea 175,FALSE,eligible (regional dex),FALSE,4,4,1,9
+Golett,golett,Blueberry 123,FALSE,eligible (regional dex),FALSE,3,3,1,10
+Pikachu-Hoenn,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,3,3,11,0
+Treecko,treecko,Blueberry 182,FALSE,eligible (regional dex),FALSE,12,12,1,0
+Vivillon-Marine,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,11,11,2,0
+Florges-Yellow,florges,Paldea 147,FALSE,eligible (regional dex),FALSE,10,10,0,3
+Geodude,geodude,Blueberry 96; Kitakami 80,FALSE,eligible (regional dex),FALSE,10,10,1,2
+Larvesta,larvesta,Paldea 274,FALSE,eligible (regional dex),FALSE,4,4,2,7
+Drizzile,drizzile,Blueberry 234,FALSE,eligible (regional dex),FALSE,3,3,4,6
+Marshtomp,marshtomp,Blueberry 189,FALSE,eligible (regional dex),FALSE,2,2,8,3
+Goomy,goomy,Kitakami 178; Paldea 172,FALSE,eligible (regional dex),FALSE,9,9,0,3
+Graveler,graveler,Blueberry 97; Kitakami 81,FALSE,eligible (regional dex),FALSE,8,8,0,4
+Florges-Orange,florges,Paldea 147,FALSE,eligible (regional dex),FALSE,7,7,0,5
+Sinistea-Antique,sinistea,Blueberry 127; Paldea 237,FALSE,eligible (regional dex),FALSE,7,7,0,5
+Sawsbuck-Autumn,sawsbuck,Blueberry 39; Paldea 191,FALSE,eligible (regional dex),FALSE,4,4,0,8
+Vivillon-Modern,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,3,3,9,0
+Squawkabilly-Blue,squawkabilly,Paldea 113,FALSE,eligible (regional dex),FALSE,1,1,6,5
+Mudkip,mudkip,Blueberry 188,FALSE,eligible (regional dex),FALSE,9,9,2,0
+Arctibax,arctibax,Paldea 389,FALSE,eligible (regional dex),FALSE,8,8,0,3
+Wingull,wingull,Paldea 132,FALSE,eligible (regional dex),FALSE,8,8,1,2
+Charmander,charmander,Blueberry 167,FALSE,eligible (regional dex),FALSE,7,7,1,3
+Braixen,braixen,Blueberry 213,FALSE,eligible (regional dex),FALSE,6,6,0,5
+Houndour,houndour,Kitakami 123; Paldea 25,FALSE,eligible (regional dex),FALSE,5,5,0,6
+Pikachu-Partner,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,5,5,3,3
+Tinkatink,tinkatink,Paldea 279,FALSE,eligible (regional dex),FALSE,4,4,0,7
+Phanpy,phanpy,Paldea 122,FALSE,eligible (regional dex),FALSE,3,3,0,8
+Bagon,bagon,Paldea 276,FALSE,eligible (regional dex),FALSE,1,1,0,10
+Crocalor,crocalor,Paldea 5,FALSE,eligible (regional dex),FALSE,0,0,0,11
+Grovyle,grovyle,Blueberry 183,FALSE,eligible (regional dex),FALSE,0,0,5,6
+Spewpa,spewpa,Paldea 36,FALSE,eligible (regional dex),FALSE,10,10,0,0
+Drilbur,drilbur,Blueberry 99,FALSE,eligible (regional dex),FALSE,8,8,0,2
+Tauros-Paldea-Combat,tauros,Blueberry 22; Paldea 223,FALSE,eligible (regional dex),FALSE,8,8,0,2
+Sliggoo,sliggoo,Kitakami 179; Paldea 173,FALSE,eligible (regional dex),FALSE,6,6,4,0
+Seviper,seviper,Blueberry 71; Paldea 218,FALSE,eligible (regional dex),FALSE,2,2,2,6
+Vivillon-Sun,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,2,2,4,4
+Snover,snover,Blueberry 159; Paldea 352,FALSE,eligible (regional dex),FALSE,1,1,1,8
+Barboach,barboach,Kitakami 162; Paldea 168,FALSE,eligible (regional dex),FALSE,9,9,0,0
+Bonsly,bonsly,Kitakami 83; Paldea 87,FALSE,eligible (regional dex),FALSE,9,9,0,0
+Basculin-Blue-Striped,basculin,Kitakami 194; Paldea 138,FALSE,eligible (regional dex),FALSE,8,8,1,0
+Minior-Yellow,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,8,8,1,0
+Vivillon-Elegant,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,8,8,0,1
+Magnemite,magnemite,Blueberry 116; Paldea 209,FALSE,eligible (regional dex),FALSE,7,7,1,1
+Hatenna,hatenna,Kitakami 92; Paldea 282,FALSE,eligible (regional dex),FALSE,6,6,0,3
+Meowth,meowth,Paldea 141,FALSE,eligible (regional dex),FALSE,6,6,0,3
+Hoppip,hoppip,Paldea 16,FALSE,eligible (regional dex),FALSE,5,5,3,1
+Trumbeak,trumbeak,Blueberry 48,FALSE,eligible (regional dex),FALSE,5,5,4,0
+Shroomish,shroomish,Paldea 106,FALSE,eligible (regional dex),FALSE,4,4,2,3
+Squawkabilly-Yellow,squawkabilly,Paldea 113,FALSE,eligible (regional dex),FALSE,4,4,3,2
+Oshawott,oshawott,Blueberry 206,FALSE,eligible (regional dex),FALSE,3,3,0,6
+Minior-Indigo,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,2,2,7,0
+Pikipek,pikipek,Blueberry 47,FALSE,eligible (regional dex),FALSE,8,8,0,0
+Grimer-Alola,grimer,Blueberry 68; Paldea 194,FALSE,eligible (regional dex),TRUE,7,7,0,1
+Pikachu-Alola,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,7,7,1,0
+Gulpin,gulpin,Paldea 139,FALSE,eligible (regional dex),FALSE,6,6,2,0
+Minior-Green,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,6,6,2,0
+Ekans,ekans,Kitakami 18,FALSE,eligible (regional dex),FALSE,5,5,0,3
+Wooper,wooper,Kitakami 5; Paldea 53,FALSE,eligible (regional dex),FALSE,5,5,3,0
+Hakamo-o,hakamo-o,Kitakami 132,FALSE,eligible (regional dex),FALSE,4,4,0,4
+Espurr,espurr,Blueberry 104,FALSE,eligible (regional dex),FALSE,3,3,5,0
+Flittle,flittle,Paldea 263,FALSE,eligible (regional dex),FALSE,3,3,4,1
+Ralts,ralts,Kitakami 57; Paldea 62,FALSE,eligible (regional dex),FALSE,2,2,0,6
+Mankey,mankey,Kitakami 99; Paldea 158,FALSE,eligible (regional dex),FALSE,0,0,0,8
+Gimmighoul,gimmighoul,Paldea 391,FALSE,eligible (regional dex),FALSE,7,7,0,0
+Kirlia,kirlia,Kitakami 58; Paldea 63,FALSE,eligible (regional dex),FALSE,7,7,0,0
+Poliwag,poliwag,Kitakami 39,FALSE,eligible (regional dex),FALSE,7,7,0,0
+Maschiff,maschiff,Paldea 196,FALSE,eligible (regional dex),FALSE,6,6,1,0
+Teddiursa,teddiursa,Paldea 215,FALSE,eligible (regional dex),FALSE,6,6,1,0
+Chingling,chingling,Kitakami 142,FALSE,eligible (regional dex),FALSE,5,5,2,0
+Skiddo,skiddo,Paldea 221,FALSE,eligible (regional dex),FALSE,4,4,0,3
+Pikachu-World,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,3,3,2,2
+Spinarak,spinarak,Kitakami 1,FALSE,eligible (regional dex),FALSE,3,3,1,3
+Vivillon-Icy Snow,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,2,2,3,2
+Corvisquire,corvisquire,Paldea 41,FALSE,eligible (regional dex),FALSE,0,0,7,0
+Incineroar.,incineroar,Blueberry 223,FALSE,eligible (regional dex),FALSE,6,6,0,0
+Salandit,salandit,Kitakami 168; Paldea 120,FALSE,eligible (regional dex),FALSE,6,6,0,0
+Vivillon-Continental,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,6,6,0,0
+Pikachu-Sinnoh,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,5,5,0,1
+Swanna,swanna,Kitakami 182,FALSE,eligible (regional dex),FALSE,5,5,0,1
+Minior-Violet,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,4,4,0,2
+Pineco,pineco,Paldea 258,FALSE,eligible (regional dex),FALSE,4,4,0,2
+Vivillon-Monsoon,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,4,4,2,0
+Finneon,finneon,Blueberry 83; Paldea 333,FALSE,eligible (regional dex),FALSE,3,3,1,2
+Happiny,happiny,Blueberry 16; Paldea 43,FALSE,eligible (regional dex),FALSE,3,3,3,0
+Nuzleaf,nuzleaf,Kitakami 55,FALSE,eligible (regional dex),FALSE,2,2,2,2
+Sprigatito,sprigatito,Paldea 1,FALSE,eligible (regional dex),FALSE,2,2,2,2
+Drowzee,drowzee,Paldea 66,FALSE,eligible (regional dex),FALSE,1,1,0,5
+Sawsbuck-Summer,sawsbuck,Blueberry 39; Paldea 191,FALSE,eligible (regional dex),FALSE,1,1,5,0
+Azurill,azurill,Paldea 46,FALSE,eligible (regional dex),FALSE,0,0,1,5
+Marill,marill,Paldea 47,FALSE,eligible (regional dex),FALSE,0,0,2,4
+Cacnea,cacnea,Paldea 252,FALSE,eligible (regional dex),FALSE,5,5,0,0
+Greavard,greavard,Paldea 311,FALSE,eligible (regional dex),FALSE,5,5,0,0
+Grimer,grimer,Blueberry 68; Paldea 194,FALSE,eligible (regional dex),FALSE,5,5,0,0
+Mareep,mareep,Paldea 101,FALSE,eligible (regional dex),FALSE,5,5,0,0
+Cufant,cufant,Paldea 124,FALSE,eligible (regional dex),FALSE,4,4,1,0
+Eelektrik,eelektrik,Blueberry 135; Kitakami 176; Paldea 342,FALSE,eligible (regional dex),FALSE,4,4,1,0
+Pikachu-Kalos,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,4,4,0,1
+Sandygast,sandygast,Paldea 322,FALSE,eligible (regional dex),FALSE,3,3,0,2
+Starly,starly,Kitakami 28; Paldea 97,FALSE,eligible (regional dex),FALSE,3,3,2,0
+Voltorb,voltorb,Paldea 207,FALSE,eligible (regional dex),FALSE,3,3,0,2
+Croconaw,croconaw,Blueberry 180,FALSE,eligible (regional dex),FALSE,2,2,0,3
+Basculin,basculin,Kitakami 194; Paldea 138,FALSE,eligible (regional dex),FALSE,1,1,2,2
+Floette-Blue,floette,Paldea 146,FALSE,eligible (regional dex),FALSE,0,0,0,5
+Floragato,floragato,Paldea 2,FALSE,eligible (regional dex),FALSE,0,0,5,0
+Exeggcute,exeggcute,Blueberry 3,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Nacli,nacli,Paldea 129,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Sandshrew,sandshrew,Blueberry 155; Kitakami 116,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Shinx,shinx,Kitakami 109; Paldea 94,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Sinistea,sinistea,Blueberry 127; Paldea 237,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Staravia,staravia,Kitakami 29; Paldea 98,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Vivillon-Sandstorm,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,4,4,0,0
+Chespin,chespin,Blueberry 209,FALSE,eligible (regional dex),FALSE,2,2,0,2
+Stunky,stunky,Paldea 226,FALSE,eligible (regional dex),FALSE,2,2,0,2
+Dreepy,dreepy,Paldea 305,FALSE,eligible (regional dex),FALSE,0,0,0,4
+Flabébé,flabebe,Paldea 145,FALSE,eligible (regional dex),FALSE,0,0,1,3
+Minior-Blue,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,0,0,0,4
+Rockruff,rockruff,Kitakami 70; Paldea 89,FALSE,eligible (regional dex),FALSE,0,0,2,2
+Rowlet,rowlet,Blueberry 218,FALSE,eligible (regional dex),FALSE,0,0,2,2
+Bellsprout,bellsprout,Kitakami 23,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Charcadet,charcadet,Paldea 165,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Chimchar,chimchar,Blueberry 194,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Deerling-Summer,deerling,Blueberry 38; Paldea 190,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Geodude-Alola,geodude,Blueberry 96; Kitakami 80,FALSE,eligible (regional dex),TRUE,3,3,0,0
+Horsea,horsea,Blueberry 52,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Litleo,litleo,Blueberry 36; Paldea 224,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Pupitar,pupitar,Paldea 317,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Quaxwell,quaxwell,Paldea 8,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Shieldon,shieldon,Blueberry 109,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Tarountula,tarountula,Paldea 12,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Tyrogue,tyrogue,Blueberry 92,FALSE,eligible (regional dex),FALSE,3,3,0,0
+Fidough,fidough,Paldea 76,FALSE,eligible (regional dex),FALSE,2,2,0,1
+Larvitar,larvitar,Paldea 316,FALSE,eligible (regional dex),FALSE,2,2,0,1
+Lotad,lotad,Kitakami 104,FALSE,eligible (regional dex),FALSE,2,2,1,0
+Clauncher,clauncher,Paldea 339,FALSE,eligible (regional dex),FALSE,1,1,1,1
+Chien Pao,chien-pao,Paldea 394,FALSE,eligible (regional dex),FALSE,0,0,0,3
+Deerling,deerling,Blueberry 38; Paldea 190,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Floette,floette,Paldea 146,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Gimmighoul-Roaming,gimmighoul,Paldea 391,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Nymble,nymble,Paldea 14,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Pawmi,pawmi,Paldea 22,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Petilil,petilil,Kitakami 66; Paldea 104,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Shellos,shellos,Paldea 327,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Slugma,slugma,Kitakami 144,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Swadloon,swadloon,Kitakami 14,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Vivillon-River,vivillon,Paldea 37,FALSE,eligible (regional dex),FALSE,2,2,0,0
+Jangmo-o,jangmo-o,Kitakami 131,FALSE,eligible (regional dex),FALSE,1,1,1,0
+Rolycoly,rolycoly,Paldea 91,FALSE,eligible (regional dex),FALSE,1,1,0,1
+Feebas,feebas,Kitakami 158,FALSE,eligible (regional dex),FALSE,0,0,0,2
+Flaaffy,flaaffy,Paldea 102,FALSE,eligible (regional dex),FALSE,0,0,0,2
+Surskit,surskit,Kitakami 149; Paldea 49,FALSE,eligible (regional dex),FALSE,0,0,0,2
+Toxel,toxel,Paldea 198,FALSE,eligible (regional dex),FALSE,0,0,0,2
+Applin,applin,Kitakami 33; Paldea 108,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Diglett-Alola,diglett,Blueberry 66; Paldea 148,FALSE,eligible (regional dex),TRUE,1,1,0,0
+Doduo,doduo,Blueberry 1,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Frigibax,frigibax,Paldea 388,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Hoothoot,hoothoot,Kitakami 45,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Minior-Orange,minior,Blueberry 106,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Oddish,oddish,Blueberry 62,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Pikachu-Unova,pikachu,Kitakami 21; Paldea 74,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Smoliv,smoliv,Paldea 84,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Tadbulb,tadbulb,Paldea 170,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Yungoos,yungoos,Paldea 27,FALSE,eligible (regional dex),FALSE,1,1,0,0
+Bounsweet,bounsweet,Paldea 81,FALSE,eligible (regional dex),FALSE,0,0,0,1
+Deino,deino,Paldea 370,FALSE,eligible (regional dex),FALSE,0,0,0,1
+Ducklett,ducklett,Kitakami 181,FALSE,eligible (regional dex),FALSE,0,0,0,1
+Lechonk,lechonk,Paldea 10,FALSE,eligible (regional dex),FALSE,0,0,1,0
+Quaxly,quaxly,Paldea 7,FALSE,eligible (regional dex),FALSE,0,0,1,0
+Shuppet,shuppet,Paldea 298,FALSE,eligible (regional dex),FALSE,0,0,1,0
+Turtwig,turtwig,Blueberry 191,FALSE,eligible (regional dex),FALSE,0,0,0,1
+Tynamo,tynamo,Blueberry 134; Kitakami 175; Paldea 341,FALSE,eligible (regional dex),FALSE,0,0,0,1
+Varoom,varoom,Paldea 293,FALSE,eligible (regional dex),FALSE,0,0,1,0
+Farigiraf®,NA,NA,FALSE,not a species name,FALSE,27,27,0,0
+FlutterMane®,NA,NA,FALSE,not a species name,FALSE,27,27,0,0
+Torkoal®,NA,NA,FALSE,not a species name,FALSE,27,27,0,0
+Ursaluna®,NA,NA,FALSE,not a species name,FALSE,8,8,0,0
+Prima-rina🎀,NA,NA,FALSE,not a species name,FALSE,6,6,0,0
+Rillab!oom,NA,NA,FALSE,not a species name,FALSE,4,4,0,0
+­Incineroar,NA,NA,FALSE,not a species name,FALSE,4,4,0,0
+Sylveon :),NA,NA,FALSE,not a species name,FALSE,3,3,0,0
+Torn adus,NA,NA,FALSE,not a species name,FALSE,2,2,0,0
+Rhyd on,NA,NA,FALSE,not a species name,FALSE,0,0,0,2
+Porygon-2,NA,NA,FALSE,not a species name,FALSE,1,1,0,0
+Venonat!,NA,NA,FALSE,not a species name,FALSE,0,0,1,0
+■ Indeedee ■,NA,NA,FALSE,not a species name,FALSE,0,0,0,1
+Vanilluxe,vanilluxe,NA,FALSE,not eligible,FALSE,19,19,16,34
+Shiinotic,shiinotic,NA,FALSE,not eligible,FALSE,19,19,8,8
+Aurorus,aurorus,NA,FALSE,not eligible,FALSE,12,12,5,18
+Heliolisk,heliolisk,NA,FALSE,not eligible,FALSE,0,0,11,20
+Solgaleo,solgaleo,NA,FALSE,not eligible,FALSE,8,8,0,0
+Bewear,bewear,NA,FALSE,not eligible,FALSE,4,4,0,3
+Aerodactyl,aerodactyl,NA,FALSE,not eligible,FALSE,0,0,6,0
+Diancie,diancie,NA,FALSE,not eligible,FALSE,5,5,0,0
+Jellicent,jellicent,NA,FALSE,not eligible,FALSE,2,2,3,0
+Manectric,manectric,NA,FALSE,not eligible,FALSE,0,0,0,4
+Stakataka,stakataka,NA,FALSE,not eligible,FALSE,0,0,0,4
+Arceus-Fairy,arceus,NA,FALSE,not eligible,FALSE,3,3,0,0
+Celesteela,celesteela,NA,FALSE,not eligible,FALSE,3,3,0,0
+Groudon,groudon,NA,FALSE,not eligible,FALSE,3,3,0,0
+Maractus,maractus,NA,FALSE,not eligible,FALSE,3,3,0,0
+Miraidon,miraidon,NA,FALSE,not eligible,FALSE,3,3,0,0
+Pecharunt,pecharunt,NA,FALSE,not eligible,FALSE,3,3,0,0
+Seismitoad,seismitoad,NA,FALSE,not eligible,FALSE,3,3,0,0
+Togetic,togetic,NA,FALSE,not eligible,FALSE,3,3,0,0
+Yveltal,yveltal,NA,FALSE,not eligible,FALSE,3,3,0,0
+Mawile,mawile,NA,FALSE,not eligible,FALSE,2,2,0,1
+Arctozolt,arctozolt,NA,FALSE,not eligible,FALSE,0,0,0,3
+Armaldo,armaldo,NA,FALSE,not eligible,FALSE,0,0,3,0
+Musharna,musharna,NA,FALSE,not eligible,FALSE,0,0,0,3
+Solrock,solrock,NA,FALSE,not eligible,FALSE,2,2,0,0
+Zekrom,zekrom,NA,FALSE,not eligible,FALSE,2,2,0,0
+Dracovish,dracovish,NA,FALSE,not eligible,FALSE,0,0,0,2
+Ferrothorn,ferrothorn,NA,FALSE,not eligible,FALSE,0,0,0,2
+Tapu Fini,tapu-fini,NA,FALSE,not eligible,FALSE,0,0,0,2
+Calyrex-Ice,calyrex,NA,FALSE,not eligible,FALSE,1,1,0,0
+Ho-Oh,ho-oh,NA,FALSE,not eligible,FALSE,1,1,0,0
+Jynx,jynx,NA,FALSE,not eligible,FALSE,1,1,0,0
+Koraidon,koraidon,NA,FALSE,not eligible,FALSE,1,1,0,0
+Lopunny,lopunny,NA,FALSE,not eligible,FALSE,1,1,0,0
+Lunala,lunala,NA,FALSE,not eligible,FALSE,1,1,0,0
+Magearna,magearna,NA,FALSE,not eligible,FALSE,1,1,0,0
+Melmetal,melmetal,NA,FALSE,not eligible,FALSE,1,1,0,0
+Nidoking,nidoking,NA,FALSE,not eligible,FALSE,1,1,0,0

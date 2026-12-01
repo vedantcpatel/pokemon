@@ -1,0 +1,26 @@
+file,column,rows_in_modelled_games,type,distinct_values
+gen9vgc2026regf/moves.parquet,side,334641,character,2
+gen9vgc2026regf/moves.parquet,target_side,334641,character,2
+gen9vgc2026regf/players.parquet,side,31170,character,2
+gen9vgc2026regf/players.parquet,name,31170,character,8241
+gen9vgc2026regf/pokemon.parquet,side,187020,character,2
+gen9vgc2026regf/pokemon.parquet,nickname,187020,character,7059
+gen9vgc2026regf/pokemon.parquet,has_nickname,187020,logical,2
+gen9vgc2026regf/pokemon.parquet,nickname + has_nickname,187020,union,7061
+gen9vgc2026regf/switches.parquet,side,151372,character,2
+gen9vgc2026regf/switches.parquet,nickname,151372,character,7059
+gen9vgc2026regf/turns.parquet,p1_side_conditions,110776,arrow_list,39
+gen9vgc2026regf/turns.parquet,p2_side_conditions,110776,arrow_list,35
+gen9vgc2026regfbo3/moves.parquet,side,4695663,character,2
+gen9vgc2026regfbo3/moves.parquet,target_side,4695663,character,2
+gen9vgc2026regfbo3/players.parquet,side,442934,character,2
+gen9vgc2026regfbo3/players.parquet,name,442934,character,29247
+gen9vgc2026regfbo3/pokemon.parquet,side,2657604,character,2
+gen9vgc2026regfbo3/pokemon.parquet,nickname,2657604,character,22949
+gen9vgc2026regfbo3/pokemon.parquet,has_nickname,2657604,logical,2
+gen9vgc2026regfbo3/pokemon.parquet,nickname + has_nickname,2657604,union,22951
+gen9vgc2026regfbo3/switches.parquet,side,2177923,character,2
+gen9vgc2026regfbo3/switches.parquet,nickname,2177923,character,22949
+gen9vgc2026regfbo3/turns.parquet,p1_side_conditions,1559376,arrow_list,74
+gen9vgc2026regfbo3/turns.parquet,p2_side_conditions,1559376,arrow_list,64
+all players tables,"their name columns, pooled over formats",NA,union,34062

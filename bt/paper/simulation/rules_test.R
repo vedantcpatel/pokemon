@@ -1,0 +1,25 @@
+suppressMessages({library(tidyverse); library(Matrix)})
+knitr::purl("roster.qmd", output = "roster_purl.R", quiet = TRUE)
+sink(tempfile()); pdf(NULL); suppressMessages(source("roster_purl.R")); sink()
+options(width = 200, digits = 3)
+cat("species in model:", sum(species != "OTHER"), " OTHER present:", !is.na(other), " OTHER usage:", usage[other], "\n")
+set.seed(3)
+viol <- 0; dup <- 0; n_other <- 0; total <- 0
+for (s in 1:30) {
+  k <- sample(0:4, 1); repeat { known <- sample(setdiff(seq_len(S), other), k); if (k < 2 || (all(legal_pair[known, known][upper.tri(diag(k))]) && sum(known %in% r_idx) <= 1)) break }
+  cand <- candidates(known)
+  own <- complete_rosters(known, cand, fill_orders(50)); m <- matrix(own, ncol = 6)
+  viol <- viol + sum(rowSums(matrix(m %in% r_idx, ncol = 6)) > 1)
+  dup <- dup + sum(apply(m, 1, function(x) any(duplicated(x[x != other]))))
+  pairs_ok <- apply(m, 1, function(x) { x <- x[x != other]; all(together_n[x, x][upper.tri(diag(length(x)))] >= min_together) })
+  viol <- viol + sum(!pairs_ok); n_other <- n_other + sum(m == other); total <- total + nrow(m)
+}
+cat("completed rosters:", total, " rule violations:", viol, " duplicate species:", dup, " OTHER slots per roster:", n_other / total, "\n")
+b <- build_team(n = 20); bt <- strsplit(b$team, ", ")
+cat("built teams with more than one restricted species:", sum(sapply(bt, function(t) sum(t %in% restricted) > 1)), " min least_seen_pair:", min(b$least_seen_pair), "\n")
+print(as.data.frame(head(suggest_teammates(c("Mon03", "NotAMon")), 5)))
+cat("restricted species offered next to Mon03:", any(suggest_teammates(c("Mon03"), n = Inf)$species %in% restricted), "\n")
+print(as.data.frame(head(suggest_swaps(c("Mon01", "Mon02", "Mon03", "Mon04", "Mon05", "NotAMon")), 4)))
+print(as.data.frame(rate_team(c("Mon01", "Mon02"), c("Mon03"))))
+print(as.data.frame(explain_pick("Mon04", c("Mon01", "OTHER"), c("Mon02", "Mon70"))))
+print(find_species("mon0[12]"))

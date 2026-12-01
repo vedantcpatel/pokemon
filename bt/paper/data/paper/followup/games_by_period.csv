@@ -1,0 +1,4 @@
+split,games,played_after_31_march_2026,share_after,start_time_missing,first_played,last_played
+test,35558,1026,0.028854266269193993,0,2026-03,2026-06
+training,165936,0,0,0,2025-11,2026-02
+validation,35558,0,0,0,2026-02,2026-03

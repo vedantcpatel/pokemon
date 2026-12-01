@@ -1,0 +1,7 @@
+hidden_members,rule,sheets,share_with_zero_probability,sheets_where_every_rule_is_positive,mean_log_score_there,top1_hit,top10_hit
+1,the tool's rule,5000,0.045,4775,-3.917934405222354,0.1254,0.518
+1,usage only,5000,0,4775,-3.997747508920115,0.1242,0.4936
+1,pairwise co-occurrence,5000,0,4775,-3.3216066403112396,0.259,0.6842
+3,the tool's rule,5000,0.093,4535,-9.960604504100225,NA,NA
+3,usage only,5000,0,4535,-10.131542481033904,NA,NA
+3,pairwise co-occurrence,5000,0,4535,-8.257715281244293,NA,NA

@@ -42,3 +42,6 @@ smogon/
 
 # LaTeX logs from rendering the PDF
 analysis/*.log
+
+# bt output
+bt/output/

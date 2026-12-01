@@ -1,0 +1,3 @@
+example,candidates,value_rank_correlation,value_same_top,value_top5_in_common,top_constrained,top_free,naive_rank_correlation,naive_top5_in_common
+teammates against the field,316,0.993995090349361,FALSE,4,Ursaluna,Spectrier,0.992706639817609,4
+counter-picks against the common sheet,316,0.9883119130333922,TRUE,3,Okidogi,Okidogi,0.9892189244024088,4

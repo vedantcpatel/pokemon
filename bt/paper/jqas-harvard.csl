@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A Harvard style for JQAS, written for this manuscript.
+
+  The reference-list formats copy the example entries in the JQAS "Instructions for Authors"
+  (last update 2025-03-03), section References:
+    journal   Melitz, M. J. (2003). The impact of trade ... Econometrica 71: 1695-1725.
+    authors   "Yuan, M. and Liu, H."; "Mason, E.B., Burkhart, K., and Lazebnik, R."; more than ten -> et al.
+    initials  "abbreviated with dot and unspaced" (Day, R.D.)
+    issue     "Issue numbers are not allowed."
+    DOI       "... Oecologia 187: 291-304, https://doi.org/10.1007/..."; "(Epub ahead of print)"
+    book      Andreasen, N.C. (2001). Brave new brain: ... Oxford University Press, Oxford.
+    chapter   Ferres, K. (2001). Idiot box: ... In: Craven, I. (Ed.). Australian cinema in the 1990s. Frank Cass, London, pp. 175-188.
+    report    Pataki, Z. (2014). ... Technical Report 9051, European Parliamentary Research Service.
+    website   Graciolli, G. (2020). ..., Available at: http://... (Accessed 26 May 2022).
+    dataset   Milberger, S. (2002). ... ICPSR version. Detroit: Wayne State University. ... https://doi.org/10.3886/ICPSR03414.
+
+  NOT taken from JQAS, because the Instructions do not show them and the "Reference Style Sheet" they
+  point to could not be found (2026-11-20):
+    * the in-text form, here "(Melitz 2003)", "Yuan and Liu (2011)", "(Mason et al. 2018)";
+    * conference papers and preprints (arXiv), here written like a chapter and like a report;
+    * whether journal and book titles are italic (the text extracted from the PDF shows no italics),
+      here plain.
+  Replace this file with the journal's own style, or switch to its LaTeX template, once you have it.
+-->
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="never" default-locale="en-GB">
+  <info>
+    <title>JQAS Harvard (draft for this manuscript)</title>
+    <id>jqas-harvard-draft</id>
+    <updated>2026-11-20T00:00:00+00:00</updated>
+  </info>
+  <locale xml:lang="en">
+    <terms>
+      <term name="editor" form="short">
+        <single>Ed.</single>
+        <multiple>Eds.</multiple>
+      </term>
+      <term name="et-al">et al.</term>
+      <term name="and">and</term>
+    </terms>
+  </locale>
+
+  <!-- names in the reference list: Family, I.I., Family, I.I., and Family, I.I. -->
+  <macro name="author-bib">
+    <names variable="author">
+      <name and="text" delimiter=", " delimiter-precedes-last="contextual" delimiter-precedes-et-al="always"
+            name-as-sort-order="all" sort-separator=", " initialize-with="." et-al-min="11" et-al-use-first="10"/>
+      <label form="short" prefix=" (" suffix=")"/>
+      <substitute>
+        <names variable="editor"/>
+        <text variable="title"/>
+      </substitute>
+    </names>
+  </macro>
+  <macro name="author-cite">
+    <names variable="author">
+      <name form="short" and="text" delimiter=", " delimiter-precedes-last="never" et-al-min="3" et-al-use-first="1"/>
+      <substitute>
+        <names variable="editor"/>
+        <text variable="title"/>
+      </substitute>
+    </names>
+  </macro>
+  <macro name="editors-in">
+    <names variable="editor">
+      <name and="text" delimiter=", " delimiter-precedes-last="contextual" name-as-sort-order="all"
+            sort-separator=", " initialize-with="."/>
+      <label form="short" prefix=" (" suffix=")"/>
+    </names>
+  </macro>
+  <macro name="year">
+    <choose>
+      <if variable="issued">
+        <date variable="issued"><date-part name="year"/></date>
+      </if>
+      <else-if variable="status">
+        <text variable="status"/>
+      </else-if>
+      <else>
+        <!-- year-suffix added so that two undated works by one author are told apart (n.d.-a, n.d.-b) -->
+        <group delimiter="-">
+          <text value="n.d."/>
+          <text variable="year-suffix"/>
+        </group>
+      </else>
+    </choose>
+  </macro>
+  <macro name="doi-or-url">
+    <choose>
+      <if variable="DOI">
+        <text variable="DOI" prefix="https://doi.org/"/>
+      </if>
+      <else-if variable="URL">
+        <text variable="URL"/>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="publisher-place">
+    <group delimiter=", ">
+      <text variable="publisher"/>
+      <text variable="publisher-place"/>
+    </group>
+  </macro>
+  <macro name="edition">
+    <choose>
+      <if is-numeric="edition">
+        <group delimiter=" ">
+          <number variable="edition" form="ordinal"/>
+          <text value="ed."/>
+        </group>
+      </if>
+      <else>
+        <text variable="edition"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="epub">
+    <choose>
+      <if variable="status">
+        <text variable="status" prefix=" (" suffix=")"/>
+      </if>
+    </choose>
+  </macro>
+
+  <citation et-al-min="3" et-al-use-first="1" disambiguate-add-year-suffix="true" collapse="year">
+    <layout prefix="(" suffix=")" delimiter="; ">
+      <group delimiter=" ">
+        <text macro="author-cite"/>
+        <text macro="year"/>
+      </group>
+      <group delimiter=" " prefix=", ">
+        <label variable="locator" form="short"/>
+        <text variable="locator"/>
+      </group>
+    </layout>
+  </citation>
+
+  <bibliography hanging-indent="true" entry-spacing="0">
+    <sort>
+      <key macro="author-bib"/>
+      <key macro="year"/>
+      <key variable="title"/>
+    </sort>
+    <layout>
+      <group delimiter=" ">
+        <text macro="author-bib"/>
+        <text macro="year" prefix="(" suffix=")."/>
+      </group>
+      <choose>
+        <!-- journal article: Title. Journal 71: 1695-1725[, https://doi.org/...] -->
+        <if type="article-journal article-magazine article-newspaper" match="any">
+          <text variable="title" prefix=" " suffix="."/>
+          <group delimiter=" " prefix=" ">
+            <text variable="container-title"/>
+            <group delimiter=": ">
+              <text variable="volume"/>
+              <text variable="page"/>
+            </group>
+          </group>
+          <choose>
+            <if variable="DOI URL" match="any">
+              <text macro="doi-or-url" prefix=", "/>
+              <choose>
+                <if variable="status">
+                  <text macro="epub" suffix="."/>
+                </if>
+              </choose>
+            </if>
+            <else>
+              <text value="."/>
+            </else>
+          </choose>
+        </if>
+        <!-- book: Title, 2nd ed. Publisher, Place. -->
+        <else-if type="book" match="any">
+          <group delimiter=", " prefix=" " suffix=".">
+            <text variable="title"/>
+            <text macro="edition"/>
+          </group>
+          <text macro="publisher-place" prefix=" " suffix="."/>
+          <text macro="doi-or-url" prefix=" "/>
+        </else-if>
+        <!-- chapter and conference paper: Title. In: Editor (Ed.). Book. Publisher, Place, pp. x-y.
+             Without a publisher (most conference papers here): Title. In: Proceedings, pp. x-y. -->
+        <else-if type="chapter paper-conference" match="any">
+          <text variable="title" prefix=" " suffix="."/>
+          <group prefix=" In: ">
+            <text macro="editors-in" suffix=". "/>
+            <text variable="container-title"/>
+            <choose>
+              <if variable="collection-title">
+                <group delimiter=" " prefix=", ">
+                  <text variable="collection-title"/>
+                  <text variable="volume"/>
+                </group>
+              </if>
+              <else>
+                <text variable="volume" prefix=" "/>
+              </else>
+            </choose>
+          </group>
+          <choose>
+            <if variable="publisher">
+              <group delimiter=", " prefix=". " suffix=".">
+                <text macro="publisher-place"/>
+                <group delimiter=" ">
+                  <text value="pp."/>
+                  <text variable="page"/>
+                </group>
+              </group>
+            </if>
+            <else>
+              <group delimiter=" " prefix=", ">
+                <text value="pp."/>
+                <text variable="page"/>
+              </group>
+              <text value="."/>
+            </else>
+          </choose>
+          <text macro="doi-or-url" prefix=" "/>
+        </else-if>
+        <!-- website: Title, Available at: URL (Accessed 26 May 2022). -->
+        <else-if type="webpage post post-weblog" match="any">
+          <text variable="title" prefix=" " suffix=","/>
+          <text variable="URL" prefix=" Available at: "/>
+          <date variable="accessed" prefix=" (Accessed " suffix=")">
+            <date-part name="day" suffix=" "/>
+            <date-part name="month" suffix=" "/>
+            <date-part name="year"/>
+          </date>
+          <text value="."/>
+        </else-if>
+        <!-- dataset: Title. Version. Publisher (repository). Identifier. -->
+        <else-if type="dataset" match="any">
+          <text variable="title" prefix=" " suffix="."/>
+          <text variable="version" prefix=" " suffix="."/>
+          <text variable="publisher" prefix=" " suffix="."/>
+          <text macro="doi-or-url" prefix=" "/>
+          <text value="."/>
+        </else-if>
+        <!-- report, preprint and anything else: Title. Genre Number, Publisher. Identifier -->
+        <else>
+          <text variable="title" prefix=" " suffix="."/>
+          <group delimiter=", " prefix=" " suffix=".">
+            <group delimiter=" ">
+              <text variable="genre"/>
+              <text variable="number"/>
+            </group>
+            <text variable="container-title"/>
+            <text variable="publisher"/>
+          </group>
+          <text macro="doi-or-url" prefix=" "/>
+        </else>
+      </choose>
+    </layout>
+  </bibliography>
+</style>

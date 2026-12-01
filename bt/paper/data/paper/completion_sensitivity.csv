@@ -1,0 +1,4 @@
+example,candidates,rank_correlation,top5_in_common,top_pick_usage,top_pick_uniform
+first_picks,334,0.9395999449266051,3,Chesnaught,Tatsugiri-Droopy
+example_teammates,11,0.43636363636363634,3,Ursaluna,Ursaluna
+example_counter_picks,13,0.5054945054945056,3,Okidogi,Okidogi

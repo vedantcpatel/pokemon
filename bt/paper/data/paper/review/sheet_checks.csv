@@ -1,0 +1,4 @@
+split,sheets,with_a_pooled_member,with_two_or_more_pooled,with_an_ineligible_species,with_two_forms_of_one_species,base_species_missing
+test,71116,3731,810,0,0,0
+training,331872,7432,1685,25,0,0
+validation,71116,2981,664,0,0,0

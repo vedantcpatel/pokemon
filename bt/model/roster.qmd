@@ -1,0 +1,517 @@
+---
+title: "roster"
+format: html
+---
+
+Roster selection from the fitted team model. Reads the checkpoints saved by `model.qmd`
+(`output/bt_model/prepared.rds` and `ridge_tuning.rds`); it does not need the Firth fit.
+
+Every number here is an average of full six-against-six predictions. An open slot, on either side, is
+filled by drawing completions from the reference metagame, so nothing depends on how the model's
+constraints split strength between species, pair and matchup terms.
+
+* `suggest_teammates(team)` ranks picks for the next slot of a partial team.
+* `suggest_counters(opponent, team)` does the same against a known opposing team (full or partial).
+* `suggest_swaps(team, opponent)` ranks single replacements on a finished team.
+* `build_team(start, opponent)` searches for complete teams.
+* `rate_team(team, opponent)` gives a win probability against a team or against the field.
+* `explain_pick(species, team, opponent)` lists the pair terms behind a recommendation.
+
+```{r}
+#| label: prelim
+#| echo: FALSE
+#| include: FALSE
+
+library(tidyverse)
+library(Matrix)
+theme_set(theme_minimal(base_size = 12))
+
+# ---- settings ----
+min_together <- 1            # a pick must have shared a training team sheet with every chosen teammate at least this often
+restricted <- character(0)   # species the regulation limits per team (names exactly as in the data); empty = no limit
+max_restricted <- Inf        # how many of `restricted` one team may carry
+fill <- "usage"              # open slots are averaged over completions drawn by "usage" or "uniform"
+n_fill <- 1000               # completions averaged per recommendation
+n_draws <- 1000              # posterior draws behind every interval and probability
+level <- 0.90                # interval level
+field_split <- "train"       # whose team sheets define the field: "train" or "valid" (rosters only, never outcomes)
+refit <- FALSE               # TRUE recomputes the saved posterior draws
+
+find_root <- function(start = getwd()) {
+  d <- normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(d, "pokemon.Rproj"))) return(d)
+    parent <- dirname(d)
+    if (parent == d) stop("Could not find the repo root (pokemon.Rproj) above ", start)
+    d <- parent
+  }
+}
+root <- find_root()
+# The Bradley-Terry files live in bt/ (bt/model, bt/output, bt/paper, bt/app). A scratch copy of the old layout
+# without a bt/ folder (the simulations and the app checks build those) keeps everything at its root, as before.
+bt_dir <- if (dir.exists(file.path(root, "bt"))) file.path(root, "bt") else root
+model_dir <- file.path(bt_dir, "output", "bt_model")
+out_dir <- file.path(bt_dir, "output", "roster")
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+save_plot <- function(p, name, width = 9, height = 5.5)
+  ggsave(file.path(out_dir, paste0(name, ".png")), p, width = width, height = height, dpi = 150)
+save_table <- function(x, name) write_csv(x, file.path(out_dir, paste0(name, ".csv")))
+
+# ---- the fitted model: basis and design from model.qmd, coefficients from its selected ridge fit ----
+prep_ck <- readRDS(file.path(model_dir, "prepared.rds"))
+ridge_ck <- readRDS(file.path(model_dir, "ridge_tuning.rds"))
+if (!identical(ridge_ck$key[names(prep_ck$key)], prep_ck$key))
+  stop("prepared.rds and ridge_tuning.rds come from different settings; re-render model.qmd.")
+prepared <- prep_ck$value; tuning <- ridge_ck$value
+rm(prep_ck)
+
+basis <- prepared$basis
+species <- basis$species
+S <- length(species)
+other <- match("OTHER", species)
+Tmat <- basis$T
+coef <- as.vector(tuning$fit$coefficients)
+blocks <- lapply(c(main = "main", within = "within", cross = "cross"), function(b) {
+  rows <- which(basis$features$block == b); cols <- which(basis$coord_block == b)
+  list(rows = rows, cols = cols, H = Tmat[rows, cols, drop = FALSE])
+})
+tr <- prepared$indices$train; vi <- prepared$indices$valid
+D_rows <- function(rows) prepared$D[match(rows, prepared$design_rows), , drop = FALSE]
+
+slot_pairs <- utils::combn(6L, 2L)
+cross_a <- rep(1:6, each = 6L); cross_b <- rep(1:6, times = 6L)
+sheet_index <- function(data, s) {      # n x 6 species indices; species outside the model map to OTHER
+  idx <- matrix(match(as.matrix(data[, paste0(s, 1:6)]), species), ncol = 6L)
+  idx[is.na(idx)] <- other
+  idx
+}
+```
+
+```{r}
+#| label: posterior
+#| echo: FALSE
+#| include: FALSE
+
+# ---- uncertainty: Laplace approximation to the posterior of the ridge fit ----
+# The ridge penalty rho (on mean log-loss) is a N(0, 1 / (n rho)) prior on each coordinate, so the posterior
+# precision is T'D'WDT + n rho. Draws of the coefficients around the ridge estimate carry every interval below.
+post_key <- list(ridge = ridge_ck$key, n_draws = n_draws)
+post_path <- file.path(out_dir, "posterior_draws.rds")
+saved <- if (!refit && file.exists(post_path)) readRDS(post_path)
+if (!is.null(saved) && identical(saved$key, post_key)) {
+  coef_dev <- saved$value
+} else {
+  D_train <- D_rows(tr)
+  pr <- plogis(as.vector(D_train %*% coef))
+  info_raw <- as.matrix(crossprod(D_train, Diagonal(x = pr * (1 - pr)) %*% D_train))
+  info <- matrix(0, ncol(Tmat), ncol(Tmat))
+  for (bc in blocks) {
+    FH <- info_raw[, bc$rows, drop = FALSE] %*% bc$H
+    for (br in blocks) info[br$cols, bc$cols] <- crossprod(br$H, FH[br$rows, , drop = FALSE])
+  }
+  rm(info_raw, FH)
+  diag(info) <- diag(info) + length(tr) * tuning$selected_penalties[basis$coord_block]
+  R <- chol(info)
+  rm(info)
+  set.seed(20261113)
+  gamma_dev <- backsolve(R, matrix(rnorm(ncol(Tmat) * n_draws), ncol(Tmat)))
+  coef_dev <- matrix(0, nrow(Tmat), n_draws)        # coefficient draws minus the estimate: features x draws
+  for (bk in blocks) coef_dev[bk$rows, ] <- bk$H %*% gamma_dev[bk$cols, , drop = FALSE]
+  rm(R, gamma_dev, D_train)
+  saveRDS(list(key = post_key, value = coef_dev), post_path, compress = FALSE)
+}
+rm(saved)
+q_lo <- (1 - level) / 2; q_hi <- 1 - q_lo
+```
+
+```{r}
+#| label: engine
+#| echo: FALSE
+#| include: FALSE
+
+# ---- lookups ----
+pair_ij <- function(key) cbind((key - 1) %/% S + 1, (key - 1) %% S + 1)
+w_ij <- pair_ij(basis$within_key); c_ij <- pair_ij(basis$cross_key)
+beta <- coef[blocks$main$rows]
+Theta <- matrix(0, S, S); Theta[w_ij] <- coef[blocks$within$rows]; Theta <- Theta + t(Theta)
+Delta <- matrix(0, S, S); Delta[c_ij] <- coef[blocks$cross$rows]; Delta <- Delta - t(Delta)   # [i, j]: i's team facing j
+theta_row <- matrix(0L, S, S); theta_row[rbind(w_ij, w_ij[, 2:1])] <- rep(blocks$within$rows, 2)
+delta_row <- matrix(0L, S, S); delta_row[rbind(c_ij, c_ij[, 2:1])] <- rep(blocks$cross$rows, 2)
+
+# training support of every pair, including the pairs without a model term
+a_tr <- sheet_index(prepared$data[tr, ], "A"); b_tr <- sheet_index(prepared$data[tr, ], "B")
+count_pairs <- function(i, j) matrix(tabulate((j - 1L) * S + i, S * S), S, S)
+sheets_tr <- rbind(a_tr, b_tr)
+together_n <- count_pairs(sheets_tr[, slot_pairs[1L, ]], sheets_tr[, slot_pairs[2L, ]])
+together_n <- together_n + t(together_n)
+against_n <- count_pairs(a_tr[, cross_a], b_tr[, cross_b])
+against_n <- against_n + t(against_n)
+
+# which pairs may share a team: seen together often enough (this also keeps out pairs the rules forbid)
+legal_pair <- together_n >= min_together
+if (!is.na(other)) legal_pair[other, ] <- legal_pair[, other] <- TRUE
+diag(legal_pair) <- FALSE
+r_idx <- match(restricted, species)
+if (anyNA(r_idx)) stop("`restricted` names not in the model: ", paste(restricted[is.na(r_idx)], collapse = ", "))
+
+# the field: team sheets of the reference period, and how often each species is on one
+field_rows <- prepared$indices[[field_split]]
+field_sheets <- rbind(sheet_index(prepared$data[field_rows, ], "A"), sheet_index(prepared$data[field_rows, ], "B"))
+usage <- tabulate(field_sheets, S) / nrow(field_sheets)
+fill_w <- if (fill == "usage") usage else rep(1, S)
+
+ids <- function(x) {
+  i <- match(x, species)
+  if (anyNA(i) && !is.na(other)) message("not in the model, treated as OTHER: ", paste(x[is.na(i)], collapse = ", "))
+  i[is.na(i)] <- other
+  if (anyNA(i)) stop("unknown species: ", paste(x[is.na(i)], collapse = ", "))
+  i
+}
+find_species <- function(pattern) grep(pattern, species, ignore.case = TRUE, value = TRUE)
+
+# ---- completions ----
+# M random orders of the species (drawn without replacement, proportional to fill_w); a roster takes the
+# first species in the order that may legally join it, so every candidate is completed with the same draws.
+fill_orders <- function(M) {
+  key <- matrix(log(fill_w), M, S, byrow = TRUE) - log(-log(matrix(runif(M * S), M, S)))
+  t(apply(-key, 1, order))
+}
+
+# rosters of six: `known` (and one candidate per row, if given) plus open slots filled from `orders`.
+# Returns candidates x completions x 6 species indices.
+complete_rosters <- function(known, cand = NULL, orders) {
+  C <- max(1L, length(cand)); M <- nrow(orders)
+  fixed <- cbind(matrix(known, C, length(known), byrow = TRUE), cand, deparse.level = 0)
+  k0 <- ncol(fixed); need <- 6L - k0
+  out <- array(0L, c(C, M, 6L))
+  out[, , seq_len(k0)] <- fixed[, rep(seq_len(k0), each = M)]
+  if (need == 0L) return(out)
+  ok0 <- matrix(TRUE, C, S)
+  for (j in seq_len(k0)) ok0 <- ok0 & legal_pair[fixed[, j], , drop = FALSE]
+  n_res0 <- rowSums(matrix(fixed %in% r_idx, C))
+  ok0[n_res0 >= max_restricted, r_idx] <- FALSE
+  rows <- seq_len(C)
+  for (m in seq_len(M)) {
+    ord <- orders[m, ]
+    ok <- ok0[, ord, drop = FALSE]; n_res <- n_res0
+    for (t in seq_len(need)) {
+      first <- max.col(ok * 1, ties.method = "first")
+      pick <- ifelse(ok[cbind(rows, first)], ord[first], other)     # nothing legal left: the pooled OTHER
+      out[, m, k0 + t] <- pick
+      ok <- ok & legal_pair[replace(pick, is.na(pick), 1L), ord, drop = FALSE]
+      n_res <- n_res + pick %in% r_idx
+      ok[n_res >= max_restricted, ord %in% r_idx] <- FALSE
+    }
+  }
+  out
+}
+
+# M opposing rosters: real sheets from the field, or the known opposing members with their open slots filled
+opposing_rosters <- function(opponent, M) {
+  if (!length(opponent)) return(field_sheets[sample.int(nrow(field_sheets), M, replace = TRUE), , drop = FALSE])
+  matrix(complete_rosters(opponent, NULL, fill_orders(M)), M, 6L)
+}
+
+# sparse model features of rosters a (own side) against rosters b; same layout as bt_design in model.qmd
+roster_design <- function(a, b) {
+  n <- nrow(a); r6 <- rep(seq_len(n), 6L)
+  main <- sparseMatrix(i = c(r6, r6), j = c(a, b), x = rep(c(1, -1), each = 6L * n), dims = c(n, S))
+  within_part <- function(x, sign) {
+    i <- pmin(x[, slot_pairs[1L, ]], x[, slot_pairs[2L, ]]); j <- pmax(x[, slot_pairs[1L, ]], x[, slot_pairs[2L, ]])
+    k <- match((i - 1) * S + j, basis$within_key)
+    keep <- !is.na(k)
+    list(i = rep(seq_len(n), 15L)[keep], j = k[keep], x = rep(sign, sum(keep)))
+  }
+  wa <- within_part(a, 1); wb <- within_part(b, -1)
+  within <- sparseMatrix(i = c(wa$i, wb$i), j = c(wa$j, wb$j), x = c(wa$x, wb$x),
+                         dims = c(n, length(basis$within_key)))
+  ua <- a[, cross_a]; vb <- b[, cross_b]
+  k <- match((pmin(ua, vb) - 1) * S + pmax(ua, vb), basis$cross_key)
+  keep <- !is.na(k) & ua != vb
+  cross <- sparseMatrix(i = rep(seq_len(n), 36L)[keep], j = k[keep], x = ifelse(ua < vb, 1, -1)[keep],
+                        dims = c(n, length(basis$cross_key)))
+  cbind(main, within, cross)
+}
+
+# ---- scoring ----
+# For each candidate (or for the team as it stands, if cand is NULL): the average model features over the
+# completed six-against-six matchups, and the average win probability at the fitted coefficients.
+score_rosters <- function(known, cand, opponent, seed) {
+  set.seed(seed)
+  own <- complete_rosters(known, cand, fill_orders(n_fill))
+  opp <- opposing_rosters(opponent, n_fill)
+  C <- dim(own)[1]
+  a <- matrix(own, C * n_fill, 6L)
+  b <- opp[rep(seq_len(n_fill), each = C), , drop = FALSE]
+  ok <- !is.na(rowSums(a)) & !is.na(rowSums(b))
+  a[!ok, ] <- 1L; b[!ok, ] <- 1L
+  D <- roster_design(a, b)
+  agg <- sparseMatrix(i = rep(seq_len(C), n_fill)[ok], j = which(ok), x = 1, dims = c(C, C * n_fill))
+  agg <- Diagonal(x = 1 / rowSums(agg)) %*% agg
+  eta <- as.vector(D %*% coef)
+  list(L = agg %*% D, win_prob = as.vector(agg %*% plogis(eta)), D = D, agg = agg, eta = eta)
+}
+
+block_parts <- function(L) {    # rows x (main, within, cross)
+  do.call(cbind, lapply(blocks, function(bk) as.vector(L[, bk$rows, drop = FALSE] %*% coef[bk$rows])))
+}
+
+candidates <- function(known) {
+  ok <- species != "OTHER" & !seq_len(S) %in% known
+  for (i in known) ok <- ok & legal_pair[i, ]
+  if (sum(known %in% r_idx) >= max_restricted) ok[r_idx] <- FALSE
+  which(ok)
+}
+
+support <- function(n, cand, others) {
+  others <- setdiff(others, other)
+  if (!length(others)) return(rep(NA_integer_, length(cand)))
+  apply(n[cand, others, drop = FALSE], 1, min)
+}
+
+# Picks for the next slot. `score` is the log-odds gained over a typical pick (the usage-weighted average
+# candidate) for the finished team; strength + synergy + matchup = score. prob_top is the posterior
+# probability that the pick is among the best `top_k` candidates.
+suggest_picks <- function(team = character(0), opponent = character(0), n = 15, top_k = 5, seed = 1) {
+  known <- ids(team); opp <- ids(opponent)
+  if (length(known) >= 6L) stop("the team is full; use suggest_swaps().")
+  cand <- candidates(known)
+  sc <- score_rosters(known, cand, opp, seed)
+  w <- usage[cand] / sum(usage[cand])
+  centre <- function(x) sweep(x, 2, colSums(x * w))
+  est <- centre(cbind(total = as.vector(sc$L %*% coef), block_parts(sc$L)))
+  draws <- est[, "total"] + centre(as.matrix(sc$L %*% coef_dev))
+  tibble(species = species[cand],
+         score = est[, "total"],
+         lower = apply(draws, 1, quantile, q_lo), upper = apply(draws, 1, quantile, q_hi),
+         prob_top = rowMeans(apply(-draws, 2, rank) <= top_k),
+         strength = est[, "main"], synergy = est[, "within"], matchup = est[, "cross"],
+         win_prob = sc$win_prob,
+         usage = usage[cand],
+         seen_with_team = support(together_n, cand, known),
+         seen_against = support(against_n, cand, opp)) |>
+    arrange(desc(score)) |>
+    head(n)
+}
+suggest_teammates <- function(team = character(0), ...) suggest_picks(team = team, ...)
+suggest_counters <- function(opponent, team = character(0), ...) suggest_picks(team = team, opponent = opponent, ...)
+
+# Win probability of a team (open slots averaged over completions) against a team or the field
+rate_team <- function(team, opponent = character(0), seed = 1) {
+  sc <- score_rosters(ids(team), NULL, ids(opponent), seed)
+  p_draws <- as.vector(sc$agg %*% plogis(sc$eta + as.matrix(sc$D %*% coef_dev)))
+  parts <- block_parts(sc$L)
+  tibble(win_prob = sc$win_prob, lower = quantile(p_draws, q_lo), upper = quantile(p_draws, q_hi),
+         log_odds = sum(parts), strength = parts[1, "main"], synergy = parts[1, "within"], matchup = parts[1, "cross"])
+}
+
+# Single replacements on a finished team, best first. gain is the change in log-odds; prob_better is the
+# posterior probability that the swap helps at all.
+suggest_swaps <- function(team, opponent = character(0), n = 15, seed = 1) {
+  known <- ids(team); opp <- ids(opponent)
+  if (length(known) != 6L) stop("suggest_swaps() needs a full team of six.")
+  map_dfr(seq_len(6L), function(i) {
+    cand <- c(known[i], candidates(known[-i]))          # row 1 is the current member
+    sc <- score_rosters(known[-i], cand, opp, seed)
+    est <- as.vector(sc$L %*% coef)
+    dev <- as.matrix(sc$L %*% coef_dev)
+    draws <- (est - est[1]) + sweep(dev, 2, dev[1, ])
+    tibble(out = team[i], `in` = species[cand], gain = est - est[1],
+           lower = apply(draws, 1, quantile, q_lo), upper = apply(draws, 1, quantile, q_hi),
+           prob_better = rowMeans(draws > 0),
+           win_prob_change = sc$win_prob - sc$win_prob[1],
+           seen_with_team = support(together_n, cand, known[-i]))[-1, ]
+  }) |>
+    arrange(desc(gain)) |>
+    head(n)
+}
+
+# Complete teams by beam search on the expected log-odds against the opposition (the field, or the opposing
+# team with its open slots at their expected fill), then rated like any other team.
+# The best of many noisy candidates is overrated on average: read the intervals, not just the order.
+build_team <- function(start = character(0), opponent = character(0), n = 10, beam = 300, seed = 1) {
+  known <- ids(start); opp <- ids(opponent)
+  facing <- if (!length(opp)) usage else tabulate(opp, S) + (6 - length(opp)) * fill_w / sum(fill_w)
+  v <- beta + as.vector(Delta %*% facing)
+  states <- matrix(known, 1L)
+  J <- sum(v[known]) + sum(Theta[known, known]) / 2
+  last <- 0L
+  for (slot in seq_len(6L - length(known))) {
+    nb <- nrow(states)
+    score <- J + matrix(v, nb, S, byrow = TRUE)
+    ok <- matrix(species != "OTHER", nb, S, byrow = TRUE) & col(score) > last      # each set is visited once
+    for (j in seq_len(ncol(states))) {
+      score <- score + Theta[states[, j], , drop = FALSE]
+      ok <- ok & legal_pair[states[, j], , drop = FALSE]
+    }
+    ok[rowSums(matrix(states %in% r_idx, nb)) >= max_restricted, r_idx] <- FALSE
+    score[!ok] <- -Inf
+    keep <- order(score, decreasing = TRUE)[seq_len(min(beam, sum(ok)))]
+    s <- (keep - 1L) %% nb + 1L; pick <- (keep - 1L) %/% nb + 1L
+    states <- cbind(states[s, , drop = FALSE], pick, deparse.level = 0)
+    J <- score[keep]; last <- pick
+  }
+  states <- states[seq_len(min(n, nrow(states))), , drop = FALSE]
+  map_dfr(seq_len(nrow(states)), function(r) {
+    t <- states[r, ]
+    pairs <- cbind(t[slot_pairs[1L, ]], t[slot_pairs[2L, ]])
+    bind_cols(tibble(team = paste(species[t], collapse = ", ")),
+              rate_team(species[t], opponent, seed),
+              tibble(least_seen_pair = min(together_n[pairs]), pairs_with_terms = sum(theta_row[pairs] > 0)))
+  })
+}
+
+# The pair terms behind a pick: its synergy with each teammate and its matchup against each opposing species
+explain_pick <- function(pick, team = character(0), opponent = character(0)) {
+  p <- ids(pick); known <- ids(team); opp <- ids(opponent)
+  term <- function(j, row, value, n, kind) {
+    r <- row[p, j]
+    sign <- if (kind == "matchup") ifelse(p < j, 1, -1) else rep(1, length(j))
+    dev <- matrix(0, length(j), ncol(coef_dev)); dev[r > 0, ] <- coef_dev[r[r > 0], , drop = FALSE] * sign[r > 0]
+    tibble(kind = kind, with = species[j], estimate = value[p, j],
+           lower = estimate + apply(dev, 1, quantile, q_lo), upper = estimate + apply(dev, 1, quantile, q_hi),
+           times_seen = n[p, j], in_model = r > 0)
+  }
+  bind_rows(if (length(known)) term(known, theta_row, Theta, together_n, "synergy"),
+            if (length(opp)) term(opp, delta_row, Delta, against_n, "matchup"))
+}
+```
+
+## Does the model support pair-level advice?
+
+The recommendations lean on the teammate and matchup terms, so those terms have to predict games the model
+has not seen. Each validation game's log-odds is split into its three parts and the outcome is regressed on
+them. A slope near 1 means the part is as large out of sample as fitted; a slope near 0 means it is noise.
+The intercept is the first-player advantage the model assumes away. (The ridge penalties were chosen on the
+same validation games, so these slopes are slightly flattering; the test games are untouched.)
+
+```{r}
+#| label: validation
+#| echo: FALSE
+
+y_valid <- prepared$data$y[vi]
+D_valid <- D_rows(vi)
+parts_valid <- as.data.frame(sapply(blocks, function(bk) as.vector(D_valid[, bk$rows] %*% coef[bk$rows])))
+slope_fit <- glm(y_valid ~ main + within + cross, family = binomial, data = parts_valid)
+block_slopes <- as_tibble(summary(slope_fit)$coefficients, rownames = "term") |>
+  transmute(term = recode(term, `(Intercept)` = "first-player advantage", main = "species strength",
+                          within = "teammate synergy", cross = "matchups"),
+            estimate = Estimate, std_error = `Std. Error`,
+            lower_95 = estimate - qnorm(0.975) * std_error, upper_95 = estimate + qnorm(0.975) * std_error) |>
+  mutate(sd_of_part = c(NA, sapply(parts_valid, sd)))
+
+log_loss <- function(eta) mean(pmax(eta, 0) - y_valid * eta + log1p(exp(-abs(eta))))
+block_loss <- tibble(
+  model = c("coin flip", "species strength", "+ teammate synergy", "+ matchups", "all three"),
+  valid_log_loss = c(log_loss(0), log_loss(parts_valid$main), log_loss(parts_valid$main + parts_valid$within),
+                     log_loss(parts_valid$main + parts_valid$cross), log_loss(rowSums(parts_valid))))
+
+model_summary <- tibble(species = sum(species != "OTHER"), teammate_terms = length(basis$within_key),
+                        matchup_terms = length(basis$cross_key), train_games = length(tr),
+                        penalty_main = tuning$selected_penalties[["main"]],
+                        penalty_within = tuning$selected_penalties[["within"]],
+                        penalty_cross = tuning$selected_penalties[["cross"]])
+model_summary
+block_slopes
+block_loss
+save_table(model_summary, "model_summary")
+save_table(block_slopes, "block_slopes")
+save_table(block_loss, "block_log_loss")
+```
+
+## Lookup tables
+
+```{r}
+#| label: lookups
+#| echo: FALSE
+
+pair_table <- function(bk, ij, n) {
+  dev <- coef_dev[bk$rows, , drop = FALSE]
+  tibble(species_i = species[ij[, 1]], species_j = species[ij[, 2]], estimate = coef[bk$rows],
+         lower = estimate + apply(dev, 1, quantile, q_lo), upper = estimate + apply(dev, 1, quantile, q_hi),
+         prob_positive = rowMeans(estimate + dev > 0), times_seen = n[ij])
+}
+# partners: positive = the two do better on one team than their own strengths imply
+partners <- pair_table(blocks$within, w_ij, together_n) |> arrange(desc(estimate))
+# counters: positive = species_i's team does better against species_j than strengths imply (negative: j counters i)
+counters <- pair_table(blocks$cross, c_ij, against_n) |> arrange(desc(abs(estimate)))
+# first picks: the value of each species on an otherwise typical team against the field
+first_picks <- suggest_teammates(n = Inf)
+
+partners
+counters
+first_picks
+save_table(partners, "partners")
+save_table(counters, "counters")
+save_table(first_picks, "first_picks")
+```
+
+## Worked example
+
+The example uses the most common pair of teammates and the most common opposing team sheet in the training
+games; replace `core` and `rival` with any species names (`find_species("...")` searches them).
+
+```{r}
+#| label: example
+#| echo: FALSE
+
+in_model <- which(species != "OTHER")
+core <- species[in_model][arrayInd(which.max(together_n[in_model, in_model]), rep(length(in_model), 2))[1, ]]
+sheets_known <- if (is.na(other)) sheets_tr else sheets_tr[rowSums(sheets_tr == other) == 0, , drop = FALSE]   # no pooled species
+sheets_known <- t(apply(sheets_known, 1, sort))
+sheet_key <- apply(sheets_known, 1, paste, collapse = "-")
+rival <- species[sheets_known[match(names(which.max(table(sheet_key))), sheet_key), ]]
+
+core
+teammates <- suggest_teammates(core)
+teammates
+explain_pick(teammates$species[1], team = core)
+
+rival
+counter_picks <- suggest_counters(rival, team = core)
+counter_picks
+explain_pick(counter_picks$species[1], team = core, opponent = rival)
+
+built <- build_team(core)
+built
+built_vs_rival <- build_team(core, opponent = rival)
+built_vs_rival
+
+rate_team(rival)
+swaps <- suggest_swaps(rival)
+swaps
+
+save_table(teammates, "example_teammates")
+save_table(counter_picks, "example_counter_picks")
+save_table(built, "example_built_teams")
+save_table(built_vs_rival, "example_built_vs_rival")
+save_table(swaps, "example_swaps")
+```
+
+```{r}
+#| label: figures
+#| echo: FALSE
+
+pick_plot <- function(picks, title, subtitle) {
+  picks <- mutate(picks, species = fct_reorder(species, score))
+  parts <- picks |>
+    select(species, `species strength` = strength, `teammate synergy` = synergy, matchups = matchup) |>
+    pivot_longer(-species, names_to = "part")
+  ggplot(picks, aes(y = species)) +
+    geom_col(aes(value, fill = part), data = parts, alpha = 0.8) +
+    geom_vline(xintercept = 0, colour = "gray50") +
+    geom_pointrange(aes(score, xmin = lower, xmax = upper), size = 0.3) +
+    scale_fill_manual(values = c(`species strength` = "gray60", `teammate synergy` = "steelblue", matchups = "firebrick"),
+                      name = NULL) +
+    labs(title = title, subtitle = subtitle, x = "Log-odds gained over a typical pick", y = NULL) +
+    theme(legend.position = "bottom")
+}
+p_teammates <- pick_plot(teammates, paste("Next pick with", paste(core, collapse = " + ")),
+                         paste0("Bars: where the gain comes from; points: total with ", 100 * level, "% interval"))
+p_counters <- pick_plot(counter_picks, paste("Next pick with", paste(core, collapse = " + "), "against the example opponent"),
+                        paste0("Opponent: ", paste(rival, collapse = ", ")))
+p_teammates
+p_counters
+save_plot(p_teammates, "example_teammates")
+save_plot(p_counters, "example_counter_picks")
+```

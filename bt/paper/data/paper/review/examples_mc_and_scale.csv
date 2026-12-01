@@ -1,0 +1,4 @@
+example,candidates,top,second,value_difference,mc_se_of_difference,mc_se_of_top_value,top5_probability_top,mc_se_top5_probability,rank_correlation_logodds_vs_probability,same_top_on_both_scales,top5_in_common_on_both_scales,open_slots_filled_by_pooled_entry
+teammates against the field,316,Ursaluna,Spectrier,0.014077945265472624,0.0030170430034531497,0.0026501360931618988,0.527,0.01578831846651188,0.9999901122450339,TRUE,5,0.008106540084388186
+counter-picks against the common sheet,316,Okidogi,Glimmora,0.04823024305088314,0.0024955911837827305,0.0018620276813332952,0.572,0.015646597074124458,0.9999745200160487,TRUE,5,0.008106540084388186
+first picks against the field,334,Chesnaught,Heatran,0.00392758153296148,0.003483554029338943,0.0023142104647770256,0.445,0.015715438269421567,0.9999903380008842,TRUE,5,0.008623353293413174

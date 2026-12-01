@@ -1,0 +1,6 @@
+model,valid_log_loss
+coin flip,0.6931471805599453
+strength part,0.6882501991350078
+strength + teammate parts,0.6839687846992362
+strength + matchup parts,0.6870778618251604
+all three parts,0.6822978337934047

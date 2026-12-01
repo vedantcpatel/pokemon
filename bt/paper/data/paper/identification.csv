@@ -1,0 +1,2 @@
+species_with_own_score,other_share_of_train_slots,teammate_pairs,opponent_pairs,parameters,rank,train_games,valid_games,test_games,share_of_focus_games
+334,0.005284165782791759,3072,3931,6915,6915,165936,35558,35558,1

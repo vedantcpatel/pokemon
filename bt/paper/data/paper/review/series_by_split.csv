@@ -1,0 +1,4 @@
+split,games,best_of_three_games,games_with_set_id,sets,forfeits,games_listing_a_kept_rule_clause
+test,35558,32709,33835,19995,11674,25
+training,165936,155052,159749,84070,58525,128
+validation,35558,33706,34330,19870,12056,40

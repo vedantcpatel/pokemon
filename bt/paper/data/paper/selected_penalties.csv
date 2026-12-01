@@ -1,0 +1,4 @@
+block,penalty
+main,0.001
+within,0.003
+cross,0.003

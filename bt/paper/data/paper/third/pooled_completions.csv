@@ -1,0 +1,4 @@
+example,candidates,open_slots_pooled,completions_with_a_pooled_slot,candidates_always_pooled,top_all_completions,top_without_pooled,top5_in_common,rank_correlation
+"third member for the pair, against the field",316,0.008106540084388186,0.024319620253164555,0,Ursaluna,Ursaluna,5,0.9998140341469816
+"third member for the pair, against the common sheet",316,0.008106540084388186,0.024319620253164555,0,Okidogi,Okidogi,5,0.999839894429201
+"first pick onto an empty team, against the field",334,0.008623353293413174,0.043104790419161675,1,Chesnaught,Chesnaught,5,0.9976500921959403

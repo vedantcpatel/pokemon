@@ -1,0 +1,402 @@
+---
+title: "Supplementary material for \"I wanna be the very best: a paired-comparison model for team building in competitive Pokémon\""
+bibliography: references.bib
+csl: jqas-harvard.csl
+number-sections: true
+filters:
+  - gaps.lua
+execute:
+  echo: false
+  warning: false
+  message: false
+format:
+  pdf:
+    pdf-engine: pdflatex
+    documentclass: article
+    papersize: letter
+    geometry: margin=1in
+    fontsize: 12pt
+    linestretch: 1.5
+    colorlinks: true
+    include-in-header:
+      text: |
+        \renewcommand{\thesection}{S\arabic{section}}
+        \renewcommand{\thetable}{S\arabic{table}}
+        \renewcommand{\thefigure}{S\arabic{figure}}
+        \renewcommand{\theequation}{S\arabic{equation}}
+---
+
+<!-- Section, table and equation numbers carry an S. References to the main text ("Proposition 5.3",
+     "Equation 3", "Section 5.4") are typed by hand: check them whenever the main text is renumbered. -->
+
+```{r}
+#| label: setup
+source("R/figures.R")
+source("R/simulation.R")
+source("R/review.R")
+source("R/third.R")                  # the checks of scripts/third_review_checks.R, or placeholders until it has run
+sim <- simulation_summary("data/simulation")
+rs <- replicate_summary("data/simulation/replicates")
+rules <- read.csv("data/simulation/other/rules.csv")
+sci <- function(x) {                        # 1.2e-15 written as 1.2 x 10^-15
+  e <- floor(log10(x)); sprintf("%.1f \\times 10^{%d}", x / 10^e, e)
+}
+```
+
+This supplement holds material that the main text summarizes: a proof that the complete model's design has rank $S(S-2)$ and the full proof of Proposition 5.3 (@sec-s-proof), the numerical checks of Sections 4 and 5 (@sec-s-checks), further simulation results (@sec-s-sim), the rule clauses that the filtering of Section 3 treats as harmless (@sec-s-rules) and further checks on the real games (@sec-s-review), among them the exact posterior standard deviations, the decisions between the leading candidates in the pick examples, the completion policy and the dependence between games that share a player. Equations, propositions and sections without an S are those of the main text.
+
+# Proofs {#sec-s-proof}
+
+## The identified dimension of the complete model {#sec-s-rank}
+
+Consider the complete model on $S$ listed species with no pooled entry, so that a sheet is a set of six different species and every pair has a teammate term and a matchup term, and suppose that any sheet can meet any other, including one that shares species with it.
+
+**Proposition S1.** If $S \ge 8$, the only parameter set that satisfies the constraints of Equation 3 and predicts $\eta(a,b) = 0$ for every game is zero. The design over all games therefore has rank $S(S-2)$ on the constrained space and, without the constraints, rank $S(S-2)$ as well, so the $2S$ directions of Equation 2 are the only invisible ones and each family of parameter sets that predict alike contains exactly one member that satisfies Equation 3.
+
+::: {.proof}
+Let $(\beta, \Theta, \Delta)$ satisfy Equation 3 and give $\eta(a,b) = 0$ for all sheets $a$ and $b$, and write $h(a) = \beta^\top a + \tfrac12 a^\top\Theta a$, so that $\eta(a,b) = h(a) - h(b) + a^\top\Delta b$.
+
+*Matchup terms.* For any sheets $a, a', b, b'$, the combination $\eta(a,b) - \eta(a',b) - \eta(a,b') + \eta(a',b') = (a-a')^\top\Delta(b-b')$ is zero. Replacing species $i$ by species $j$ on a sheet that holds $i$ but not $j$ gives $a - a' = e_i - e_j$, and these differences span the vectors orthogonal to $\mathbf{1}$, so $x^\top\Delta z = 0$ for all $x$ and $z$ orthogonal to $\mathbf{1}$. Because $\Delta\mathbf{1} = 0$ and $\Delta$ is skew-symmetric, also $\mathbf{1}^\top\Delta = 0$, so $\Delta = Q\Delta Q$ with $Q$ the projection onto the vectors orthogonal to $\mathbf{1}$, and therefore $\Delta = 0$. Then $h(a) = h(b)$ for all sheets: $h$ is constant.
+
+*Strengths.* For species $i \ne j$ and any set $T$ of five other species, $h(T \cup \{i\}) - h(T \cup \{j\}) = \beta_i - \beta_j + \sum_{k \in T}(\theta_{ik} - \theta_{jk}) = 0$. Averaging over $T$ drawn uniformly from the $S-2$ other species gives $\beta_i - \beta_j$, because zero row sums and the zero diagonal give $\sum_{k \ne i,j}\theta_{ik} = -\theta_{ij} = \sum_{k \ne i,j}\theta_{jk}$, as in the proof of Proposition 4.1. So all strengths are equal, and since they sum to zero, $\beta = 0$.
+
+*Teammate terms.* With $\beta = 0$, $\sum_{k \in T}(\theta_{ik} - \theta_{jk}) = 0$ for every set $T$ of five species other than $i$ and $j$. When $S - 2 \ge 6$, any two species $k$ and $k'$ outside $\{i, j\}$ can be exchanged in such a set: with $R$ a set of four further species, compare $R \cup \{k\}$ with $R \cup \{k'\}$. So $\theta_{ik} - \theta_{jk}$ takes the same value $d$ for every $k \notin \{i, j\}$, and summing over one set of five gives $5d = 0$. Hence $\theta_{ik} = \theta_{jk}$ whenever $k \notin \{i, j\}$: for each $k$, the off-diagonal entries of column $k$ of $\Theta$ share one value $t_k$. Symmetry gives $t_k = \theta_{ik} = \theta_{ki} = t_i$, so all the $t_k$ equal some $t$, and a zero row sum gives $(S-1)t = 0$. So $\Theta = 0$.
+
+*Counting.* The constrained space has dimension $(S-1) + \{S(S-1)/2 - S\} + \{S(S-1)/2 - (S-1)\} = S(S-2)$: on the complete graph the $S$ row sums of a symmetric $\Theta$ with zero diagonal can be set independently for $S \ge 3$, while the row sums of a skew-symmetric $\Delta$ always add to zero, so only $S - 1$ of them are free. The three steps show that the design is one-to-one on this space, so its rank there is $S(S-2)$. Without the constraints, the $S^2$ raw parameters carry the $2S$ linearly independent invisible directions of Equation 2, so the rank is at most $S^2 - 2S$; it is therefore exactly $S(S-2)$, and the constrained space meets the invisible directions only at zero.
+:::
+
+For $S = 7$ the exchange in the teammate step is impossible, since a set of five of the $S - 2 = 5$ other species is all of them, and the rank is lower (@tbl-rank). The argument assumes that each species appears at most once on a sheet; a pooled entry that counts two rare species on one sheet breaks the shift of Equation 2, because the pool has no term for a pair within it.
+
+## Proof of Proposition 5.3 {#sec-s-prop53}
+
+Proposition 5.3 states that, if $S \ge 8$ and the parameters satisfy the constraints of Equation 3 (in the complete or the thresholded model), the open slots of the candidate's team are filled uniformly at random, without replacement, from the $S-p-1$ entries of the species list not already on it, and the opposing sheet is $B$ with its open slots filled in the same way from the $S-m$ entries not in $B$, ignoring legality, then
+$$
+\mu(c) = \text{const} + \kappa_\beta\,\beta_c + \kappa_\Theta \sum_{j \in P}\theta_{cj} + \kappa_\Delta \sum_{k \in B}\delta_{ck},
+$$ {#eq-s-uniform}
+where the constant is the same for every candidate and
+$$
+\kappa_\beta = \frac{S-6}{S-p-1}, \qquad \kappa_\Theta = \frac{(S-6)(S-7)}{(S-p-1)(S-p-2)}, \qquad \kappa_\Delta = \frac{(S-6)^2}{(S-p-1)(S-m)} .
+$$
+
+::: {.proof}
+Write $K = P \cup \{c\}$, $n = S - p - 1$ for the number of entries outside $K$ and $f = 5 - p$ for the number of open slots, so that $n - f = S - 6$. Each entry outside $K$ joins the team with probability $f/n$, and each pair of such entries with probability $f(f-1)/\{n(n-1)\}$. Let $W_K = \sum_{i<j \in K}\theta_{ij}$. The constraints give $\sum_{k \notin K}\beta_k = -\sum_{i \in K}\beta_i$, $\sum_{i \in K}\sum_{k \notin K}\theta_{ik} = -2W_K$ and $\sum_{k<l \notin K}\theta_{kl} = \tfrac12\mathbf{1}^\top\Theta\mathbf{1} - W_K + 2W_K = W_K$. The expected strength and teammate terms of the team are therefore
+$$
+\Big(1 - \frac{f}{n}\Big)\sum_{i \in K}\beta_i + \Big\{1 - \frac{2f}{n} + \frac{f(f-1)}{n(n-1)}\Big\} W_K
+= \frac{S-6}{n}\sum_{i \in K}\beta_i + \frac{(S-6)(S-7)}{n(n-1)} W_K .
+$$
+On the opposing side, each $j \in B$ is present and each other entry is present with probability $(6-m)/(S-m)$, so with zero row sums $\mathrm{E}(a^\top \Delta \tilde B) = \frac{S-6}{S-m}\sum_{i}a_i\sum_{k \in B}\delta_{ik}$ for any sheet $a$. Averaging this over the team, and using that the columns of $\Delta$ also sum to zero, multiplies $\sum_{i \in K}\sum_{k \in B}\delta_{ik}$ by $(S-6)/n$. The opponent's own strength and teammate terms do not involve $c$. Collecting the terms that involve $c$, $\sum_{i \in K}\beta_i = \beta_c + \text{const}$, $W_K = \sum_{j \in P}\theta_{cj} + \text{const}$ and $\sum_{i \in K}\sum_{k \in B}\delta_{ik} = \sum_{k \in B}\delta_{ck} + \text{const}$, which gives @eq-s-uniform.
+:::
+
+# Numerical checks {#sec-s-checks}
+
+```{r}
+#| label: appendix-data
+rk <- read.csv("data/checks/rank_check.csv")
+av <- read.csv("data/checks/appendix_values.csv"); av <- setNames(av$value, av$name)
+uc <- read.csv("data/checks/uniform_completion.csv")
+sw <- read.csv("data/checks/swap_threshold.csv")
+f3 <- function(x) ifelse(x < 0, sprintf("$%.3f$", x), sprintf("%.3f", x)); f4 <- function(x) sprintf("%.4f", x)
+```
+
+The checks below use simulated parameters and exact enumeration over all relevant teams, except the last, which draws random orders; the scripts that produce them (`checks/`) accompany this supplement.
+
+**Identified dimension of the complete model.** With every pair present, the constrained parameters of the main text's Equation 3 span $(S-1)$ dimensions for the strengths, $S(S-1)/2 - S$ for the teammate terms and $S(S-1)/2 - (S-1)$ for the matchup terms, $S(S-2)$ in all. @tbl-rank gives the rank of the design over all games between six-member sheets, without the constraints and restricted to the constrained space. For $S = 8$, 9 and 10 both ranks equal $S(S-2)$, as Proposition S1 shows for every $S \ge 8$, so the constraints remove exactly the invisible directions of the main text's Equation 2 and nothing else. For $S = 7$ every sheet is the whole species list but one, and the rank falls to `r rk$raw_rank[rk$S == 7]`.
+
+```{r}
+#| label: tbl-rank
+#| tbl-cap: "Rank of the design over all games between six-member sheets, with every pair present."
+knitr::kable(data.frame(
+  `Species, S` = rk$S, Games = format(rk$games, big.mark = ","), `Raw parameters, S²` = rk$raw_parameters,
+  `Rank, raw design` = rk$raw_rank, `S(S - 2)` = rk$S_times_S_minus_2,
+  `Rank, constrained design` = rk$constrained_rank, check.names = FALSE),
+  format = "pipe", align = "rrrrrr")
+```
+
+**Spread of swap effects.** For $S = 9$ with every pair present, parameters drawn at random and moved to the constrained representative, the swap of one species for another was evaluated for every set of five other teammates and every opposing sheet, `r format(as.integer(av[["swap_n"]]), big.mark = ",")` combinations in all. The average swap effect was `r f3(av[["swap_mean"]])` and equal to $\beta_a - \beta_b$, as Proposition 4.1 of the main text states, but the individual swap effects had a standard deviation of `r f3(av[["swap_sd"]])`. With 60% of pairs having terms, the average equaled $\beta_a - \beta_b$ to within $`r sci(abs(sw$difference))`$ over `r format(sw$combinations, big.mark = ",")` combinations.
+
+**Uniform completions.** For $S = 10$, every $p \in \{0, 2, 4, 5\}$, every $m \in \{0, 3, 6\}$ and with all pairs or 60% of pairs having terms, the completion averages $\mu(c)$ of Proposition 5.3 were computed by enumerating every completion of both sheets, centered over the candidates and compared with the centered right-hand side of @eq-s-uniform. The largest difference over the `r nrow(uc)` cases was $`r sci(max(uc$max_error))`$.
+
+**The parts of a game are not identified.** For $S = 12$ and two sheets that share three species, moving a parameter set to its constrained representative changed the strength, teammate and matchup parts of the log-odds from `r f3(av[["parts_before_strength"]])`, `r f3(av[["parts_before_synergy"]])` and `r f3(av[["parts_before_matchup"]])` to `r f3(av[["parts_after_strength"]])`, `r f3(av[["parts_after_synergy"]])` and `r f3(av[["parts_after_matchup"]])`, while their total stayed at `r sprintf("%.6f", av[["total_after"]])` (Section 5.6 of the main text).
+
+**Completions by sorted Gumbel keys.** Five species had usage weights proportional to 5, 3, 2, 1 and 1, and species 2 and 3 never shared a sheet. For a team holding species 2, `r format(as.integer(av[["gumbel_M"]]), big.mark = ",")` random orders were drawn as in Section 5.4 of the main text, and the first legal species in each order filled the open slot. Species 1, 4 and 5 filled it in `r f4(av[["slot1_sim_1"]])`, `r f4(av[["slot1_sim_4"]])` and `r f4(av[["slot1_sim_5"]])` of the orders, against `r f4(av[["slot1_exact_1"]])`, `r f4(av[["slot1_exact_4"]])` and `r f4(av[["slot1_exact_5"]])` for a usage-weighted draw among the legal species. When species 1 filled the first slot, species 4 and 5 filled the second in `r f4(av[["slot2_sim_4"]])` and `r f4(av[["slot2_sim_5"]])` of those orders, against 0.5 each.
+
+# Further simulation results {#sec-s-sim}
+
+These checks complement Section 6 of the main text.
+
+**Monte Carlo error is small next to estimation error.** For the same seed the tool's output is identical. Across two seeds, in six situations of the weak scenario with 0, 2 or 3 known teammates and 0 or 3 known opponents, pick values moved by at most `r sprintf("%.3f", max(sim$seed$max_diff))` log-odds against mean interval half-widths of `r sprintf("%.3f", min(sim$seed$half_width))` to `r sprintf("%.3f", max(sim$seed$half_width))`, and the top five candidates were the same in `r sum(sim$seed$top5 == 5)` of the `r nrow(sim$seed)` situations, and at least `r min(sim$seed$top5)` of the top five were shared in every situation. A change of `r sprintf("%.3f", max(sim$seed$max_diff))` in log-odds is small next to the intervals but can still swap two candidates whose values are closer than that, so near ties should not be read as orderings. The posterior draws add their own Monte Carlo error to the probabilities of ranking among the best five: with 1,000 draws, a probability near 0.5 has a standard error of about 0.016 and one near 0.99 about 0.003. Reproducing the output exactly with the same seed checks reproducibility, not Monte Carlo accuracy. Each recommendation took one to two seconds.
+
+**Pooled species and the rules are respected.** A further world repeats the strong scenario with a usage threshold of 1,500 sheets, so that only `r rules$species_with_terms` of the `r sim$S` species have their own terms and the rest are pooled, and with a limit of one restricted species per team set in the tool. Of `r format(rules$completed_rosters, big.mark = ",")` rosters completed from 30 random partial teams, `r if (rules$rule_violations == 0) "none" else rules$rule_violations` broke the limit on restricted species or contained a pair never seen together in training, and `r if (rules$duplicate_species == 0) "none" else rules$duplicate_species` repeated a species; none of the 20 best teams from the beam search carried two restricted species. This world was fitted with the coarser pair-penalty grid of Section 6.1 and the strength penalty fixed at $10^{-4}$, neither of which changes which rosters are legal.
+
+**Penalties, fit by fit.** On the games of the strong scenario the finer grid selected $3 \times 10^{-3}$ for both pair blocks in every set of games; the coarser grid of Section 6.1 does not contain that value. `r coarse_text(rs)` `r coarse_wn_text(rs)` For the strengths, the validation games selected $\rho_\beta$ = `r rep_pen_list(rs, "strong", "penalty_main")` in the strong scenario; `r rep_pen_list(rs, "weak", "penalty_main")` in the weak one; and `r rep_pen_list(rs, "null", "penalty_main")` with no pair effects. Under the prior of Section 4.5, strengths with standard deviation $\sigma_\beta$ correspond roughly to a coordinate scale of $\rho_\beta = 1/(n\sigma_\beta^2)$, which is $3.8 \times 10^{-4}$ for the strong scenario ($n = 42{,}000$ training games) and $6.6 \times 10^{-4}$ for the other two ($n = 105{,}000$). Every species in the original sets of games appears on at least 596 training sheets, so these worlds lack the very rare species for which the strength penalty matters most (Section 4.4).
+
+**The top pick, set by set.** @tbl-s-misses gives, for each simulated set of games, the coverage over all candidates and, out of the `r sim$n_situations` situations, how often the top pick's 90% interval contained its true value, lay wholly below it or lay wholly above it. The last world repeats the strong one with the coarser grid for the pair penalties of Section 6.1.
+
+```{r}
+#| label: tbl-s-misses
+#| tbl-cap: "Coverage over all candidates and the top pick's interval, by simulated set of games. Below: the interval lay wholly below the true value, so the value was understated; above: wholly above it."
+mi <- rep_miss(rs)$per_fit
+cv <- rs$fits[, c("scenario", "replicate", "coverage")]
+mi <- merge(mi, cv, by = c("scenario", "replicate"))
+wl <- c(strong = "Strong pair effects", weak = "Weak pair effects", null = "No pair effects", strongcoarse = "Strong, coarser grid")
+mi <- mi[order(match(mi$scenario, names(wl)), mi$replicate), ]
+knitr::kable(data.frame(World = wl[mi$scenario], `Set of games` = mi$replicate + 1, `Coverage, all candidates` = f_pct(mi$coverage),
+                        `Top pick inside` = mi$inside, Below = mi$below, Above = mi$above, check.names = FALSE, row.names = NULL),
+             format = "pipe", align = "lrrrrr")
+```
+
+# Rule clauses treated as harmless {#sec-s-rules}
+
+Section 3 of the main text removes games played with nonstandard rules, except for the following 13 clauses, named as they appear in the battle logs (the list `benign_rules` in `model.qmd`, repeated in `scripts/paper_outputs.R`):
+
+- Accuracy Moves Clause
+- Cancel Mod
+- Endless Battle Clause
+- Evasion Abilities Clause
+- Evasion Clause
+- Evasion Items Clause
+- Evasion Moves Clause
+- HP Percentage Mod
+- Mega Rayquaza Clause
+- OHKO Clause
+- Sleep Clause Mod
+- Sleep Moves Clause
+- Tera Type Preview
+
+A game is kept if every nonstandard rule it lists is one of these.
+
+# Further checks on the real games {#sec-s-review}
+
+These checks answer questions raised after the test games had been scored, so they are follow-up analyses of the same games. They come from `scripts/review_checks.R`, `scripts/followup_checks.R` and `scripts/third_review_checks.R`, which write only counts, summaries and per-game rows without identifiers, and from `scripts/regulation_f_eligibility.R`, which reads only species names.
+
+**Species names and the official rules.** Regulation F allows the species of the Paldea Pokédex, No. 001–398; the Kitakami Pokédex, No. 001–200; the Blueberry Pokédex, No. 001–239, 241 and 242; and 62 other listed Pokémon and forms [@pokemonregf]. `scripts/regulation_f_eligibility.R` applies this rule to every name in the species column of the modeled games, with the regional Pokédex numbers taken from PokeAPI's data [@pokeapi]. In those data the excluded numbers are Paldea 399 and 400, Koraidon and Miraidon, and Blueberry 240 and 243, Terapagos and Pecharunt; the Blueberry numbers agree with a second list [@pokemondb2026]. `r elig_forms_text()` @tbl-s-eligibility counts the names by outcome, and @tbl-s-ineligible lists the species that the rules do not allow.
+
+```{r}
+#| label: tbl-s-eligibility
+#| results: asis
+#| tbl-cap: "Names in the species column of the modeled games, by what the official Regulation F rules say of them. The counts are slots, appearances of a name on a sheet. The training counts cover all slots, so they sum to six times the training sheets; the validation and test counts cover only the slots mapped to the pooled entry. @tbl-s-sheets counts distinct sheets. A name below the usage threshold of 100 training sheets falls into the pooled entry."
+el <- rv_elig()
+if (is.null(el)) cat("[REVIEW: the eligibility check, from `data/paper/regulation_f_eligibility.csv`]{.gap}") else {
+  st <- c("eligible (regional dex)", "eligible (Other Eligible list)", "not eligible", "not a species name")
+  lab <- c("In one of the three Pokédexes", "On the list of other eligible Pokémon", "Not allowed", "Not a species name")
+  sm <- t(sapply(st, function(x) { k <- el$status == x; c(sum(k), sum(el$training_slots[k]), sum(el$pooled_valid[k]), sum(el$pooled_test[k])) }))
+  knitr::kable(data.frame(Names = lab, Count = f_big(sm[, 1]), `Training slots` = f_big(sm[, 2]),
+                          `Pooled validation slots` = f_big(sm[, 3]), `Pooled test slots` = f_big(sm[, 4]), check.names = FALSE,
+                          row.names = NULL),
+               format = "pipe", align = "lrrrr")
+}
+```
+
+```{r}
+#| label: tbl-s-ineligible
+#| results: asis
+#| tbl-cap: "Species in the logs that the official Regulation F rules do not allow, with the number of times each appears on a sheet in each part of the split. Each is on fewer than 100 training sheets, so all of its slots are mapped to the pooled entry and the validation and test counts are complete."
+if (!is.null(el)) {
+  ne <- el[el$status == "not eligible", ]; ne <- ne[order(-(ne$training_slots + ne$pooled_valid + ne$pooled_test), ne$species), ]
+  knitr::kable(data.frame(Species = ne$species, Training = ne$training_slots, Validation = ne$pooled_valid, Test = ne$pooled_test, check.names = FALSE),
+               format = "pipe", align = "lrrr")
+}
+```
+
+**Sheets.** @tbl-s-sheets counts, in each part of the split, the sheets with a pooled member, with two or more, with a species that the official rules do not allow, with a name that is not a species name, with two forms of one species (two names that share a base species in the battle logs) and with a form that the rules do not name. Sheets with two or more pooled members stay in, because two different rare species that are both allowed share the pooled entry, so two pooled members need not break a rule. @tbl-s-exclusion gives the test metrics of the evaluated model refitted without set A, the games in which a sheet lists a species the rules do not allow, a name that is not a species name or two forms of one species, or which list one of the kept rule clauses, and refitted again without set B, set A and the games with a form that the rules do not name. Set B is the stress test described above, not an equally plausible reading of the rules.
+
+```{r}
+#| label: tbl-s-sheets
+#| results: asis
+#| tbl-cap: "Sheets with pooled, excluded or repeated species, by part of the split: sheets with a pooled member, with two or more, with a species the rules do not allow, with a name that is not a species name, with two forms of one species, and with a form that the rules do not name."
+sc <- fu("sheet_checks_official")
+if (is.null(sc)) cat(fu_gap("the sheet counts", "sheet_checks_official")) else {
+  sc <- sc[order(match(sc$split, c("train", "training", "valid", "validation", "test"))), ]
+  knitr::kable(data.frame(Split = cap1(sc$split), Sheets = f_big(sc$sheets), Pooled = f_big(sc$with_a_pooled_member),
+                          `Pooled, 2+` = f_big(sc$with_two_or_more_pooled), `Not allowed` = f_big(sc$with_an_ineligible_species),
+                          `Not a species` = f_big(sc$with_a_name_that_is_not_a_species),
+                          `Two forms` = f_big(sc$with_two_forms_of_one_species),
+                          `Form not named` = if (is.null(sc$with_a_regional_form_not_named)) "" else f_big(sc$with_a_regional_form_not_named),
+                          check.names = FALSE),
+               format = "pipe", align = "lrrrrrrr")
+}
+```
+
+```{r}
+#| label: tbl-s-exclusion
+#| results: asis
+#| tbl-cap: "Test metrics of the evaluated model and of refits without the set-aside games, on all test games and on the test games that were not set aside. Set A: games with a sheet that lists a species the rules do not allow, a name that is not a species name or two forms of one species, and games that list a kept rule clause. Set B, a stress test: set A and the games with a form that the rules do not name."
+ex <- fu("exclusion_refit_official")
+if (is.null(ex)) cat(fu_gap("the exclusion refit", "exclusion_refit_official")) else {
+  if (is.null(ex$set_aside)) stop("exclusion_refit_official.csv has no set_aside column; rerun scripts/followup_checks.R")
+  ex$set <- c("A", "B")[match(ex$set_aside, c(fu_set1, fu_set2))]
+  if (anyNA(ex$set)) stop("exclusion_refit_official.csv has a set_aside label that is neither set A nor set B: ",
+                          paste(unique(ex$set_aside[is.na(ex$set)]), collapse = "; "))
+  for (k in c("A", "B")) for (fit in c("paper's refit", "refit without the set-aside games")) for (tg_ in c("all", "without the set-aside games"))
+    if (sum(ex$set == k & ex$fit == fit & ex$test_games == tg_) != 1)
+      stop("exclusion_refit_official.csv needs one row for set ", k, ", ", fit, ", test games: ", tg_)
+  ex <- ex[!(ex$fit == "paper's refit" & ex$test_games == "all" & ex$set == "B"), ]          # the same row as for set A
+  ex <- ex[order(ex$test_games != "all", ex$fit != "paper's refit", ex$set), ]
+  knitr::kable(data.frame(Fit = ifelse(ex$fit == "paper's refit", "Paper's refit", paste("Refit without set", ex$set)),
+                          `Test games` = ifelse(ex$test_games == "all", "All", paste("Not in set", ex$set)), Games = f_big(ex$games),
+                          `Log-loss` = f_num(ex$log_loss, 5), Accuracy = f_pct(ex$accuracy), `Calibration slope` = f_num(ex$calibration_slope, 3),
+                          check.names = FALSE),
+               format = "pipe", align = "llrrrr")
+}
+```
+
+**Subsets of the test games.** @tbl-s-subsets gives the test log-loss of the Firth strengths-only and full models in subsets of the test games, and the full model's advantage with a 90% interval from resampling whole sets.
+
+```{r}
+#| label: tbl-s-subsets
+#| results: asis
+#| tbl-cap: !expr paste0("Test log-loss by subset. The advantage is the Firth strengths-only model's log-loss minus the full model's. The intervals come from 500 resamples of whole sets in each subset", if (!is.null(rv("test_differences_by_series"))) ", except in the row for all test games, which repeats the interval of Section 7.2, from 2,000 resamples" else "", ".")
+ts <- rv("test_subsets")
+if (is.null(ts)) cat(rv_gap("the test subsets", "test_subsets")) else {
+  ts <- ts[!is.na(ts$full_log_loss), ]
+  td <- rv("test_differences_by_series")                     # the main text's interval for all test games (2,000 resamples)
+  if (!is.null(td) && any(ts$subset == "all test games")) {
+    so <- td[td$compared_with == "strengths_only", ]
+    stopifnot(abs(so$mean - ts$full_lower_log_loss_by[ts$subset == "all test games"]) < 1e-9)
+    ts[ts$subset == "all test games", c("lower", "upper")] <- so[, c("lower", "upper")]
+  }
+  knitr::kable(data.frame(Subset = ts$subset, Games = f_big(ts$games), `Firth strengths only` = f_num(ts$strengths_log_loss, 4),
+                          `Full model` = f_num(ts$full_log_loss, 4), Advantage = f_num(ts$full_lower_log_loss_by, 4),
+                          `90% interval` = paste0(f_num(ts$lower, 4), "\u2013", f_num(ts$upper, 4)), check.names = FALSE),
+               format = "pipe", align = "lrrrrr")
+}
+```
+
+**Test games after Regulation F's official period.** @tbl-s-period gives the test log-loss of the Firth strengths-only and full models in the test games played up to 31 March 2026, the last day of Regulation F in the Video Game Championships, which ended at 23:59 UTC [@vgchandbook2026, sec. 2.2; @pokemon2025], and in those played after it, by the battle's start time or, where the logs lack it, the upload time. Some national championships in Asia used Regulation F in April and May [@victoryroad2026]. The periods are split at 00:00 UTC on 1 April 2026, the start that the handbook gives for Regulation I [@vgchandbook2026, sec. 2.2].
+
+```{r}
+#| label: tbl-s-period
+#| results: asis
+#| tbl-cap: "Test log-loss before and after 31 March 2026. The advantage is the Firth strengths-only model's log-loss minus the full model's."
+tp <- fu("test_by_period")
+if (is.null(tp)) cat(fu_gap("the test games by period", "test_by_period")) else {
+  tp <- tp[!is.na(tp$full_log_loss), ]
+  knitr::kable(data.frame(Period = cap1(tp$period), Games = f_big(tp$games), `Firth strengths only` = f_num(tp$strengths_log_loss, 4),
+                          `Full model` = f_num(tp$full_log_loss, 4), Advantage = f_num(tp$full_lower_log_loss_by, 4),
+                          `90% interval` = paste0(f_num(tp$lower, 4), "\u2013", f_num(tp$upper, 4)), check.names = FALSE),
+               format = "pipe", align = "lrrrrr")
+}
+```
+
+The two periods also differ in format, so @tbl-s-period-format splits each by format. Its advantages are computed from the per-game test file, with 90% intervals from 2,000 resamples of whole sets. `r tg_period_text()`
+
+```{r}
+#| label: tbl-s-period-format
+#| results: asis
+#| tbl-cap: "The full model's advantage over the Firth strengths-only model in the test games, by period and format. The advantage is the Firth strengths-only model's log-loss minus the full model's; the period is that of the battle's start time or, where the logs lack it, the upload time."
+fp <- tg_format_period()
+if (is.null(fp)) cat(fu_gap("the test games by format and period", "test_games")) else {
+  knitr::kable(data.frame(Period = cap1(fp$period), Format = cap1(fp$format), Games = f_big(fp$games), Advantage = f_num(fp$mean, 4),
+                          `90% interval` = paste0(f_num(fp$lower, 4), "\u2013", f_num(fp$upper, 4)), check.names = FALSE, row.names = NULL),
+               format = "pipe", align = "llrrr")
+}
+```
+
+**Ratings.** @tbl-s-ratings gives the test metrics of logistic regressions fitted to the validation games on the rating difference (per 100 points), the Firth strengths-only and full models' log-odds, or both, on the test games where both players' ratings before the game are recorded.
+
+```{r}
+#| label: tbl-s-ratings
+#| results: asis
+#| tbl-cap: "Test metrics with and without the players' rating difference, on the test games with both ratings. Each logistic regression was fitted to the validation games with both ratings, using the predicted log-odds of the fits to the training games alone, whose penalties had been chosen on the validation games; on the test games the predicted log-odds come from the refits on the training and validation games. A descriptive comparison of predictors."
+rm_ <- fu("rating_test_metrics")
+if (is.null(rm_)) cat(fu_gap("the rating comparison", "rating_test_metrics")) else {
+  knitr::kable(data.frame(Model = cap1(rm_$model), Games = f_big(rm_$games), `Log-loss` = f_num(rm_$log_loss, 4),
+                          Accuracy = f_pct(rm_$accuracy), `Calibration slope` = f_num(rm_$calibration_slope, 2), check.names = FALSE),
+               format = "pipe", align = "lrrrr")
+}
+```
+
+**Separately tuned models with fewer blocks.** @tbl-s-nested gives the penalties that the validation games selected for each model and its test metrics.
+
+```{r}
+#| label: tbl-s-nested
+#| results: asis
+#| tbl-cap: "Ridge models with fewer blocks, each tuned on its own over the grids of Section 4.4 and refitted on the training and validation games."
+nt <- rv("nested_test")
+if (is.null(nt)) cat(rv_gap("the separately tuned models", "nested_test")) else {
+  fp <- function(x) ifelse(is.na(x), "\u2013", formatC(x, format = "fg"))
+  knitr::kable(data.frame(Model = ifelse(nt$model == "strengths only", "Ridge strengths only", cap1(nt$model)), Penalties = paste(fp(nt$penalty_strengths), fp(nt$penalty_teammates), fp(nt$penalty_matchups), sep = " / "),
+                          `Validation log-loss` = f_num(nt$valid_log_loss, 4), `Test log-loss` = f_num(nt$log_loss, 4),
+                          `Calibration slope` = f_num(nt$calibration_slope, 2), check.names = FALSE),
+               format = "pipe", align = "lrrrr")
+}
+```
+
+**Held-out completions.** We hid one or three members, chosen at random, of up to 5,000 sheets drawn at random from the test games (sheets with two pooled members left out), and computed the probability that each completion rule gives the hidden members, summed over the orders in which they could be drawn. The tool's rule is that of Section 5.4. Usage alone draws by usage among all entries not on the sheet. The co-occurrence rule draws each species with probability proportional to the average, over the members already on the sheet, of the share of that member's training sheets that also held the species, smoothed toward usage with ten pseudo-sheets; the smoothing was fixed in advance and not tuned. @tbl-s-completion gives the share of sheets on which a rule gives the hidden members probability zero, the mean log probability on the sheets where every rule gives them positive probability, and, with one member hidden, how often it was the rule's most likely species or among its ten most likely.
+
+```{r}
+#| label: tbl-s-completion
+#| results: asis
+#| tbl-cap: "How well three completion rules predict hidden members of test sheets. A rule that gives the hidden members probability zero on any sheet has a mean log probability of minus infinity over all sheets, so the mean log probability is given only on the sheets where every rule gives them positive probability, a comparison restricted to that common support. The two hit rates are over all sheets."
+cc <- rv("completion_check")
+if (is.null(cc)) cat(rv_gap("the held-out completions", "completion_check")) else {
+  cap1 <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
+  knitr::kable(data.frame(`Members hidden` = cc$hidden_members, Rule = cap1(cc$rule), Sheets = f_big(cc$sheets),
+                          `Probability zero` = f_pct(cc$share_with_zero_probability, 2),
+                          `Sheets compared` = f_big(cc$sheets_where_every_rule_is_positive),
+                          `Mean log probability` = f_num(cc$mean_log_score_there, 2),
+                          `Most likely` = ifelse(is.na(cc$top1_hit), "", f_pct(cc$top1_hit)),
+                          `Among ten most likely` = ifelse(is.na(cc$top10_hit), "", f_pct(cc$top10_hit)), check.names = FALSE),
+               format = "pipe", align = "clrrrrrr")
+}
+```
+
+**Exact posterior standard deviations.** Section 4.5 of the main text bounds every Laplace posterior standard deviation by the corresponding prior one. @tbl-s-exact-sd compares, block by block, the prior bound, the exact Laplace standard deviations and the sample standard deviations of single terms. `r th_sd_supp_text()`
+
+```{r}
+#| label: tbl-s-exact-sd
+#| results: asis
+#| tbl-cap: "Standard deviations of single terms, by block. Terms: all terms of the block; Held at 0: terms that the constraints hold at zero, whose standard deviations are zero; Bound: the prior bound $1/\\sqrt{n\\rho_k}$. The other columns cover the terms not held at zero. Exact SD: the range of their exact Laplace standard deviations; Draw SD: the range of their sample standard deviations from the 1,000 draws; Above: those whose exact standard deviation exceeds their own prior standard deviation; Ratio: the mean (standard deviation), over them, of the sample standard deviation divided by the exact one."
+x <- th_table_sd()
+if (is.null(x)) cat(th_gap("the exact and sample standard deviations by block", "exact_sd")) else
+  knitr::kable(x, format = "pipe", align = "lrrrrrrr")
+```
+
+**The decision between the leading candidates.** For the two picks of Section 7.5 and a first pick onto an empty team against the field, @tbl-s-decisions gives the two leading candidates, the gap between their values with its 90% interval and exact Laplace standard deviation, the share of posterior draws in which the first candidate's value exceeds the second's and in which the first ranks first among all candidates, and the share of the refits on resampled training games (Section 8 of the main text) in which it came first. `r th_swap_refit_text()` `r th_mc_text()`
+
+```{r}
+#| label: tbl-s-decisions
+#| results: asis
+#| tbl-cap: "The two leading candidates in each pick example. Pair + 1: the third member for the most common pair of Section 7.5, against the field or against the common sheet; First pick: a first pick onto an empty team. The gap is the first candidate's value minus the second's, with its 90% interval from the draws and its exact Laplace standard deviation; then the share of posterior draws in which the first beats the second and in which it ranks first among all candidates, and the share of refits on resampled training games in which it ranks first, an approximate share with a Monte Carlo standard error of up to 0.05 from 100 refits."
+x <- th_table_decisions()
+if (is.null(x)) cat(th_gap("the decisions between the two leading candidates", "example_decisions")) else
+  knitr::kable(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
+```
+
+**Usage-weighted and uniform completions as a decision.** @tbl-s-policy gives, for the same three picks, the first pick under each completion policy, the rank correlation and overlap of the two orders, and the value given up, judged by each policy's own value, by taking the other policy's first pick, with a 90% interval from the draws.
+
+```{r}
+#| label: tbl-s-policy
+#| results: asis
+#| tbl-cap: "First picks under usage-weighted and uniform completions, and the value in log-odds given up by taking the other policy's first pick, judged by each policy's own value, with 90% intervals from the posterior draws. Column labels as in @tbl-s-decisions."
+x <- th_table_policy()
+if (is.null(x)) cat(th_gap("the comparison of completion policies", "completion_policy")) else
+  knitr::kable(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
+```
+
+**Completions that use the pooled entry.** @tbl-s-pooled gives the share of the candidate's completions in which the pooled entry fills an open slot, and the first pick and overlap of the five best candidates when each candidate's value is averaged only over its completions without a pooled member.
+
+```{r}
+#| label: tbl-s-pooled
+#| results: asis
+#| tbl-cap: "Completions on the candidate's side with a pooled member, and the picks when those completions are left out. Column labels as in @tbl-s-decisions."
+x <- th_table_pool()
+if (is.null(x)) cat(th_gap("the completions that use the pooled entry", "pooled_completions")) else
+  knitr::kable(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
+```
+
+**Games that share a player.** @tbl-s-dependence gives the mean advantage of the full model over each baseline on the test games, the per-game log-loss difference, with three standard errors: one that treats games as independent, one that treats whole sets as independent, and the dyadic cluster-robust standard error of @aronow2015, which lets any two games that share a player be correlated. `r th_players_text()`
+
+```{r}
+#| label: tbl-s-dependence
+#| results: asis
+#| tbl-cap: "The full model's advantage in test log-loss over each baseline (the baseline's log-loss minus the full model's), with three standard errors. Games: games independent; Sets: whole sets independent; Players: any two games that share a player may be correlated. All three concern the fixed test predictions, not the uncertainty of the fitted picks."
+x <- th_table_dep()
+if (is.null(x)) cat(th_gap("the standard errors that allow for shared players", "test_differences_by_player")) else
+  knitr::kable(x, format = "pipe", align = "lrrrr")
+```
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

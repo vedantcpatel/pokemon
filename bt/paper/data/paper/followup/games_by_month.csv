@@ -1,0 +1,11 @@
+split,month,games
+training,2025-11,19421
+training,2025-12,38428
+training,2026-01,71044
+training,2026-02,37043
+validation,2026-02,27418
+test,2026-03,34532
+validation,2026-03,8140
+test,2026-04,685
+test,2026-05,290
+test,2026-06,51

@@ -1,0 +1,4 @@
+split,sheets,with_a_pooled_member,with_two_or_more_pooled,with_an_ineligible_species,with_a_name_that_is_not_a_species,with_two_forms_of_one_species,with_a_regional_form_not_named,base_species_missing,ineligible_list
+test,71116,3731,810,61,3,0,6893,0,official Regulation F rules
+training,331872,7432,1685,73,55,0,35590,0,official Regulation F rules
+validation,71116,2981,664,32,1,0,6179,0,official Regulation F rules

@@ -1,0 +1,4 @@
+"model","valid_log_loss","calibration_slope","slope_teammates","slope_matchups","minutes_full_firth"
+"Firth, strengths only",0.673416927920572,0.963212324262248,NA,NA,NA
+"Firth, all three blocks",0.68818983213479,0.542652225032136,0.247785063169323,0.341733199508402,7.59068500598272
+"Ridge, all three blocks (selected penalties)",0.671232677945787,0.969542625409821,0.978758960421229,0.952417204272102,NA

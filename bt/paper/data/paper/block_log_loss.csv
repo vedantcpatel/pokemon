@@ -1,0 +1,11 @@
+games,model,log_loss
+validation,coin flip,0.6931471805599453
+validation,strength part,0.6898035373461221
+validation,strength + teammate parts,0.685094655483022
+validation,strength + matchup parts,0.6881400160168031
+validation,all three parts,0.6830336563066508
+test,coin flip,0.6931471805599453
+test,strength part,0.6882501991350078
+test,strength + teammate parts,0.6839687846992362
+test,strength + matchup parts,0.6870778618251604
+test,all three parts,0.6822978337934047
