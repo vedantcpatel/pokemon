@@ -1,7 +1,4 @@
-# Raw Showdown battle logs (data/raw/*.json, 6.8 GB) are NOT committed: fetch them with
-# scripts/download_data.py. They are git-ignored.
-# Legacy pipeline CSVs and EDA summary CSVs were committed via LFS in the first version of the project.
-data/legacy/*.csv filter=lfs diff=lfs merge=lfs -text
-outputs/**/*.csv filter=lfs diff=lfs merge=lfs -text
-# Everything else (reference tables, test fixtures) is plain text.
-tests/fixtures/** -filter -diff -merge text
+# Raw Showdown battle logs (data/raw/*.json, 6.8 GB) are not committed: fetch them with
+# `python -m vgcparse download`. They are git-ignored.
+# Reference tables and test fixtures are plain text.
+shared/tests/fixtures/** -filter -diff -merge text

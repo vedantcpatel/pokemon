@@ -8,4 +8,4 @@ python -m vgcdata bt --unit species      --team brought --out data/bt/species_br
 
 Each variant has one folder per regulation (`2024regg`, `2025regi`, …; Bo1 + Bo3 pooled) with
 `matches.parquet`, `design_long.parquet`, `design.npz` + `columns.json`, `units.parquet`,
-`pairs.parquet`, `_manifest.json`. Format details and an R loader are in `docs/bradley-terry-notes.md`.
+`pairs.parquet`, `_manifest.json`. Format details and an R loader are in `shared/docs/bradley-terry-notes.md`.

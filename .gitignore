@@ -2,6 +2,7 @@
 .Rproj.user
 .Rhistory
 .RData
+.RDataTmp*
 .Ruserdata
 
 # Python
@@ -21,8 +22,8 @@ data/csv/
 data/bt/*
 !data/bt/README.md
 
-# Rendered notebooks and their figures/tables (re-render from the .qmd files); the PDF of
-# analysis/nn_results.qmd is kept so the results can be read without rendering
+# Model outputs (nn/outputs/) and rendered notebooks with their figures/tables (re-render from the .qmd
+# files); the PDF of nn/analysis/nn_results.qmd is kept so the results can be read without rendering
 outputs/
 *.html
 *_files/
@@ -34,14 +35,14 @@ Thumbs.db
 # Git bundles used to hand commits between machines
 *.bundle
 
-# node packages for calc/ (npm install inside calc/)
+# node packages for nn/calc/ (npm install inside nn/calc/)
 node_modules
 
-# Smogon statistics and dex pages (Rscript scripts/smogon_download.R smogon)
+# Smogon statistics and dex pages in nn/smogon/ (Rscript nn/scripts/smogon_download.R nn/smogon)
 smogon/
 
 # LaTeX logs from rendering the PDF
-analysis/*.log
+**/analysis/*.log
 
 # bt output
 bt/output/
