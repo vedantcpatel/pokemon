@@ -1,10 +1,19 @@
 ---
 title: "Supplementary material for \"I wanna be the very best: a paired-comparison model for team building in competitive Pokémon\""
-bibliography: references.bib
-csl: jqas-harvard.csl
+bibliography: ../references.bib
+csl: ../jqas-harvard.csl
 number-sections: true
 filters:
-  - gaps.lua
+  - ../gaps.lua
+knitr:
+  opts_knit:
+    root.dir: ".."          # code runs from the paper folder, which holds R/ and data/
+  opts_chunk:
+    dev: png
+    dpi: 300
+    fig.width: 6.5
+    fig.height: 3.2
+    fig.align: center
 execute:
   echo: false
   warning: false
@@ -20,14 +29,24 @@ format:
     colorlinks: true
     include-in-header:
       text: |
+        \usepackage{etoolbox}
+        \AtBeginEnvironment{longtable}{\singlespacing\small}
+        \makeatletter
+        % Keep a table whose rows fill less than a quarter of a page together with its caption: longtable checks only
+        % that the caption, the header and the first row fit before it starts a table on the current page.
+        \newcommand*\LTkeeptogether{\ifdim\dimexpr\ht\z@+\dp\z@\relax<0.25\textheight
+          \advance\dimen@\dimexpr\ht\z@+\dp\z@\relax\fi}
+        \patchcmd{\LT@start}{\advance\dimen@ -\pagegoal}{\LTkeeptogether\advance\dimen@ -\pagegoal}{}{\PackageWarning{paper}{longtable patch failed}}
+        \makeatother
         \renewcommand{\thesection}{S\arabic{section}}
         \renewcommand{\thetable}{S\arabic{table}}
         \renewcommand{\thefigure}{S\arabic{figure}}
         \renewcommand{\theequation}{S\arabic{equation}}
 ---
 
-<!-- Section, table and equation numbers carry an S. References to the main text ("Proposition 5.3",
-     "Equation 3", "Section 5.4") are typed by hand: check them whenever the main text is renumbered. -->
+<!-- The supplement of the medium version. Section, table, figure and equation numbers carry an S. References to the
+     main text ("Proposition 5.3", "Equation 3", "Section 5.4") are typed by hand, here and in the map `mt` below, and
+     follow the numbering of medium/manuscript.qmd: check them whenever the main text is renumbered. -->
 
 ```{r}
 #| label: setup
@@ -35,15 +54,42 @@ source("R/figures.R")
 source("R/simulation.R")
 source("R/review.R")
 source("R/third.R")                  # the checks of scripts/third_review_checks.R, or placeholders until it has run
+source("R/application.R")
+source("R/versions.R")
+app <- app_read("data/paper"); tst <- test_read("data/paper")
+# The sentences of R/review.R and R/third.R that this supplement repeats from the full version's main text refer to the
+# main text by its labels; here they become section, table and equation numbers of the medium main text.
+mt <- c("@sec-app-prediction" = "Section 7.2 of the main text", "@sec-app-examples" = "Section 7.5 of the main text",
+        "@sec-app-fit" = "Section 7.1 of the main text", "@sec-app-tool" = "Section 7.6 of the main text",
+        "@sec-blocks" = "Section 7.3 of the main text", "@sec-data" = "Section 3 of the main text",
+        "@sec-model-ident" = "Section 4.2 of the main text", "@sec-model-uncertainty" = "Section 4.5 of the main text",
+        "@sec-pick-uncertainty" = "Section 5.7 of the main text", "@sec-discussion" = "Section 8 of the main text",
+        "@tbl-prediction" = "Table 4 of the main text", "@eq-model" = "Equation 1 of the main text",
+        " (Supplementary Section S5)" = "", "; Supplementary Section S5)" = ")", "Supplementary Section S5 gives a refit" = "@tbl-s-exclusion gives a refit",
+        "Supplementary Table S7" = "@tbl-s-subsets", "the pooled entry described below" = "the pooled entry",
+        "the 13 rule clauses kept below" = "the 13 rule clauses of Section S4")
+sx <- function(x) xref(x, mt)
+# the simulation helpers of the full version's Section 6, for the paragraphs repeated in Section S3
+ff <- function(s, which, col = "valid_log_loss", d = 3) {
+  f <- read.csv(file.path("data/simulation/firth", paste0(s, ".csv")), check.names = FALSE)
+  formatC(f[[col]][f$model == c(strengths = "Firth, strengths only", all = "Firth, all three blocks")[[which]]], format = "f", digits = d)
+}
+rr <- function(s) {
+  b <- read.csv(file.path("data/simulation", paste0(s, "_tuned"), "block_log_loss.csv"))
+  formatC(b$valid_log_loss[b$model == "all three"], format = "f", digits = 3)
+}
+sim_fixed <- simulation_summary("data/simulation", c("strong_fine", "weak_fine", "null_fine"), "strong")
+stf <- function(s, col, d = 2) formatC(sim_fixed$table[[col]][sim_fixed$table$scenario == s], format = "f", digits = d)
 sim <- simulation_summary("data/simulation")
 rs <- replicate_summary("data/simulation/replicates")
+stv <- function(s, col, d = 2) formatC(sim$table[[col]][sim$table$scenario == s], format = "f", digits = d)
 rules <- read.csv("data/simulation/other/rules.csv")
 sci <- function(x) {                        # 1.2e-15 written as 1.2 x 10^-15
   e <- floor(log10(x)); sprintf("%.1f \\times 10^{%d}", x / 10^e, e)
 }
 ```
 
-This supplement holds material that the main text summarizes: a proof that the complete model's design has rank $S(S-2)$ and the full proof of Proposition 5.3 (@sec-s-proof), the numerical checks of Sections 4 and 5 (@sec-s-checks), further simulation results (@sec-s-sim), the rule clauses that the filtering of Section 3 treats as harmless (@sec-s-rules) and further checks on the real games (@sec-s-review), among them the exact posterior standard deviations, the decisions between the leading candidates in the pick examples, the completion policy and the dependence between games that share a player. Equations, propositions and sections without an S are those of the main text.
+This supplement holds material that the main text summarizes: a proof that the complete model's design has rank $S(S-2)$ and the full proof of Proposition 5.3 (@sec-s-proof), the numerical checks of Sections 4 and 5 (@sec-s-checks), further simulation results (@sec-s-sim), the rule clauses that the filtering of Section 3 treats as harmless (@sec-s-rules), the follow-up checks on the real games that the main text summarizes (@sec-s-review), among them the eligibility of the species in the logs, the separately tuned models with fewer blocks, the players' ratings, the exact posterior standard deviations, the decisions between the leading candidates in the pick examples, the completion policy and the dependence between games that share a player, and three further figures of the real games (@sec-s-figures). Equations, propositions, tables, figures and sections without an S are those of the main text.
 
 # Proofs {#sec-s-proof}
 
@@ -104,8 +150,9 @@ The checks below use simulated parameters and exact enumeration over all relevan
 
 ```{r}
 #| label: tbl-rank
+#| results: asis
 #| tbl-cap: "Rank of the design over all games between six-member sheets, with every pair present."
-knitr::kable(data.frame(
+kable_fit(data.frame(
   `Species, S` = rk$S, Games = format(rk$games, big.mark = ","), `Raw parameters, S²` = rk$raw_parameters,
   `Rank, raw design` = rk$raw_rank, `S(S - 2)` = rk$S_times_S_minus_2,
   `Rank, constrained design` = rk$constrained_rank, check.names = FALSE),
@@ -130,17 +177,24 @@ These checks complement Section 6 of the main text.
 
 **Penalties, fit by fit.** On the games of the strong scenario the finer grid selected $3 \times 10^{-3}$ for both pair blocks in every set of games; the coarser grid of Section 6.1 does not contain that value. `r coarse_text(rs)` `r coarse_wn_text(rs)` For the strengths, the validation games selected $\rho_\beta$ = `r rep_pen_list(rs, "strong", "penalty_main")` in the strong scenario; `r rep_pen_list(rs, "weak", "penalty_main")` in the weak one; and `r rep_pen_list(rs, "null", "penalty_main")` with no pair effects. Under the prior of Section 4.5, strengths with standard deviation $\sigma_\beta$ correspond roughly to a coordinate scale of $\rho_\beta = 1/(n\sigma_\beta^2)$, which is $3.8 \times 10^{-4}$ for the strong scenario ($n = 42{,}000$ training games) and $6.6 \times 10^{-4}$ for the other two ($n = 105{,}000$). Every species in the original sets of games appears on at least 596 training sheets, so these worlds lack the very rare species for which the strength penalty matters most (Section 4.4).
 
+**Choosing the strength penalty.** On the original set of games, choosing $\rho_\beta$ on the validation games rather than fixing it at $10^{-4}$ left coverage and the rank correlations almost unchanged (coverage `r stf("strong_fine", "coverage")`, `r stf("weak_fine", "coverage")` and `r stf("null_fine", "coverage")` with it fixed, against `r stv("strong_tuned", "coverage")`, `r stv("weak_tuned", "coverage")` and `r stv("null_tuned", "coverage")`), lowered the regret of the top pick with weak pair effects from `r stf("weak_fine", "regret_tool", 3)` to `r stv("weak_tuned", "regret_tool", 3)`, and removed most of the overrating of searched-for teams (below).
+
+**Searched-for teams are rated closely.** Averaged over the sets of games, the ten best teams found by the beam search of Section 5.8 were predicted to win `r rep_val(rs, "weak", "built_pred", 3)` of their games against the field and truly won `r rep_val(rs, "weak", "built_true", 3)` with weak pair effects, and `r rep_val(rs, "null", "built_pred", 3)` against `r rep_val(rs, "null", "built_true", 3)` with none, slightly overrated, as the optimizer's curse predicts [@smith2006]. With strong pair effects they were underrated (`r rep_val(rs, "strong", "built_pred", 3)` predicted, `r rep_val(rs, "strong", "built_true", 3)` true), and with the coarser grid a little more (`r rep_val(rs, "strongcoarse", "built_pred", 3)` and `r rep_val(rs, "strongcoarse", "built_true", 3)`), as for the top pick. On the original set of games, with the strength penalty fixed at $10^{-4}$, the same searches overrated their best teams by about two percentage points (`r stf("weak_fine", "built_pred", 3)` predicted against `r stf("weak_fine", "built_true", 3)` true with weak pair effects, `r stf("null_fine", "built_pred", 3)` against `r stf("null_fine", "built_true", 3)` with none), against `r stv("weak_tuned", "built_pred", 3)` and `r stv("weak_tuned", "built_true", 3)`, and `r stv("null_tuned", "built_pred", 3)` and `r stv("null_tuned", "built_true", 3)`, with it chosen on the validation games. On the same games, teams taken at random from the training sheets showed no such bias: with weak pair effects their mean predicted and true win probabilities were `r stv("weak_tuned", "random_pred", 3)` and `r stv("weak_tuned", "random_true", 3)`, with correlation `r stv("weak_tuned", "random_cor")` and interval coverage `r stv("weak_tuned", "random_cover")`.
+
+**Without a tuned penalty the pair terms overfit.** On the original set of games, the model with all three blocks was also fitted to the training games with the bias-reduced estimator of @firth1993 and no ridge penalty, the method of the Firth strengths-only model of Section 7.2. It predicted the validation games worse than the strengths alone, with log-loss `r ff("strong", "all")` against `r ff("strong", "strengths")` in the strong scenario and `r ff("weak", "all")` against `r ff("weak", "strengths")` in the weak one and calibration slopes of `r ff("strong", "all", "calibration_slope", 2)` and `r ff("weak", "all", "calibration_slope", 2)`, while the ridge fits reached `r rr("strong")` and `r rr("weak")`. This compares these two estimators on these worlds; it is not a comparison of maximum likelihood with penalization in general.
+
 **The top pick, set by set.** @tbl-s-misses gives, for each simulated set of games, the coverage over all candidates and, out of the `r sim$n_situations` situations, how often the top pick's 90% interval contained its true value, lay wholly below it or lay wholly above it. The last world repeats the strong one with the coarser grid for the pair penalties of Section 6.1.
 
 ```{r}
 #| label: tbl-s-misses
+#| results: asis
 #| tbl-cap: "Coverage over all candidates and the top pick's interval, by simulated set of games. Below: the interval lay wholly below the true value, so the value was understated; above: wholly above it."
 mi <- rep_miss(rs)$per_fit
 cv <- rs$fits[, c("scenario", "replicate", "coverage")]
 mi <- merge(mi, cv, by = c("scenario", "replicate"))
 wl <- c(strong = "Strong pair effects", weak = "Weak pair effects", null = "No pair effects", strongcoarse = "Strong, coarser grid")
 mi <- mi[order(match(mi$scenario, names(wl)), mi$replicate), ]
-knitr::kable(data.frame(World = wl[mi$scenario], `Set of games` = mi$replicate + 1, `Coverage, all candidates` = f_pct(mi$coverage),
+kable_fit(data.frame(World = wl[mi$scenario], `Set of games` = mi$replicate + 1, `Coverage, all candidates` = f_pct(mi$coverage),
                         `Top pick inside` = mi$inside, Below = mi$below, Above = mi$above, check.names = FALSE, row.names = NULL),
              format = "pipe", align = "lrrrrr")
 ```
@@ -167,7 +221,7 @@ A game is kept if every nonstandard rule it lists is one of these.
 
 # Further checks on the real games {#sec-s-review}
 
-These checks answer questions raised after the test games had been scored, so they are follow-up analyses of the same games. They come from `scripts/review_checks.R`, `scripts/followup_checks.R` and `scripts/third_review_checks.R`, which write only counts, summaries and per-game rows without identifiers, and from `scripts/regulation_f_eligibility.R`, which reads only species names.
+These checks answer questions raised after the test games had been scored, so they are follow-up analyses of the same games; the main text summarizes each in a sentence or two, and this section gives the tables behind them. They come from `scripts/review_checks.R`, `scripts/followup_checks.R` and `scripts/third_review_checks.R`, which write only counts, summaries and per-game rows without identifiers, and from `scripts/regulation_f_eligibility.R`, which reads only species names.
 
 **Species names and the official rules.** Regulation F allows the species of the Paldea Pokédex, No. 001–398; the Kitakami Pokédex, No. 001–200; the Blueberry Pokédex, No. 001–239, 241 and 242; and 62 other listed Pokémon and forms [@pokemonregf]. `scripts/regulation_f_eligibility.R` applies this rule to every name in the species column of the modeled games, with the regional Pokédex numbers taken from PokeAPI's data [@pokeapi]. In those data the excluded numbers are Paldea 399 and 400, Koraidon and Miraidon, and Blueberry 240 and 243, Terapagos and Pecharunt; the Blueberry numbers agree with a second list [@pokemondb2026]. `r elig_forms_text()` @tbl-s-eligibility counts the names by outcome, and @tbl-s-ineligible lists the species that the rules do not allow.
 
@@ -180,7 +234,7 @@ if (is.null(el)) cat("[REVIEW: the eligibility check, from `data/paper/regulatio
   st <- c("eligible (regional dex)", "eligible (Other Eligible list)", "not eligible", "not a species name")
   lab <- c("In one of the three Pokédexes", "On the list of other eligible Pokémon", "Not allowed", "Not a species name")
   sm <- t(sapply(st, function(x) { k <- el$status == x; c(sum(k), sum(el$training_slots[k]), sum(el$pooled_valid[k]), sum(el$pooled_test[k])) }))
-  knitr::kable(data.frame(Names = lab, Count = f_big(sm[, 1]), `Training slots` = f_big(sm[, 2]),
+  kable_fit(data.frame(Names = lab, Count = f_big(sm[, 1]), `Training slots` = f_big(sm[, 2]),
                           `Pooled validation slots` = f_big(sm[, 3]), `Pooled test slots` = f_big(sm[, 4]), check.names = FALSE,
                           row.names = NULL),
                format = "pipe", align = "lrrrr")
@@ -193,7 +247,7 @@ if (is.null(el)) cat("[REVIEW: the eligibility check, from `data/paper/regulatio
 #| tbl-cap: "Species in the logs that the official Regulation F rules do not allow, with the number of times each appears on a sheet in each part of the split. Each is on fewer than 100 training sheets, so all of its slots are mapped to the pooled entry and the validation and test counts are complete."
 if (!is.null(el)) {
   ne <- el[el$status == "not eligible", ]; ne <- ne[order(-(ne$training_slots + ne$pooled_valid + ne$pooled_test), ne$species), ]
-  knitr::kable(data.frame(Species = ne$species, Training = ne$training_slots, Validation = ne$pooled_valid, Test = ne$pooled_test, check.names = FALSE),
+  kable_fit(data.frame(Species = ne$species, Training = ne$training_slots, Validation = ne$pooled_valid, Test = ne$pooled_test, check.names = FALSE),
                format = "pipe", align = "lrrr")
 }
 ```
@@ -207,7 +261,7 @@ if (!is.null(el)) {
 sc <- fu("sheet_checks_official")
 if (is.null(sc)) cat(fu_gap("the sheet counts", "sheet_checks_official")) else {
   sc <- sc[order(match(sc$split, c("train", "training", "valid", "validation", "test"))), ]
-  knitr::kable(data.frame(Split = cap1(sc$split), Sheets = f_big(sc$sheets), Pooled = f_big(sc$with_a_pooled_member),
+  kable_fit(data.frame(Split = cap1(sc$split), Sheets = f_big(sc$sheets), Pooled = f_big(sc$with_a_pooled_member),
                           `Pooled, 2+` = f_big(sc$with_two_or_more_pooled), `Not allowed` = f_big(sc$with_an_ineligible_species),
                           `Not a species` = f_big(sc$with_a_name_that_is_not_a_species),
                           `Two forms` = f_big(sc$with_two_forms_of_one_species),
@@ -232,13 +286,17 @@ if (is.null(ex)) cat(fu_gap("the exclusion refit", "exclusion_refit_official")) 
       stop("exclusion_refit_official.csv needs one row for set ", k, ", ", fit, ", test games: ", tg_)
   ex <- ex[!(ex$fit == "paper's refit" & ex$test_games == "all" & ex$set == "B"), ]          # the same row as for set A
   ex <- ex[order(ex$test_games != "all", ex$fit != "paper's refit", ex$set), ]
-  knitr::kable(data.frame(Fit = ifelse(ex$fit == "paper's refit", "Paper's refit", paste("Refit without set", ex$set)),
+  kable_fit(data.frame(Fit = ifelse(ex$fit == "paper's refit", "Paper's refit", paste("Refit without set", ex$set)),
                           `Test games` = ifelse(ex$test_games == "all", "All", paste("Not in set", ex$set)), Games = f_big(ex$games),
                           `Log-loss` = f_num(ex$log_loss, 5), Accuracy = f_pct(ex$accuracy), `Calibration slope` = f_num(ex$calibration_slope, 3),
                           check.names = FALSE),
                format = "pipe", align = "llrrrr")
 }
 ```
+
+**Constraints relaxed.** `r sx(rv_free_text())`
+
+**Whole sets resampled.** Section 7.2 of the main text compares the full model with the Firth strengths-only model and with the bag of species. `r sx(rv_series_diff_text())` `r sx(tg_weight_text())`
 
 **Subsets of the test games.** @tbl-s-subsets gives the test log-loss of the Firth strengths-only and full models in subsets of the test games, and the full model's advantage with a 90% interval from resampling whole sets.
 
@@ -255,7 +313,7 @@ if (is.null(ts)) cat(rv_gap("the test subsets", "test_subsets")) else {
     stopifnot(abs(so$mean - ts$full_lower_log_loss_by[ts$subset == "all test games"]) < 1e-9)
     ts[ts$subset == "all test games", c("lower", "upper")] <- so[, c("lower", "upper")]
   }
-  knitr::kable(data.frame(Subset = ts$subset, Games = f_big(ts$games), `Firth strengths only` = f_num(ts$strengths_log_loss, 4),
+  kable_fit(data.frame(Subset = ts$subset, Games = f_big(ts$games), `Firth strengths only` = f_num(ts$strengths_log_loss, 4),
                           `Full model` = f_num(ts$full_log_loss, 4), Advantage = f_num(ts$full_lower_log_loss_by, 4),
                           `90% interval` = paste0(f_num(ts$lower, 4), "\u2013", f_num(ts$upper, 4)), check.names = FALSE),
                format = "pipe", align = "lrrrrr")
@@ -271,7 +329,7 @@ if (is.null(ts)) cat(rv_gap("the test subsets", "test_subsets")) else {
 tp <- fu("test_by_period")
 if (is.null(tp)) cat(fu_gap("the test games by period", "test_by_period")) else {
   tp <- tp[!is.na(tp$full_log_loss), ]
-  knitr::kable(data.frame(Period = cap1(tp$period), Games = f_big(tp$games), `Firth strengths only` = f_num(tp$strengths_log_loss, 4),
+  kable_fit(data.frame(Period = cap1(tp$period), Games = f_big(tp$games), `Firth strengths only` = f_num(tp$strengths_log_loss, 4),
                           `Full model` = f_num(tp$full_log_loss, 4), Advantage = f_num(tp$full_lower_log_loss_by, 4),
                           `90% interval` = paste0(f_num(tp$lower, 4), "\u2013", f_num(tp$upper, 4)), check.names = FALSE),
                format = "pipe", align = "lrrrrr")
@@ -286,7 +344,7 @@ The two periods also differ in format, so @tbl-s-period-format splits each by fo
 #| tbl-cap: "The full model's advantage over the Firth strengths-only model in the test games, by period and format. The advantage is the Firth strengths-only model's log-loss minus the full model's; the period is that of the battle's start time or, where the logs lack it, the upload time."
 fp <- tg_format_period()
 if (is.null(fp)) cat(fu_gap("the test games by format and period", "test_games")) else {
-  knitr::kable(data.frame(Period = cap1(fp$period), Format = cap1(fp$format), Games = f_big(fp$games), Advantage = f_num(fp$mean, 4),
+  kable_fit(data.frame(Period = cap1(fp$period), Format = cap1(fp$format), Games = f_big(fp$games), Advantage = f_num(fp$mean, 4),
                           `90% interval` = paste0(f_num(fp$lower, 4), "\u2013", f_num(fp$upper, 4)), check.names = FALSE, row.names = NULL),
                format = "pipe", align = "llrrr")
 }
@@ -300,7 +358,7 @@ if (is.null(fp)) cat(fu_gap("the test games by format and period", "test_games")
 #| tbl-cap: "Test metrics with and without the players' rating difference, on the test games with both ratings. Each logistic regression was fitted to the validation games with both ratings, using the predicted log-odds of the fits to the training games alone, whose penalties had been chosen on the validation games; on the test games the predicted log-odds come from the refits on the training and validation games. A descriptive comparison of predictors."
 rm_ <- fu("rating_test_metrics")
 if (is.null(rm_)) cat(fu_gap("the rating comparison", "rating_test_metrics")) else {
-  knitr::kable(data.frame(Model = cap1(rm_$model), Games = f_big(rm_$games), `Log-loss` = f_num(rm_$log_loss, 4),
+  kable_fit(data.frame(Model = cap1(rm_$model), Games = f_big(rm_$games), `Log-loss` = f_num(rm_$log_loss, 4),
                           Accuracy = f_pct(rm_$accuracy), `Calibration slope` = f_num(rm_$calibration_slope, 2), check.names = FALSE),
                format = "pipe", align = "lrrrr")
 }
@@ -315,7 +373,7 @@ if (is.null(rm_)) cat(fu_gap("the rating comparison", "rating_test_metrics")) el
 nt <- rv("nested_test")
 if (is.null(nt)) cat(rv_gap("the separately tuned models", "nested_test")) else {
   fp <- function(x) ifelse(is.na(x), "\u2013", formatC(x, format = "fg"))
-  knitr::kable(data.frame(Model = ifelse(nt$model == "strengths only", "Ridge strengths only", cap1(nt$model)), Penalties = paste(fp(nt$penalty_strengths), fp(nt$penalty_teammates), fp(nt$penalty_matchups), sep = " / "),
+  kable_fit(data.frame(Model = ifelse(nt$model == "strengths only", "Ridge strengths only", cap1(nt$model)), Penalties = paste(fp(nt$penalty_strengths), fp(nt$penalty_teammates), fp(nt$penalty_matchups), sep = " / "),
                           `Validation log-loss` = f_num(nt$valid_log_loss, 4), `Test log-loss` = f_num(nt$log_loss, 4),
                           `Calibration slope` = f_num(nt$calibration_slope, 2), check.names = FALSE),
                format = "pipe", align = "lrrrr")
@@ -331,7 +389,7 @@ if (is.null(nt)) cat(rv_gap("the separately tuned models", "nested_test")) else 
 cc <- rv("completion_check")
 if (is.null(cc)) cat(rv_gap("the held-out completions", "completion_check")) else {
   cap1 <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
-  knitr::kable(data.frame(`Members hidden` = cc$hidden_members, Rule = cap1(cc$rule), Sheets = f_big(cc$sheets),
+  kable_fit(data.frame(`Members hidden` = cc$hidden_members, Rule = cap1(cc$rule), Sheets = f_big(cc$sheets),
                           `Probability zero` = f_pct(cc$share_with_zero_probability, 2),
                           `Sheets compared` = f_big(cc$sheets_where_every_rule_is_positive),
                           `Mean log probability` = f_num(cc$mean_log_score_there, 2),
@@ -349,10 +407,12 @@ if (is.null(cc)) cat(rv_gap("the held-out completions", "completion_check")) els
 #| tbl-cap: "Standard deviations of single terms, by block. Terms: all terms of the block; Held at 0: terms that the constraints hold at zero, whose standard deviations are zero; Bound: the prior bound $1/\\sqrt{n\\rho_k}$. The other columns cover the terms not held at zero. Exact SD: the range of their exact Laplace standard deviations; Draw SD: the range of their sample standard deviations from the 1,000 draws; Above: those whose exact standard deviation exceeds their own prior standard deviation; Ratio: the mean (standard deviation), over them, of the sample standard deviation divided by the exact one."
 x <- th_table_sd()
 if (is.null(x)) cat(th_gap("the exact and sample standard deviations by block", "exact_sd")) else
-  knitr::kable(x, format = "pipe", align = "lrrrrrrr")
+  kable_fit(x, format = "pipe", align = "lrrrrrrr")
 ```
 
 **The decision between the leading candidates.** For the two picks of Section 7.5 and a first pick onto an empty team against the field, @tbl-s-decisions gives the two leading candidates, the gap between their values with its 90% interval and exact Laplace standard deviation, the share of posterior draws in which the first candidate's value exceeds the second's and in which the first ranks first among all candidates, and the share of the refits on resampled training games (Section 8 of the main text) in which it came first. `r th_swap_refit_text()` `r th_mc_text()`
+
+**Refits and the posterior.** `r sx(th_refit_text())`
 
 ```{r}
 #| label: tbl-s-decisions
@@ -360,10 +420,10 @@ if (is.null(x)) cat(th_gap("the exact and sample standard deviations by block", 
 #| tbl-cap: "The two leading candidates in each pick example. Pair + 1: the third member for the most common pair of Section 7.5, against the field or against the common sheet; First pick: a first pick onto an empty team. The gap is the first candidate's value minus the second's, with its 90% interval from the draws and its exact Laplace standard deviation; then the share of posterior draws in which the first beats the second and in which it ranks first among all candidates, and the share of refits on resampled training games in which it ranks first, an approximate share with a Monte Carlo standard error of up to 0.05 from 100 refits."
 x <- th_table_decisions()
 if (is.null(x)) cat(th_gap("the decisions between the two leading candidates", "example_decisions")) else
-  knitr::kable(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
+  kable_fit(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
 ```
 
-**Usage-weighted and uniform completions as a decision.** @tbl-s-policy gives, for the same three picks, the first pick under each completion policy, the rank correlation and overlap of the two orders, and the value given up, judged by each policy's own value, by taking the other policy's first pick, with a 90% interval from the draws.
+**Usage-weighted and uniform completions as a decision.** @tbl-s-policy gives, for the same three picks, the first pick under each completion policy, the rank correlation and overlap of the two orders, and the value given up, judged by each policy's own value, by taking the other policy's first pick, with a 90% interval from the draws. `r sx(th_policy_text())`
 
 ```{r}
 #| label: tbl-s-policy
@@ -371,7 +431,7 @@ if (is.null(x)) cat(th_gap("the decisions between the two leading candidates", "
 #| tbl-cap: "First picks under usage-weighted and uniform completions, and the value in log-odds given up by taking the other policy's first pick, judged by each policy's own value, with 90% intervals from the posterior draws. Column labels as in @tbl-s-decisions."
 x <- th_table_policy()
 if (is.null(x)) cat(th_gap("the comparison of completion policies", "completion_policy")) else
-  knitr::kable(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
+  kable_fit(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
 ```
 
 **Completions that use the pooled entry.** @tbl-s-pooled gives the share of the candidate's completions in which the pooled entry fills an open slot, and the first pick and overlap of the five best candidates when each candidate's value is averaged only over its completions without a pooled member.
@@ -382,10 +442,10 @@ if (is.null(x)) cat(th_gap("the comparison of completion policies", "completion_
 #| tbl-cap: "Completions on the candidate's side with a pooled member, and the picks when those completions are left out. Column labels as in @tbl-s-decisions."
 x <- th_table_pool()
 if (is.null(x)) cat(th_gap("the completions that use the pooled entry", "pooled_completions")) else
-  knitr::kable(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
+  kable_fit(x, format = "pipe", align = c("l", rep("r", ncol(x) - 1)))
 ```
 
-**Games that share a player.** @tbl-s-dependence gives the mean advantage of the full model over each baseline on the test games, the per-game log-loss difference, with three standard errors: one that treats games as independent, one that treats whole sets as independent, and the dyadic cluster-robust standard error of @aronow2015, which lets any two games that share a player be correlated. `r th_players_text()`
+**Games that share a player.** @tbl-s-dependence gives the mean advantage of the full model over each baseline on the test games, the per-game log-loss difference, with three standard errors: one that treats games as independent, one that treats whole sets as independent, and the dyadic cluster-robust standard error of @aronow2015, which lets any two games that share a player be correlated. `r sx(rv_recurrence_text())` `r th_players_text()` `r sx(th_dep_text())`
 
 ```{r}
 #| label: tbl-s-dependence
@@ -393,7 +453,52 @@ if (is.null(x)) cat(th_gap("the completions that use the pooled entry", "pooled_
 #| tbl-cap: "The full model's advantage in test log-loss over each baseline (the baseline's log-loss minus the full model's), with three standard errors. Games: games independent; Sets: whole sets independent; Players: any two games that share a player may be correlated. All three concern the fixed test predictions, not the uncertainty of the fitted picks."
 x <- th_table_dep()
 if (is.null(x)) cat(th_gap("the standard errors that allow for shared players", "test_differences_by_player")) else
-  knitr::kable(x, format = "pipe", align = "lrrrr")
+  kable_fit(x, format = "pipe", align = "lrrrr")
+```
+
+# Further figures of the real games {#sec-s-figures}
+
+**Usage and support.** @fig-s-data shows how usage is spread over the species and how many training games support each pair term (Section 3 of the main text).
+
+```{r}
+#| label: fig-s-data
+#| fig-cap: "(A) Share of training team sheets that include each species, in decreasing order of usage; species below the dashed line, on fewer than 100 training sheets, share the pooled entry. (B) Number of training games that support each teammate term and each matchup term, on a log scale."
+#| fig-height: 2.6
+data_figure("data/paper")
+```
+
+```{r}
+#| label: calibration-values
+#| include: false
+ext <- function(m) { b <- tst$bins[tst$bins$model == m, ]; b[c(which.min(b$bin), which.max(b$bin)), ] }
+bin_so <- ext("strengths_only"); bin_fm <- ext("full_model")
+```
+
+**Calibration on the test games.** @fig-s-calibration compares predicted and observed win rates for the Firth strengths-only model and the full model (Section 7.2 of the main text). In the lowest and highest tenths of predicted probability, the Firth strengths-only model predicted `r pct(bin_so[1, "mean_predicted"])` and `r pct(bin_so[2, "mean_predicted"])` where the first player won `r pct(bin_so[1, "observed"])` and `r pct(bin_so[2, "observed"])` of the games, while the full model predicted `r pct(bin_fm[1, "mean_predicted"])` and `r pct(bin_fm[2, "mean_predicted"])` against `r pct(bin_fm[1, "observed"])` and `r pct(bin_fm[2, "observed"])`.
+
+```{r}
+#| label: fig-s-calibration
+#| fig-cap: "Calibration on the test games: the observed share of games won by the first player against the predicted probability, in bins of predicted probability, for the Firth strengths-only model and the full model. The dashed line marks perfect calibration."
+#| fig-height: 3.4
+calibration_figure(tst)
+```
+
+```{r}
+#| label: heat-values
+#| include: false
+n_heat <- 20
+top_heat <- head(app$usage$species[order(-app$usage$training_slots)], n_heat)
+k_t <- sum(app$partners$species_i %in% top_heat & app$partners$species_j %in% top_heat)
+k_m <- sum(app$counters$species_i %in% top_heat & app$counters$species_j %in% top_heat)
+```
+
+**Pair terms among the most used species.** @fig-s-heatmap shows the teammate and matchup terms among the `r n_heat` most used species in the training games (Section 7.4 of the main text). Among them, `r k_t` of the `r choose(n_heat, 2)` pairs have a teammate term and `r if (k_m == choose(n_heat, 2)) "all" else k_m` have a matchup term.
+
+```{r}
+#| label: fig-s-heatmap
+#| fig-cap: !expr paste0("Teammate terms (A) and matchup terms (B) among the ", n_heat, " most used species in the training games, in order of usage, on the log-odds scale. Blank cells are the diagonal and pairs without a term. In (B), a cell gives the term of the row species against the column species, so the two halves are mirror images with opposite signs.")
+#| fig-height: 4.6
+heatmap_figure(app, n_heat)
 ```
 
 # References {.unnumbered}

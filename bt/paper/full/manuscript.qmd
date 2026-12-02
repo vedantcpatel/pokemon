@@ -3,17 +3,19 @@ title: "I wanna be the very best: a paired-comparison model for team building in
 abstract: |
   Which Pokémon should fill an open slot on a team? We fit a paired-comparison model with terms for species, teammate pairs and opposing pairs to 237,052 Pokémon Showdown games between open team sheets; in these games each player shows six and chooses four. Because every sheet has six members, the terms are aliased in the complete pair model: coefficients that predict every finished game equally well can rank additions to an unfinished team differently. We therefore compare candidates by a completion-averaged pick value, the expected log-odds of winning once the open slots on both sides are filled under a stated rule, relative to a typical pick; it depends on the parameters only through predictions for finished games. On 35,558 later games, the model had the lowest log-loss among the prespecified predictors, 0.6823 against 0.6878 for a strengths-only fit, and predicted 55.7% of winners, against at most 54.1%; in a follow-up comparison, a separately tuned ridge strengths-only fit scored 0.6864. Better game prediction did not identify a clear winner among close picks: in one example, the pick with the highest estimated value ranked first in only 7% of posterior draws. In replicated simulations of three fixed worlds, 90% intervals covered 93% to 95% of true values for a typical candidate, but only 74% for the top pick when pair effects were strong, mostly by understating it. A public application reports each addition's estimated value and uncertainty, for players building against an expected opponent before registering a team.
 keywords: [Bradley–Terry model, esports, identifiability, recommender systems, ridge regression]
-bibliography: references.bib
-csl: jqas-harvard.csl
+bibliography: ../references.bib
+csl: ../jqas-harvard.csl
 link-citations: true
 number-sections: true
 filters:
-  - gaps.lua
+  - ../gaps.lua
 execute:
   echo: false
   warning: false
   message: false
 knitr:
+  opts_knit:
+    root.dir: ".."          # code runs from the paper folder, which holds R/, data/ and figures/
   opts_chunk:
     dev: png
     dpi: 300
@@ -32,10 +34,18 @@ format:
     keep-tex: true
     include-in-header:
       text: |
+        \graphicspath{{../}}
         \usepackage{lineno}
         \linenumbers
         \usepackage{etoolbox}
         \AtBeginEnvironment{longtable}{\singlespacing\small}
+        \makeatletter
+        % Keep a table whose rows fill less than three quarters of a page together with its caption: longtable checks only
+        % that the caption, the header and the first row fit before it starts a table on the current page.
+        \newcommand*\LTkeeptogether{\ifdim\dimexpr\ht\z@+\dp\z@\relax<0.75\textheight
+          \advance\dimen@\dimexpr\ht\z@+\dp\z@\relax\fi}
+        \patchcmd{\LT@start}{\advance\dimen@ -\pagegoal}{\LTkeeptogether\advance\dimen@ -\pagegoal}{}{\PackageWarning{paper}{longtable patch failed}}
+        \makeatother
 ---
 
 ```{r}
@@ -376,6 +386,7 @@ For each set of games we draw `r sim$n_situations` situations, with the same des
 
 ```{r}
 #| label: tbl-simulation
+#| results: asis
 #| tbl-cap: !expr paste0("The tool against the planted truth. Each cell gives the mean over the sets of games of a scenario, with its standard error in parentheses. Each set of games contributes ", sim$n_situations, " situations with 0 to 5 known teammates and 0, 3 or 6 known opponents. Values, regret and optimism are on the log-odds scale. Log-loss is on the validation games, which also chose the penalties, for the strength part of the fitted model alone and for all three blocks. Penalties give the value selected most often and the number of sets of games that selected it, listing every value tied for most often. A standard error shown as <0.005 or <0.0005 rounds to zero at the digits shown. The last column refits the games of the strong scenario with a coarser grid for the pair blocks (@sec-sim-design).")
 scen <- c("strong", "weak", "null", "strongcoarse")
 col_lab <- c("Strong pair effects", "Weak pair effects", "No pair effects", "Strong, coarser pair grid")
@@ -398,7 +409,7 @@ rows <- rbind(
   "Penalty, matchup block" = pen_cell("penalty_cross"))
 out <- data.frame(Measure = rownames(rows), rows, check.names = FALSE, row.names = NULL)
 names(out) <- c("", col_lab)
-knitr::kable(out, format = "pipe", align = "lrrrr")
+kable_fit(out, format = "pipe", align = "lrrrr")
 ```
 
 @tbl-simulation and @fig-simulation summarize the results.
@@ -446,6 +457,7 @@ bin_so <- ext("strengths_only"); bin_fm <- ext("full_model")
 
 ```{r}
 #| label: tbl-prediction
+#| results: asis
 #| tbl-cap: !expr paste0("Prediction on the ", big(tm(tst, "full_model", "games")), " test games, from the fits on the training and validation games; the tool's refit on all games (@sec-app-tool) is not evaluated here. The calibration slope is not defined for predictors that give every game the same probability.")
 prediction_table(tst)
 ```
@@ -498,6 +510,7 @@ m_top <- do.call(rbind, lapply(app$rival_sheet, function(b) matchup_term(app, ap
 
 ```{r}
 #| label: tbl-terms
+#| results: asis
 #| tbl-cap: "The five largest teammate terms and the five largest matchup terms in absolute value, on the log-odds scale, with 90% posterior intervals. Training sheets counts the training sheets with both species of a teammate pair, or the times a training sheet with the first species of a matchup faced one with the second; the raw win rate is the share of those sheets that won."
 terms_table(app)
 ```
@@ -548,7 +561,7 @@ The tool answers the questions that players ask when they build a team, and stat
 
 **Associations, not effects of choices.** Teams are not assigned at random. Players choose their species, and stronger players may favor some species over others, so a species can look strong partly because of who uses it. Regularized plus-minus ratings in basketball have the same limitation, since coaches choose lineups [@sill2010]. A natural extension adds the difference in the players' ratings to @eq-model as a covariate, so that the terms for species and pairs are estimated among players of similar skill. `r rv_rating_text()`
 
-**Games are not independent.** The games of one best-of-three set share both players and both sheets, and a player contributes many games. @cattelan2012 reviews paired-comparison models for dependent data. Our intervals for coefficients and picks treat games as independent and may therefore be too narrow. For the comparisons on test games we also resampled whole sets (Sections [-@sec-app-prediction] and [-@sec-blocks]), which allows for dependence within a set but not for a player who recurs across sets. `r rv_recurrence_text()` Players who recur link games that share no set, a dependence that set-level resampling misses [@aronow2015]. `r th_dep_text()` Resampling test games describes how the performance of fixed predictions varies; it says nothing about the precision of the picks, which comes from the training games. `r th_refit_text()` Finally, the games are public replays uploaded to Showdown, and whether the results carry over to official events, or to games that were not uploaded, is untested.
+**Games are not independent.** The games of one best-of-three set share both players and usually both sheets, and a player contributes many games. @cattelan2012 reviews paired-comparison models for dependent data. Our intervals for coefficients and picks treat games as independent and may therefore be too narrow. For the comparisons on test games we also resampled whole sets (Sections [-@sec-app-prediction] and [-@sec-blocks]), which allows for dependence within a set but not for a player who recurs across sets. `r rv_recurrence_text()` Players who recur link games that share no set, a dependence that set-level resampling misses [@aronow2015]. `r th_dep_text()` Resampling test games describes how the performance of fixed predictions varies; it says nothing about the precision of the picks, which comes from the training games. `r th_refit_text()` Finally, the games are public replays uploaded to Showdown, and whether the results carry over to official events, or to games that were not uploaded, is untested.
 
 **Six on the sheet, four in the game.** The model sees six species on each side, but each game is played with four of them. Our teammate terms describe pairs shown on the same sheet. They can reflect how the pair plays together, which four either player chooses, and the rest of the team; the sheet model does not separate those channels, so a sheet association can be weaker or stronger than an on-field one, or of the other sign. Choices made after team preview cannot enter a predictor made before it. Players can also adapt to an opponent at team preview, where each chooses which four to bring after seeing the other's six [@angliss2026]. That choice needs a model of the four brought and of the two that lead, which this paper does not attempt.
 

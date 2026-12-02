@@ -133,7 +133,7 @@ terms_table <- function(a, n = 5) {
           do.call(rbind, lapply(seq_len(nrow(d)), function(i) row(d[i, ]))))
   }
   out <- rbind(block("teammate", "*Teammates*"), block("matchup", "*Matchups*"))
-  knitr::kable(out, format = "pipe", row.names = FALSE, align = "lrcrr")
+  kable_fit(out, format = "pipe", row.names = FALSE, align = "lrcrr")
 }
 
 # ---- @fig-heatmap: teammate (A) and matchup (B) terms among the n most used species ----
@@ -232,7 +232,7 @@ prediction_table <- function(t) {
                     `Brier score` = c(f(0.25, 4), f(m$brier, 4)), Accuracy = c("--", pct(m$accuracy)),
                     `Calibration slope` = c("--", ifelse(is.na(m$calibration_slope), "--", f(m$calibration_slope, 2))),
                     check.names = FALSE)
-  knitr::kable(out, format = "pipe", row.names = FALSE, align = "lrrrr")
+  kable_fit(out, format = "pipe", row.names = FALSE, align = "lrrrr")
 }
 
 calibration_figure <- function(t) {

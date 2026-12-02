@@ -1,0 +1,516 @@
+---
+title: "I wanna be the very best: a paired-comparison model for team building in competitive Pokémon"
+abstract: |
+  Which Pokémon should fill an open slot on a team? We fit a paired-comparison model with terms for species, teammate pairs and opposing pairs to 237,052 Pokémon Showdown games between open team sheets; in these games each player shows six and chooses four. Because every sheet has six members, the terms are aliased in the complete pair model: coefficients that predict every finished game equally well can rank additions to an unfinished team differently. We therefore compare candidates by a completion-averaged pick value, the expected log-odds of winning once the open slots on both sides are filled under a stated rule, relative to a typical pick; it depends on the parameters only through predictions for finished games. On 35,558 later games, the model had the lowest log-loss among the prespecified predictors, 0.6823 against 0.6878 for a strengths-only fit, and predicted 55.7% of winners, against at most 54.1%; in a follow-up comparison, a separately tuned ridge strengths-only fit scored 0.6864. Better game prediction did not identify a clear winner among close picks: in one example, the pick with the highest estimated value ranked first in only 7% of posterior draws. In replicated simulations of three fixed worlds, 90% intervals covered 93% to 95% of true values for a typical candidate, but only 74% for the top pick when pair effects were strong, mostly by understating it. A public application reports each addition's estimated value and uncertainty, for players building against an expected opponent before registering a team.
+keywords: [Bradley–Terry model, esports, identifiability, recommender systems, ridge regression]
+bibliography: ../references.bib
+csl: ../jqas-harvard.csl
+link-citations: true
+number-sections: true
+filters:
+  - ../gaps.lua
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_knit:
+    root.dir: ".."          # code runs from the paper folder, which holds R/, data/ and figures/
+  opts_chunk:
+    dev: png
+    dpi: 300
+    fig.width: 6.5
+    fig.height: 3.2
+    fig.align: center
+format:
+  pdf:
+    pdf-engine: pdflatex
+    documentclass: article
+    papersize: letter
+    geometry: margin=1in
+    fontsize: 12pt
+    linestretch: 2
+    colorlinks: true
+    keep-tex: true
+    include-in-header:
+      text: |
+        \graphicspath{{../}}
+        \usepackage{lineno}
+        \linenumbers
+        \usepackage{etoolbox}
+        \AtBeginEnvironment{longtable}{\singlespacing\small}
+        \makeatletter
+        % Keep a table whose rows fill less than three quarters of a page together with its caption: longtable checks only
+        % that the caption, the header and the first row fit before it starts a table on the current page.
+        \newcommand*\LTkeeptogether{\ifdim\dimexpr\ht\z@+\dp\z@\relax<0.75\textheight
+          \advance\dimen@\dimexpr\ht\z@+\dp\z@\relax\fi}
+        \patchcmd{\LT@start}{\advance\dimen@ -\pagegoal}{\LTkeeptogether\advance\dimen@ -\pagegoal}{}{\PackageWarning{paper}{longtable patch failed}}
+        \makeatother
+---
+
+<!-- The medium version: the full version (../full/) trimmed to about half its length. The section skeleton and the
+     labels are those of the full version, so the sentences written by R/review.R and R/third.R resolve; the follow-up
+     checks on the real games are summarized here by R/versions.R and given in full in Supplementary Section S5. -->
+
+```{r}
+#| label: setup
+source("R/figures.R")
+source("R/simulation.R")
+source("R/application.R")
+source("R/review.R")                 # the checks of scripts/review_checks.R, or placeholders until it has run
+source("R/third.R")                  # the checks of scripts/third_review_checks.R, or placeholders until it has run
+source("R/versions.R")               # shorter sentences for the medium and short versions
+app <- app_read("data/paper")     # Section 7: the training fit (paper_outputs.R)
+check_application(app)          # stops if a claim in the Section 7 prose no longer holds
+tst <- test_read("data/paper")  # the test games (paper_outputs.R --test)
+check_test(tst)
+sim <- simulation_summary("data/simulation")
+rs <- replicate_summary("data/simulation/replicates")   # Section 6: every set of games screened, tuned, fitted and evaluated
+rt <- function(s) rs$table[rs$table$scenario == s, ]
+check_replicates(rs)            # stops if a claim in the Section 6 prose no longer holds
+idc <- identification_check(k = 2, m = 3)
+idc_rho <- function(k, m) { d <- identification_check(k, m); cor(d$naive_1, d$naive_2, method = "spearman") }
+idc_naive_rho <- idc_rho(2, 3)
+idc_value_err <- max(abs(idc$completed_1 - idc$completed_2))
+idc_games_err <- attr(idc, "max_6v6")
+sci <- function(x) {                        # 1.2e-15 written as 1.2 x 10^-15 for the text
+  e <- floor(log10(x)); sprintf("%.1f \\times 10^{%d}", x / 10^e, e)
+}
+```
+
+**Keywords:** Bradley–Terry model; esports; identifiability; recommender systems; ridge regression
+
+
+# Introduction {#sec-intro}
+
+The Pokémon Video Game Championships (VGC) are double battles played under rules published by The Pokémon Company International [@vgchandbook2026]. Each player registers a team of four to six Pokémon, depending on the format [@vgchandbook2026, sec. 2.1], sees the opponent's team at team preview, and then chooses four of their own to bring to the game [@vgchandbook2026, sec. 4.1; @angliss2026]; in the games we study, each player shows six and chooses four, and under open team sheets sees nearly everything about the opponent's Pokémon apart from their underlying stats [@vgchandbook2026, sec. 2.5; @angliss2026]. Pokémon Showdown, an open-source battle simulator, hosts online play in these formats, and the VGC-Bench project has released more than 700,000 of its battle logs from games with open team sheets [@angliss2026].
+
+A species' worth depends on the rest of the team: it can be valuable mainly for what it lets its partners do, or for how it fares against the species it is likely to meet. The statistics that players consult, such as how often a species is used and how often teams with it win, rank species one at a time, so they cannot say which species should fill the next slot of a particular team. Players building a team ask who should join a team that is partly built, and who beats a team they expect to face. Both questions concern unfinished teams, and both call for a model with terms for pairs of species, on the same team and across teams.
+
+Such a model has a problem that is easy to miss. The data contain only finished games between sheets of exactly six members, so in the complete pair model the terms for a species and for its pairs are aliased: a species that is slightly stronger and a species that pairs slightly better with everyone predict the same result in every six-against-six game. A ranking of candidates for an open slot read from the fitted coefficients then depends on an arbitrary choice among equivalent parameterizations or, when only pairs seen often enough have terms, on which pairs were left out and on the constraints, not on evidence about the open slots. Any answer to "who should be my next pick?" has to say how the open slots will be filled.
+
+This paper makes four contributions.
+(i) We show that, when every pair has a term, six-against-six results do not determine the value of adding a species to an unfinished team as read from the coefficients, and we define a completion-averaged pick value, the expected log-odds of the finished game when the open slots on both sides are filled from a stated distribution, which depends on the parameters only through predictions for finished games (@sec-pick).
+(ii) We give an interpretable model with member strengths, teammate pairs and cross-team pairs, and show that under its constraints a ranking read from the coefficients is, up to known factors close to 1, the pick value under uniformly random completions (Sections [-@sec-model] and [-@sec-pick-uniform]).
+(iii) We attach intervals to recommendations, and measure by repeated simulation how often they cover the true values (Sections [-@sec-pick-uncertainty] and [-@sec-simulation]).
+(iv) We fit the model to Showdown games with open team sheets, test whether the pair blocks improve the prediction of held-out games, and release a public tool for team building (@sec-application). To our knowledge it is the first published model of VGC results with terms for teammates and for matchups.
+
+After related work (@sec-related) and the data (@sec-data), Sections [-@sec-model] and [-@sec-pick] set out the model and the pick value, @sec-simulation tests the method on simulated games, @sec-application applies it to Showdown games, and @sec-discussion discusses its limits.
+
+
+# Related work {#sec-related}
+
+**Paired comparisons with teams.** The Bradley–Terry model gives each competitor a strength and models the log-odds of a win as the difference of strengths [@bradley1952]; @cattelan2012 and @turner2012 review its extensions and software. @huang2006 and @huang2008 extend it to comparisons between groups; in the second, the log-odds of a win is the difference of the two teams' summed abilities, which is our model with $\Theta = 0$ and $\Delta = 0$. @li2018 add terms for pairs of teammates, as a full or a low-rank matrix, for Heroes of the Storm and Dota 2, but none for pairings across teams. Intransitive matchups need antisymmetric structure: @chen2016 model them with a blade–chest representation, and @balduzzi2018 split antisymmetric payoff matrices into transitive and cyclic parts, as we do for $\Delta$ (@sec-model-constraints) using the combinatorial Hodge theory of @jiang2011. Neural models of team outcomes, such as OptMatch [@gong2020] and NeuralAC [@gu2021], score pairs of teammates and of opponents, but their pair effects come from embeddings passed through a network rather than from coefficients with a stated meaning.
+
+**Lineups and drafting in sport and esports.** Regularized adjusted plus-minus rates basketball players by ridge regression on indicators of who is on court, with the penalty chosen by out-of-sample accuracy [@sill2010], and @clark2020 apply a Bayesian version to Dota 2. @gramacy2013 rate ice hockey players by regularized logistic regression and find "little evidence of significant player interaction effects" when they add pair terms. Lineup synergy has been measured in basketball [@maymin2013], modeled with pair, trio and lineup terms [@josephs2024] and added at the lineup level to regularized plus-minus [@grassetti2026]; none of these has terms for opponents. In esports, @semenov2017 predict Dota 2 results from the drafted heroes and @maymin2021 analyzes League of Legends. Draft recommenders suggest the next hero in multiplayer online battle arena games, by Monte Carlo tree search over a neural network's scores [@chen2018], with a hierarchical transformer [@lee2022] or with association rules mined from winning teams [@hanke2017]. They serve drafts in which the two teams pick in turn, which is close to our counter-pick question, but none splits the value of a pick into strength, synergy and counter parts or attaches an interval to it, and none asks whether that value depends on how the coefficients are parameterized.
+
+**Pokémon.** @angliss2026 introduce VGC-Bench, a benchmark for agents that play VGC, with the battle logs that we use. @carli2025 predicts which Pokémon a player leads with, @saravanan2024 predict how balance changes move a metagame, and a public analysis of ladder games fits a Bayesian logistic regression on each team's species, without synergy terms [@melondonkey2022]. @tbl-related summarizes the models closest to ours; to our knowledge, none combines member strengths with separate teammate and cross-team pair terms with interpretable coefficients, or asks whether the value of adding a member to an unfinished team is determined by the data.
+
+| Work | Member strengths | Teammate pairs | Cross-team pairs | Form |
+|:-----------------|:----------------|:--------------------|:----------------|:------------------|
+| @huang2008 | Additive | No | No | Linear |
+| @li2018 | Yes | Yes (full or low rank) | No | Linear |
+| @chen2016 | One against one | Not applicable | Yes (blade--chest) | Latent vectors |
+| @gong2020 | In features and embeddings | In embeddings | In embeddings | Neural |
+| @gu2021 | Additive | Yes (network score per pair) | Yes (network score per pair) | Neural |
+| @sill2010 | Yes | No | No | Ridge |
+| @josephs2024 | Yes | Pairs, trios, lineups | No | Ridge |
+| @grassetti2026 | Yes | Lineup level | No | Regularized linear |
+| This paper | Yes | Yes | Yes | Ridge |
+
+: Models of team outcomes compared with this paper. {#tbl-related}
+
+
+# Data {#sec-data}
+
+**Source and filtering.** We use the battle logs released with VGC-Bench [@angliss2026; @vgcdata], their Scarlet and Violet collection at revision dc95950 of 21 June 2026, and converted each log into one record per game: the format, the upload time, the two players' team sheets, how the game ended and which player won. We keep the regulation with the most games, Regulation F as used in the 2026 season, whose best-of-one and best-of-three formats (`gen9vgc2026regf` and `gen9vgc2026regfbo3`) we pool, treating each game of a set as a separate observation. Its rules allow the species of the Paldea, Kitakami and Blueberry Pokédexes and 62 other listed Pokémon and forms, none of them restricted legendary or mythical Pokémon [@vgchandbook2026, sec. 2.2.1; @pokemonregf]. Showdown's formats need not apply these rules exactly; `r cv_elig_short()` We remove games played with nonstandard rules, other than 13 common clauses that we treat as harmless (Supplementary Section S4), ties, timeouts and games without a recorded winner; a forfeit counts as a loss for the player who forfeited, and both sheets must list six different species. @tbl-data gives the number of games left after each step.
+
+**Orientation and split.** Each game is recorded from the side of the player whom Showdown lists first: $a$ is that player's sheet, $b$ the opponent's, and $y = 1$ if the first player won. The model is antisymmetric (@sec-model-def), so the orientation matters only for the check for a first-player advantage. The games are ordered by upload time: the first 70% are training games, which fit the model, the next 15% validation games, which choose the penalties, and the last 15% test games, used once, after everything else is fixed, to report prediction [@hastie2009]. The model is thus tested on a later period than it was fitted on, as a player using it would be: the training games were uploaded from 2 November 2025 to 16 February 2026 and the test games from 4 March to 12 June 2026. Regulation F was the ruleset of official tournaments from 1 December 2025 [@victoryroad2026] to 31 March 2026 [@vgchandbook2026, sec. 2.2; @pokemon2025], and `r cv_period_short()` The split is by game, so the games of one best-of-three set could fall on both sides of a boundary; `r rv_split_text()` Players recur across the three periods, so the test measures prediction for a later period of the same ladder, not for new players or for official events.
+
+**Species and pairs.** A species has its own strength if it appears on at least 100 training sheets; rarer species share one pooled entry. A teammate term needs a pair that appeared together on at least 100 training sheets, and a matchup term a pair that faced each other at least 100 times. The species list, the pairs that receive terms and the usage weights of @sec-pick-completion all come from the training games alone. Supplementary Figure S1 shows how usage is spread over the species and how many games support each pair term.
+
+| Quantity | Value |
+|:--------------------------------------------------------|----------------------:|
+| Games in the regulation | 240,665 |
+| after removing nonstandard rules | 240,636 |
+| after removing ties, timeouts and games without a winner | 237,052 |
+| with two complete sheets of six different species | 237,052 |
+| of which ended in a forfeit | 82,255 |
+| Training / validation / test games | 165,936 / 35,558 / 35,558 |
+| Distinct players, best-of-one / best-of-three games | `r big(players_in(tst, "gen9vgc2026regf"))` / `r big(players_in(tst, "gen9vgc2026regfbo3"))` |
+| Species with their own strength | 334 |
+| Share of training team slots held by pooled species | 0.53% |
+| Teammate terms (pairs together on 100 or more training sheets) | 3,072 |
+| Matchup terms (pairs opposed in 100 or more training games) | 3,931 |
+
+: The data after filtering. Players are counted by their Showdown names in the games kept; a player who played both formats is counted in each. {#tbl-data}
+
+
+# A paired-comparison model of team sheets {#sec-model}
+
+## The model {#sec-model-def}
+
+The model works with a fixed list of $S$ species: each species on at least 100 training sheets has its own entry, and all rarer species share one pooled entry (@sec-data). A team sheet is a vector $a \in \{0,1,\dots,6\}^S$ that counts the members of each listed species, so that $\mathbf{1}^\top a = 6$; every entry is 0 or 1 except the pooled one, which counts the rare species on the sheet. For sheets $a$ and $b$ we model the log-odds that $a$ beats $b$ as
+$$
+\eta(a,b) = \operatorname{logit} P(a \text{ beats } b) = \beta^\top (a-b) + \tfrac12\left(a^\top \Theta a - b^\top \Theta b\right) + a^\top \Delta b .
+$$ {#eq-model}
+Here $\beta \in \mathbb{R}^S$ holds the strengths of the species. $\Theta$ is symmetric with a zero diagonal, and its entry $\theta_{ij}$ is the teammate term of species $i$ and $j$: since $\tfrac12 a^\top \Theta a = \sum_{i<j} a_i a_j \theta_{ij}$, each of the 15 pairs of teammates on a sheet adds its term once. $\Delta$ is skew-symmetric, $\delta_{ji} = -\delta_{ij}$, and its entry $\delta_{ij}$ is the matchup term of species $i$ on the first team facing species $j$ on the second: $a^\top \Delta b$ adds one term for each of the 36 pairings across the two teams. The pair terms describe how two species do together, or against each other, beyond what their strengths say. Only pairs that pass the thresholds of @sec-data have terms; the pooled entry has a strength but no pair terms, and pairs without a term have $\theta_{ij} = 0$ or $\delta_{ij} = 0$. We call the model with a term for every pair the complete model, and the model actually fitted the thresholded model.
+
+The model is a logistic regression without an intercept, fitted like a Bradley–Terry model [@bradley1952; @agresti2013]; with $\Theta = 0$ and $\Delta = 0$ it is the additive team model of @huang2008. Because $a^\top \Delta b = -b^\top \Delta a$, the model gives $\eta(b,a) = -\eta(a,b)$, so it has no first-player term, the order effect that @davidson1977 added to the Bradley–Terry model. Pokémon Showdown orders each turn's actions by kind, priority and Speed and breaks ties at random, without reference to either player [@showdown], so the simulator gives neither seat an advantage; @sec-blocks checks the data.
+
+## Identification {#sec-model-ident}
+
+In the complete model on sheets of six different listed species, with no pooled entry, for any $u, v \in \mathbb{R}^S$ the shift
+$$
+\theta_{ij} \to \theta_{ij} + u_i + u_j, \qquad \delta_{ij} \to \delta_{ij} + v_i - v_j, \qquad \beta_i \to \beta_i - 5u_i - 6v_i
+$$ {#eq-shift}
+leaves every six-against-six prediction unchanged. Each member belongs to 5 of its team's 15 teammate pairs and faces all six opponents, so the added pair terms sum to $5u^\top a + 6v^\top a - 6v^\top b$, which the change in the strengths cancels; adding a constant to every $\beta_i$ also changes nothing. No amount of data can separate "species $i$ pairs slightly better with everyone" from "species $i$ is slightly stronger". These $2S$ invisible directions ($S$ from $u$, $S-1$ from $v$ and the constant) leave at most $S(S-2)$ of the $S^2$ raw parameters identified, and for $S \ge 8$ exactly that many (Supplementary Sections S1 and S2).
+
+We fix the parameters with the constraints
+$$
+\mathbf{1}^\top \beta = 0, \qquad \Theta \mathbf{1} = 0, \qquad \Delta \mathbf{1} = 0 ,
+$$ {#eq-constraints}
+that is, the strengths and every row of $\Theta$ and of $\Delta$ sum to zero, over the pairs that have a term. In the complete model they pick, for $S \ge 8$, exactly one member from each family of parameter sets that predict alike.
+
+The thresholded model is different. Its pairs without a term, including every pair with the pooled entry, cannot take part in the shift, so @eq-shift can change some predictions. Without the constraints, its training design has 7,338 columns and rank 7,337, the missing direction being a common shift of all strengths, which cancels from any comparison of candidates; the pair terms and the naive ranking of @sec-pick-nonid are therefore estimable, but only because some pairs have no term. The constraints remove a further 422 directions, so here they are part of the specification, restricting which predictions the model can make. We impose them throughout because they give the coefficients the meanings of @sec-model-constraints; the constrained training design has full column rank, 6,915 of 6,915 free parameters. `r cv_free_short()`
+
+## What the constraints mean {#sec-model-constraints}
+
+**They select the smallest pair terms.** The inner product of $\Theta$ with an invisible direction $U_{ij} = u_i + u_j$ is $\sum_{i<j}\theta_{ij}(u_i + u_j) = u^\top \Theta \mathbf{1}$, and likewise $\sum_{i<j}\delta_{ij}(v_i - v_j) = v^\top \Delta\mathbf{1}$. A matrix with zero row sums is therefore orthogonal to every invisible direction, so in the complete model each family of equivalent parameter sets contains exactly one member with zero row sums, the one with the smallest pair terms. Everything that can be expressed as a strength is in the strengths, and the ridge penalty of @sec-model-estimation acts only on pair structure that six-against-six results could reveal.
+
+**They keep only the cyclic part of the matchup terms.** A skew-symmetric $\Delta$ is a flow on the graph of species, which combinatorial Hodge theory splits into a gradient part, $\delta_{ij} = g_i - g_j$, that a single ranking of the species explains, and a remainder with zero net flow at every species, such as rock-paper-scissors cycles [@jiang2011]. Zero row sums say exactly that the net flow at every species is zero, so $\Delta$ keeps only the remainder; in the complete model the gradient part is an invisible direction and moves into $\beta$. A positive $\delta_{ij}$ therefore means that $i$'s team does better against $j$ than the two species' strengths say, in a way that no ranking of species could capture.
+
+**They center the teammate terms.** Zero row sums remove from $\Theta$ the additive part $u_i + u_j$, as double centering removes main effects from an interaction. A positive $\theta_{ij}$ therefore means that $i$ and $j$ do better together than either does, on an unweighted average, with the other listed species; it is a residual pair effect in this coding, not a comparison with the partners that players actually choose.
+
+**They make each strength a swap effect.**
+
+::: {#prp-swap}
+## Strengths as uniform swap effects
+Take a team that contains species $a$ and not $b$, and the same team with $a$ replaced by $b$. Average the difference in $\eta$ between the two teams over their other five members, drawn uniformly without replacement from the remaining $S-2$ entries of the species list (so that the pooled entry appears at most once), and over the opposing sheet, drawn uniformly from all six-member subsets. Under @eq-constraints the average equals $\beta_a - \beta_b$, in the complete model and in the thresholded model alike.
+:::
+
+::: {.proof}
+The difference has three parts, and the opponent's own terms cancel. The strength part is $\beta_a - \beta_b$. Each of the $S-2$ other entries is among the five teammates with probability $5/(S-2)$, so the teammate part averages to $\frac{5}{S-2}\sum_{k \ne a,b}(\theta_{ak} - \theta_{bk})$, which vanishes because zero row sums and the zero diagonal give $\sum_{k \ne a,b}\theta_{ak} = -\theta_{ab} = \sum_{k \ne a,b}\theta_{bk}$; pairs without a term contribute zero to both sums. Each species is on the opposing sheet with probability $6/S$, so the matchup part averages to $\frac{6}{S}\sum_{j}(\delta_{aj} - \delta_{bj})$, which is zero because every row of $\Delta$ sums to zero.
+:::
+
+$\beta$ is thus a main effect in a balanced design, like an effect under sum-to-zero coding in an analysis of variance. It is not the effect of the swap on the teams people actually build, which are far from uniform, and individual swap effects vary widely around the average: in a numerical example with nine species their standard deviation was 1.8 on the log-odds scale (Supplementary Section S2). The uniform completion hidden in the constraints returns in @sec-pick-uniform.
+
+## Estimation {#sec-model-estimation}
+
+We write each block's constrained parameters in an orthonormal basis of the space that satisfies @eq-constraints and estimate them by ridge-penalized logistic regression [@hoerl1970], with a penalty for each block:
+$$
+\hat c = \arg\min_c \; \frac1n \sum_{g=1}^{n} \ell\{y_g, \eta_g(c)\} + \frac12 \sum_{k \in \{\beta,\Theta,\Delta\}} \rho_k \lVert c_k \rVert^2 ,
+$$ {#eq-ridge}
+where $n$ is the number of training games, $y_g$ is 1 if the first sheet of game $g$ won, $\ell$ is the log-loss and $c_k$ holds the coordinates of block $k$. Because the bases are orthonormal, $\lVert c_k \rVert^2$ is the sum of squares of the block's strengths or pair terms, so the penalties act directly on the interpretable parameters; they differ by block because every game informs the strengths, while most pairs appear in few games. The three penalties are chosen together by log-loss on the validation games, $\rho_\beta$ from $\{1, 3, 10, 30, 100\} \times 10^{-4}$ and $\rho_\Theta$ and $\rho_\Delta$ from $\{1, 3, 10, 30, 100, 300, 1000\} \times 10^{-4}$ each, 245 combinations in all. The strength penalty matters most for the rarest species, which with little shrinkage take the most extreme strengths and head every ranking. The objective is minimized with a limited-memory quasi-Newton method, with the gradient projected onto the constrained space. With its penalty chosen by out-of-sample accuracy, ridge regression is also the estimator behind regularized adjusted plus-minus ratings [@sill2010]. After the penalties are chosen, the model is refitted on the training and validation games together, and that fit is evaluated once on the test games.
+
+## Uncertainty {#sec-model-uncertainty}
+
+Multiplying @eq-ridge by $n$ gives the negative log-likelihood plus $\sum_k \tfrac12 n\rho_k \lVert c_k\rVert^2$, which is the negative log-posterior under independent normal priors $c_k \sim N\{0, 1/(n\rho_k)\}$ on the basis coordinates [@hastie2009; @wood2011]. The ridge estimate is therefore the posterior mode, and, because the constraints tie the terms of a block together, $1/\sqrt{n\rho_k}$ is an upper bound for the prior standard deviation of every term of block $k$. We use the Laplace approximation to this posterior: a normal distribution centered at $\hat c$ whose precision is $Q = D + A$, with $D$ the diagonal prior precision ($n\rho_k$ on the diagonal of block $k$) and $A$ the Fisher information of the training games at $\hat c$, which is positive semidefinite. Since $Q - D = A$ is positive semidefinite, $l^\top Q^{-1} l \le l^\top D^{-1} l$ for any contrast $l$: no Laplace posterior standard deviation exceeds the corresponding prior one. Such intervals for penalized regressions have close to nominal coverage when averaged over the fitted function, provided the fit is not heavily over-smoothed [@marra2012], which is no guarantee for any single pick or for the top pick (@sec-simulation). The approximation is conditional on independent games, the selected penalties and the pairs with terms (@sec-discussion). We draw 1,000 coefficient vectors once and reuse them for every interval and probability in @sec-pick; a standard deviation estimated from them has a relative Monte Carlo error of about $1/\sqrt{2 \times 999} \approx 2\%$.
+
+
+# The value of a pick for an unfinished team {#sec-pick}
+
+## The naive pick score is not identified in the complete model {#sec-pick-nonid}
+
+Let $P$ be the species already on a team, with $|P| = p \le 5$, and $B$ the opposing species that are known, with $|B| = m \le 6$ (possibly none). Reading the coefficients, the obvious value of adding a candidate $c \notin P$ is the change in $\eta$ from putting $c$ on the sheet, counting only what is known:
+$$
+s(c; P, B) = \beta_c + \sum_{j \in P} \theta_{cj} + \sum_{k \in B} \delta_{ck} .
+$$ {#eq-naive}
+
+::: {#prp-nonid}
+## Non-identification
+In the complete model on sheets of six different listed species, the shift in @eq-shift leaves every six-against-six prediction unchanged, while for any two candidates $c$ and $c'$ it changes the difference of their scores by
+$$
+(p-5)(u_c - u_{c'}) + (m-6)(v_c - v_{c'}) .
+$$
+With at least two candidates, the ranking by $s$ is therefore invariant to every such shift if and only if $p = 5$ and $m = 6$.
+:::
+
+::: {.proof}
+The first claim was shown in @sec-model-ident. Under the shift, $\beta_c$ changes by $-5u_c - 6v_c$, the teammate sum by $p\,u_c + \sum_{j \in P} u_j$ and the matchup sum by $m\,v_c - \sum_{k \in B} v_k$. The total change is $(p-5)u_c + (m-6)v_c$ plus terms that do not depend on $c$. If $p < 5$ or $m < 6$, choosing $u$ or $v$ to differ between two candidates by enough reverses their order; if $p = 5$ and $m = 6$ the change is the same for every candidate.
+:::
+
+On a full sheet, the five partners and six opponents of each species offset its change in strength under the shift; on an unfinished team the offset is incomplete, and the leftover $(p-5)u_c + (m-6)v_c$ depends on the convention rather than on the data. Against the field ($m = 0$) the naive score is never identified, not even for the last open slot. @fig-identification shows the size of the effect: two parameter sets for 12 species that agree on 2,000 random six-against-six games to within $`r sci(idc_games_err)`$ rank the candidates for a two-member team against three known opponents with a Spearman correlation of only `r sprintf("%.2f", idc_naive_rho)`. In the thresholded model the naive ranking is estimable (@sec-model-ident), but what fixes it is that some pairs have no term, together with the constraints, not evidence about how the open slots will be filled; a different threshold or different constraints would fix it differently.
+
+```{r}
+#| label: fig-identification
+#| fig-cap: "Two parameter sets that give identical predictions for every six-against-six game, compared on the candidates for a two-member team against three known opponents (12 species, simulated). (A) The naive pick score of @eq-naive. (B) The completion-averaged value of @def-value, with uniform completions. Scores are centered over the candidates."
+#| fig-height: 3
+identification_figure(idc)
+```
+
+## A completion-averaged value {#sec-pick-value}
+
+Reading coefficients takes a position on the open slots silently, through the constraints; we take it explicitly. Let $\pi(\cdot \mid K)$ be a completion distribution, a distribution over the six-member sheets that contain the species in $K$ and that the tool allows (@sec-pick-completion), and let $F$ be the field, the distribution of team sheets in the reference period.
+
+::: {#def-value}
+## Completion-averaged pick value
+For a candidate $c$ that may join $P$, let $A_c \sim \pi(\cdot \mid P \cup \{c\})$ and, independently, $\tilde B \sim F$ if $B$ is empty and $\tilde B \sim \pi(\cdot \mid B)$ otherwise. Let $\mu(c) = \mathrm{E}\{\eta(A_c, \tilde B)\}$. The completion-averaged value of $c$ is
+$$
+V(c; P, B) = \mu(c) - \sum_{c'} w_{c'}\, \mu(c') ,
+$$ {#eq-value}
+the expected log-odds of the finished game relative to a usage-weighted reference pick, which we call a typical pick; the sum runs over the candidates and the weights $w_{c'}$ are their usage shares in the field, normalized to sum to one over the candidates.
+:::
+
+$V$ is on the log-odds scale, which is linear in the parameters and gives the exact split into parts of @sec-pick-parts and the closed form of @sec-pick-uniform. Averaging win probabilities instead can order candidates differently, but in the examples of @sec-app-examples the two orders are identical for the `r nrow(app$field)` best candidates in each pick example, and their rank correlation is `r sprintf('%.2f', scale_rho(app$first))` over all `r big(nrow(app$first))` first picks onto an empty team.
+
+::: {#prp-identified}
+## Invariance
+$V(c; P, B)$ depends on the parameters only through six-against-six predictions. In the complete model it is therefore unchanged by the shift in @eq-shift, for every $u$ and $v$ and every $P$ and $B$.
+:::
+
+::: {.proof}
+$\mu(c)$ is an average of $\eta(A, \tilde B)$ over six-member sheets $A$ and $\tilde B$, and the distributions $\pi$ and $F$ and the weights $w$ do not involve the parameters. In the complete model each $\eta(A, \tilde B)$ is unchanged by @eq-shift (@sec-model-ident).
+:::
+
+In @fig-identification the two parameter sets give completion-averaged values that agree to within $`r sci(idc_value_err)`$. The proposition is an invariance to parameterization for fixed $\pi$, $F$ and $w$; it does not say that the data determine the predictions, and where $\pi$ reaches teams that the data rarely contain, $V$ is an extrapolation. Its price is that $V$ depends on $\pi$, which is the point: the assumption about the open slots is now stated, and its effect can be measured (@sec-discussion).
+
+## Uniform completions and the constrained coefficients {#sec-pick-uniform}
+
+The constraints hide a uniform completion distribution (@prp-swap). The next result makes the link exact for partial teams.
+
+::: {#prp-uniform}
+## Uniform completions
+Suppose $S \ge 8$ and the parameters satisfy @eq-constraints, in the complete or the thresholded model. Let the open slots of the candidate's team be filled uniformly at random, without replacement, from the $S-p-1$ entries of the species list not already on it, and let the opposing sheet be $B$ with its open slots filled in the same way from the $S-m$ entries not in $B$ (all six-member sets if $B$ is empty), ignoring legality. Then
+$$
+\mu(c) = \text{const} + \kappa_\beta\,\beta_c + \kappa_\Theta \sum_{j \in P}\theta_{cj} + \kappa_\Delta \sum_{k \in B}\delta_{ck},
+$$ {#eq-uniform}
+where the constant is the same for every candidate and
+$$
+\kappa_\beta = \frac{S-6}{S-p-1}, \qquad \kappa_\Theta = \frac{(S-6)(S-7)}{(S-p-1)(S-p-2)}, \qquad \kappa_\Delta = \frac{(S-6)^2}{(S-p-1)(S-m)} .
+$$
+:::
+
+::: {.proof}
+With $n = S - p - 1$ entries outside the team and $5 - p$ open slots filled uniformly, each entry outside the team joins it with probability $(5-p)/n$ and each pair of such entries with probability $(5-p)(4-p)/\{n(n-1)\}$; on the opposing side each entry not in $B$ appears with probability $(6-m)/(S-m)$. The zero row sums turn every sum over entries outside a sheet into a sum over its members, and collecting the terms that involve $c$ gives the three factors. Supplementary Section S1 gives the algebra, and an exact enumeration for $S = 10$ confirms the result to within $`r sci(sim$uniform_check_err)`$ (Supplementary Section S2).
+:::
+
+Under the constraints, then, the naive score of @eq-naive is the uniform-completion value with its three parts reweighted; the factors all equal 1 only for a five-member team against a full sheet, as @prp-nonid requires, and even factors close to 1 can reorder close candidates. For large $S$ all three approach 1: with the `r sim$S` species of the simulation in @sec-simulation, a two-member team and three known opponents, they are `r sprintf("%.3f", sim$kappa_example["beta"])`, `r sprintf("%.3f", sim$kappa_example["theta"])` and `r sprintf("%.3f", sim$kappa_example["delta"])`. Reading the coefficients under these constraints is therefore close to assuming that the open slots are filled uniformly at random, which no player does.
+
+## The completion distribution {#sec-pick-completion}
+
+The tool's default rule fills each open slot by a usage-weighted draw among the species that may join the team at that point (Supplementary Section S2). It draws a random order of all species by sorting the keys $\log w_s + G_s$, where $w_s$ is the usage of species $s$, its share of the field's sheets, and $G_s$ are independent standard Gumbel variables [@kool2019], and the team takes, in that order, the first species that may join it until it has six members. A species may join if it has shared at least one training sheet with every member already on the team and the team stays within the regulation's limit on restricted Pokémon (Regulation F allows none). This support filter keeps the tool from scoring pairs never seen together, on which the pair terms would be pure extrapolation; it is not a check of the rules, and a team that passes every pairwise check need never have been played as a six. The pooled entry, with weight equal to its mean number of slots per field sheet, fills a slot if no listed species may join, but the tool never recommends it. This is a chosen policy, not the observed distribution of teams that contain a given core (@sec-discussion).
+
+The same $M = 1{,}000$ random orders complete the team for every candidate, and every candidate faces the same $M$ opponents, so the candidates' differences carry much less Monte Carlo error than the values themselves. Because @eq-model is linear in the parameters, the tool estimates $\mu(c)$ by $\bar x_c^\top \hat c$, where $\bar x_c$ is the average feature vector of $c$'s $M$ completed games, and applies the same average to every posterior draw.
+
+## Against the field or against a known opponent {#sec-pick-opponent}
+
+With no opposing information, $\tilde B$ is a training sheet drawn at random, and the usage weights $w$ are the shares of these sheets on which each species appears. With a full or partial opposing sheet, its open slots are completed from $\pi$, and $V$ becomes a counter-pick, the value of $c$ for a team that will face that opponent.
+
+On the log-odds scale the opponent enters only through its expected composition. Write $h(a) = \beta^\top a + \tfrac12 a^\top \Theta a$, so that $\eta(a,b) = h(a) - h(b) + a^\top \Delta b$. Because the candidate's completion and the opponent are drawn independently,
+$$
+\mu(c) - \mu(d) = \mathrm{E}\,h(A_c) - \mathrm{E}\,h(A_d) + (\mathrm{E}A_c - \mathrm{E}A_d)^\top \Delta\, \mathrm{E}\tilde B
+$$
+for any two candidates $c$ and $d$: the opponent's own strength and teammate terms cancel, and the opponent matters only through its expected species counts $\mathrm{E}\tilde B$. Any opponent distribution with the same mean species counts therefore gives the same $V$, however differently its teams combine the species, so the pick value counters the field's composition rather than particular teams in it; a known sheet still has a different expected composition from the field, and so different picks.
+
+## Strength, synergy and matchup parts {#sec-pick-parts}
+
+Because @eq-model is linear in the parameters, $V$ splits exactly into a strength part, a synergy part and a matchup part, each computed from one block and centered in the same way as @eq-value. The parts explain a recommendation: a pick can be unremarkable in strength and still head the list because of its partners or its opponents. In the complete model they are not identified one by one, because the shift in @eq-shift moves terms between the strength part and each pair part and fixes only their sum; in the thresholded model they are unique but depend on which pairs have terms and on the constraints. We therefore report the parts under @eq-constraints, with the meanings of @sec-model-constraints, and not as separately identified effects.
+
+## Uncertainty for decisions {#sec-pick-uncertainty}
+
+A player acts on a ranked list, so the uncertainty that matters is in the pick values and their order. Each of the 1,000 posterior draws of @sec-model-uncertainty gives a value for every candidate through one matrix product, keeping the correlation between candidates that share parameters. From the draws we report a 90% interval for each value and the probability that a candidate is among the five best; the share of draws in which one candidate beats another shows what overlapping intervals cannot. These are approximate posterior quantities, conditional on the working likelihood, the penalties, the pairs with terms, the field and the completions, with Monte Carlo standard errors of up to 0.016. We rank candidates by their estimated values, which under the Laplace approximation are posterior means, so the candidate ranked first minimizes the posterior expected loss in $V$; the candidate that ranks first in the most draws instead maximizes the chance of naming the best one, and the two can differ (@sec-app-examples). Choosing the largest of many noisy estimates overstates the winner's value on average [@smith2006], while shrinkage pulls toward understating large effects; @sec-simulation measures the net effect on the top pick. Neither ranking rule shows that a pick raises a player's real win rate.
+
+## Whole teams and single changes {#sec-pick-teams}
+
+For a finished team, the tool replaces each member in turn by each permitted candidate and reports the gain in expected log-odds, with an interval and the probability that the swap helps; since each swap compares two complete teams, the gain does not depend on the parameterization. To suggest complete teams, it runs a beam search that keeps the 300 best partial teams at each step and rates the ten best complete teams found by their expected win probability; they are the best the search found, not necessarily the best possible.
+
+
+# Simulation study {#sec-simulation}
+
+The simulation asks whether, when the truth is known, the pick values rank candidates correctly, the intervals cover the true values, and the value of the top pick is misstated. It tests the estimation and calibration of the method, not whether the model describes real battles, which @sec-application addresses.
+
+## Design {#sec-sim-design}
+
+Each simulated world has `r sim$S` species, with popularity proportional to $\exp(-i/18)$ for species $i$ and strengths drawn from $N(0, \sigma_\beta^2)$. Sixty teammate pairs and sixty matchup pairs are chosen at random among the 40 most popular species, and their terms are drawn from $N(0, \tau^2)$; all other pair terms are zero. With probability 0.45 a sheet starts from one of 25 planted teammate pairs, and the remaining members are drawn by popularity without replacement; four species are restricted, and no sheet carries more than one of them. The two sheets of a game are drawn independently, and the first wins with probability $\operatorname{logit}^{-1}\eta(a,b)$. There are three scenarios: strong pair effects (60,000 games, $\sigma_\beta = 0.25$, $\tau = 0.35$), weak pair effects (150,000 games, $\sigma_\beta = \tau = 0.12$) and no pair effects (150,000 games, $\sigma_\beta = 0.12$, $\tau = 0$).
+
+Each scenario is one world, drawn once and held fixed. For each we drew `r english(rt("strong")$R)` independent sets of games and ran the whole procedure on each, with the code and settings used for the real data: the 70/15/15 split, the thresholds, the penalty grid of @sec-model-estimation, $M = 1{,}000$ usage-weighted completions, 1,000 posterior draws and 90% intervals. The strong scenario is also fitted with a coarser grid for the pair penalties, $\{1, 10, 100, 1000\} \times 10^{-4}$, which an earlier version of the code used. We report means over the sets of games with Monte Carlo standard errors [@morris2019]; the sets replicate the data, not the world, and the scenarios differ in several ways at once, so comparisons between them are descriptive.
+
+Each set of games yields `r sim$n_situations` situations with 0 to 5 known teammates and 0, 3 or 6 known opponents, and for every permitted candidate the true pick value is computed from the true parameters with the tool's 1,000 completions. We record the Spearman correlation between estimated and true values; the coverage of the 90% intervals over all candidates and for the top pick; the regret of the top pick, the true value of the best candidate minus that of the candidate ranked first; and its optimism, its estimated minus its true value. For comparison we rank candidates by the estimated strengths $\hat\beta$ of the same fit, the answer a table of fitted strengths would give. We also measure how well the fitted design can represent the truth, by the root-mean-square residual of a least-squares fit of the true log-odds of the training games on it.
+
+## Results {#sec-sim-results}
+
+@tbl-simulation and @fig-simulation summarize the results.
+
+**The fitted design represents the truth closely on average.** `r planted_text(rs)`, and the root-mean-square residual of the true log-odds on the fitted design was at most `r num(max(rs$fits$rms_resid_constrained), 3)`, against a standard deviation of `r num(rt("strong")$sd_true_eta, 2)` in the true log-odds with strong pair effects.
+
+**The tool's advantage over a strength ranking was largest in the strong scenario.** With strong pair effects the tool's top pick lost `r rep_val(rs, "strong", "regret_tool", 3)` log-odds on average, against `r rep_val(rs, "strong", "regret_strength_only", 3)` for the strength ranking, and its rank correlation with the truth was `r rep_val(rs, "strong", "spearman")` against `r rep_val(rs, "strong", "spearman_strength_only")`. With weak pair effects the gain was smaller: `r rep_val(rs, "weak", "regret_tool", 3)` against `r rep_val(rs, "weak", "regret_strength_only", 3)`. With none, the two rankings put the same candidate first in `r pct(rt("null")$top_same_as_strength, 0)` of the situations, with regrets of `r rep_num(rs, "null", "regret_tool", 3)` and `r rep_num(rs, "null", "regret_strength_only", 3)` (@fig-simulation, B).
+
+```{r}
+#| label: tbl-simulation
+#| results: asis
+#| tbl-cap: !expr paste0("The tool against the planted truth. Each cell gives the mean over the sets of games of a scenario, with its standard error in parentheses. Each set of games contributes ", sim$n_situations, " situations with 0 to 5 known teammates and 0, 3 or 6 known opponents. Values, regret and optimism are on the log-odds scale. Log-loss is on the validation games, which also chose the penalties, for the strength part of the fitted model alone and for all three blocks. Penalties give the value selected most often and the number of sets of games that selected it, listing every value tied for most often. A standard error shown as <0.005 or <0.0005 rounds to zero at the digits shown. The last column refits the games of the strong scenario with a coarser grid for the pair blocks (@sec-sim-design).")
+scen <- c("strong", "weak", "null", "strongcoarse")
+col_lab <- c("Strong pair effects", "Weak pair effects", "No pair effects", "Strong, coarser pair grid")
+cell <- function(col, d = 2) sapply(scen, function(s) rep_val(rs, s, col, d))
+pen_cell <- function(col) sapply(scen, function(s) rep_pen_cell(rs, s, col))
+rows <- rbind(
+  "Sets of games" = sapply(scen, function(s) as.character(rt(s)$R)),
+  "Coverage of 90% intervals, all candidates" = cell("coverage"),
+  "Coverage of 90% interval, top pick" = cell("covered_top"),
+  "Optimism of top pick" = cell("optimism_top", 3),
+  "Regret of top pick, tool" = cell("regret_tool", 3),
+  "Regret of top pick, strength ranking" = cell("regret_strength_only", 3),
+  "Same top pick as strength ranking" = cell("top_same_as_strength"),
+  "Rank correlation with truth, tool" = cell("spearman"),
+  "Rank correlation with truth, strength ranking" = cell("spearman_strength_only"),
+  "Validation log-loss, strengths" = cell("loss_strength", 3),
+  "Validation log-loss, all blocks" = cell("loss_all", 3),
+  "Penalty, strengths" = pen_cell("penalty_main"),
+  "Penalty, teammate block" = pen_cell("penalty_within"),
+  "Penalty, matchup block" = pen_cell("penalty_cross"))
+out <- data.frame(Measure = rownames(rows), rows, check.names = FALSE, row.names = NULL)
+names(out) <- c("", col_lab)
+kable_fit(out, format = "pipe", align = "lrrrr")
+```
+
+**The intervals cover a typical candidate, but in the strong world not the top pick.** Over all candidates, the 90% intervals covered the true value in `r rep_val(rs, "strong", "coverage")` of cases with strong pair effects, `r rep_val(rs, "weak", "coverage")` with weak ones and `r rep_val(rs, "null", "coverage")` with none, and between `r num(min(rs$table$coverage_min[rs$table$scenario %in% c("strong", "weak", "null")]), 2)` and `r num(max(rs$table$coverage_max[rs$table$scenario %in% c("strong", "weak", "null")]), 2)` in every set of games. The interval of the top pick covered its true value in `r rep_val(rs, "strong", "covered_top")` of situations with strong pair effects, `r rep_val(rs, "weak", "covered_top")` with weak ones and `r rep_val(rs, "null", "covered_top")` with none. `r opt_text(rs)` `r rep_miss_text(rs)` Selection pushes the top pick's estimate up [@smith2006] and shrinkage pulls large effects down; the pattern fits shrinkage dominating in the strong world, though the simulation does not separate the two.
+
+**A coarser pair grid can shrink the pair terms too far.** On the games of the strong scenario the finer grid selected $3 \times 10^{-3}$ for both pair blocks in every set of games. With the coarser grid, which lacks that value, the intervals covered `r rep_val(rs, "strongcoarse", "coverage")` of the true values over all candidates and `r rep_val(rs, "strongcoarse", "covered_top")` for the top pick, against `r rep_val(rs, "strong", "coverage")` and `r rep_val(rs, "strong", "covered_top")` with the finer grid on the same games, and the regret of the top pick was `r rep_val(rs, "strongcoarse", "regret_tool", 3)` against `r rep_val(rs, "strong", "regret_tool", 3)`. `r if (coarse_slopes_track_penalty(rs)) "In every one of these fits, a pair block whose validation slope was well above 1 had a larger penalty than the finer grid chose, and one whose slope was below 1 a smaller one, so the pair slopes are worth checking before the intervals are trusted." else "The pair slopes are one check of the penalty choice, although they did not track it in every fit."`
+
+```{r}
+#| label: fig-simulation
+#| fig-cap: !expr paste0("Results by the number of known teammates, pooled over the sets of games of the three scenarios with the penalty grid of @sec-model-estimation. (A) Coverage of the tool's 90% intervals for the true pick values, over all candidates and for the top pick; the dotted line marks 0.90. (B) Log-odds lost by the top pick, for the tool and for a ranking by estimated strength. Each point averages the situations with that number of known teammates (", min(rs$by_k$n[rs$by_k$scenario %in% c("strong", "weak", "null")]), " to ", max(rs$by_k$n[rs$by_k$scenario %in% c("strong", "weak", "null")]), " per point).")
+#| fig-height: 3.6
+replicate_figure(rs)
+```
+
+**Other checks.** Supplementary Section S3 reports how the selected strength penalty varied between sets of games, how closely the beam search of @sec-pick-teams rated the teams it found, a fit of all three blocks without a ridge penalty, which predicted the validation games worse than the strengths alone, and checks that Monte Carlo error is small next to the intervals and that no completed roster broke the rules.
+
+
+# Application: team building on Pokémon Showdown {#sec-application}
+
+The model, the penalties, the settings of the tool and the baselines were fixed before the test games were scored.
+
+## The fitted model {#sec-app-fit}
+
+The validation games selected penalties of `r tex_pen(pen(app, "main"))` on the strengths, `r tex_pen(pen(app, "within"))` on the teammate block and `r tex_pen(pen(app, "cross"))` on the matchup block, none at an edge of its grid, which correspond to prior standard deviations of about `r num(prior_sd(app, "main"), 3)` and `r num(prior_sd(app, "within"), 3)` for each basis coordinate of the strengths and of each pair block (@sec-model-uncertainty). The terms and examples of Sections [-@sec-app-learned] and [-@sec-app-examples] come from the fit on the training games; the predictions of @sec-app-prediction and the test-game slopes of @sec-blocks come from the refit on the training and validation games. The fitted model has 335 strengths (334 species and the pooled entry), 3,072 teammate terms and 3,931 matchup terms. All computations used R 4.5.3 with the Matrix package 1.7-6.
+
+## Prediction on held-out games {#sec-app-prediction}
+
+@tbl-prediction compares the model with simpler predictors on the test games. The side rate gives every game the first player's training win rate; the species win rate is a logistic regression on the two sheets' average training win rates of their species; and the bag of species is a logistic regression on an indicator for each species on each side. The Firth strengths-only model is @eq-model with $\Theta = 0$ and $\Delta = 0$, fitted with the bias-reduced estimator of @firth1993 and no ridge penalty. All baselines give species with fewer than 100 training sheets one pooled entry, as the model does. We report the log-loss, the Brier score, the accuracy of predicting the side with probability above one half, and the calibration slope, the coefficient of a logistic regression of the outcome on the predicted log-odds, which is 1 for a well-calibrated predictor [@cox1958].
+
+```{r}
+#| label: tbl-prediction
+#| results: asis
+#| tbl-cap: !expr paste0("Prediction on the ", big(tm(tst, "full_model", "games")), " test games, from the fits on the training and validation games; the tool's refit on all games (@sec-app-tool) is not evaluated here. The calibration slope is not defined for predictors that give every game the same probability.")
+prediction_table(tst)
+```
+
+The full model's log-loss was `r num(td(tst, "strengths_only")$full_model_lower_log_loss_by, 4)` (standard error `r num(td(tst, "strengths_only")$std_error, 4)`, treating games as independent) lower than that of the Firth strengths-only model and `r num(td(tst, "bag_of_species")$full_model_lower_log_loss_by, 4)` (`r num(td(tst, "bag_of_species")$std_error, 4)`) lower than that of the bag of species. It predicted the winner in `r pct(tm(tst, "full_model", "accuracy"))` of the test games, against at most `r pct(max(tst$metrics$accuracy[tst$metrics$model %in% baselines]))` for the other predictors, and its calibration slope, `r num(tm(tst, "full_model", "calibration_slope"), 2)`, was the closest to 1, although its predicted log-odds were still somewhat too extreme for the later games, as were, more so, those of the Firth strengths-only model (`r num(tm(tst, "strengths_only", "calibration_slope"), 2)`) and the bag of species (`r num(tm(tst, "bag_of_species", "calibration_slope"), 2)`; Supplementary Figure S2). `r cv_series_short()` `r cv_nested_short()` `r cv_subset_short()` These follow-up comparisons describe the same test games rather than confirm the result on fresh ones.
+
+## Does each block earn its place? {#sec-blocks}
+
+The recommendations rest on the pair terms, so those terms must predict games that the model has not seen. The fitted log-odds of each game splits into a strength, a teammate and a matchup part, and a logistic regression of the outcome on the three parts, with an intercept, gives each block its own calibration slope [@cox1958]. A slope near 1 means that a part is about as large out of sample as in the fit, a slope between 0 and 1 that it is too large, a slope near 0 that it adds little beyond the other parts, and a slope above 1 that it was shrunk too far. The slopes are diagnostics, conditional on the other parts, and a positive slope does not validate any single term. The intercept estimates the first-player advantage that the model assumes away (@sec-model-def).
+
+On the test games (@fig-blocks) the slopes were `r slope_text(tsl(tst, "species strength"))` for the strengths, `r slope_text(tsl(tst, "teammate synergy"), label = FALSE)` for the teammate terms and `r slope_text(tsl(tst, "matchups"), label = FALSE)` for the matchup terms; on the validation games, from the fit on the training games alone, they had been `r num(tsl(tst, "species strength", "validation")$estimate, 2)`, `r num(tsl(tst, "teammate synergy", "validation")$estimate, 2)` and `r num(tsl(tst, "matchups", "validation")$estimate, 2)`. All three slopes are well above 0, so each block adds to the prediction of games played after the fit. The strength and matchup slopes are below 1 with intervals that exclude 1, so those parts are somewhat too large for the later games; the teammate slope's interval includes 1. These intervals treat games as independent; `r cv_slope_short()` Adding the teammate part to the strength part changed the test log-loss by `r num(tll(tst, "strength + teammate parts") - tll(tst, "strength part"), 4)`, adding the matchup part by `r num(tll(tst, "strength + matchup parts") - tll(tst, "strength part"), 4)`, and adding both by `r num(tll(tst, "all three parts") - tll(tst, "strength part"), 4)`. The intercept was `r slope_text(tsl(tst, "first-player advantage"), 3)`, and the first player won `r pct(tst$seat$rate[tst$seat$games == "training"], 2)` of the training games, `r pct(tst$seat$rate[tst$seat$games == "validation"], 2)` of the validation games and `r pct(tst$seat$rate[tst$seat$games == "test"], 2)` of the test games, so the data show no detectable first-player advantage, consistent with the simulator's rules.
+
+```{r}
+#| label: fig-blocks
+#| fig-cap: "(A) Calibration slope of each block on the test games, with 90% intervals; the dashed line marks 1. (B) Test log-loss of the strength part alone, with each pair part added, and with all three parts."
+#| fig-height: 2.4
+blocks_figure(tst)
+```
+
+## What the model learned {#sec-app-learned}
+
+```{r}
+#| label: app-values
+big_t <- app$partners[which.max(abs(app$partners$estimate)), ]
+big_t_raw <- app$terms[app$terms$kind == "teammate" & app$terms$species_i == big_t$species_i & app$terms$species_j == big_t$species_j, ]
+max_m <- app$counters$estimate[which.max(abs(app$counters$estimate))]
+excl <- function(d) sum(d$lower > 0 | d$upper < 0)
+d_dis <- subset(app$terms, kind == "matchup" & sign(estimate) != sign(raw_win_rate - 0.5))[1, ]
+t_top <- lapply(app$core, function(b) teammate_term(app, app$field$species[1], b))
+t_2nd <- lapply(app$core, function(b) teammate_term(app, app$field$species[2], b))
+m_top <- do.call(rbind, lapply(app$rival_sheet, function(b) matchup_term(app, app$rival$species[1], b)))
+```
+
+@tbl-terms lists the largest teammate and matchup terms beside raw win rates, and Supplementary Figure S3 shows the terms among the 20 most used species. A term and a raw win rate can disagree, because the raw rate also reflects the strengths of the species and of the teams they appear with: sheets with `r d_dis$species_i` won `r pct(d_dis$raw_win_rate)` of their `r big(d_dis$sheets)` meetings with sheets with `r d_dis$species_j`, yet the term is `r if (d_dis$estimate > 0) "positive" else "negative"`.
+
+```{r}
+#| label: tbl-terms
+#| results: asis
+#| tbl-cap: "The five largest teammate terms and the five largest matchup terms in absolute value, on the log-odds scale, with 90% posterior intervals. Training sheets counts the training sheets with both species of a teammate pair, or the times a training sheet with the first species of a matchup faced one with the second; the raw win rate is the share of those sheets that won."
+terms_table(app)
+```
+
+The pair terms are small. The largest teammate and matchup terms in magnitude are `r num(big_t$estimate)` and `r num(max_m)`; for two evenly matched teams, a change of `r num(abs(big_t$estimate), 2)` in log-odds moves the probability of winning by about `r round(100 * (plogis(abs(big_t$estimate)) - 0.5))` percentage points. Few terms are clearly away from zero: the 90% intervals of `r excl(app$partners)` teammate terms (`r pct(excl(app$partners) / nrow(app$partners))`) and `r excl(app$counters)` matchup terms (`r pct(excl(app$counters) / nrow(app$counters))`) exclude zero. These intervals are pointwise, with no control of false discoveries. The largest teammate term is negative: `r big_t$species_i` and `r big_t$species_j`, two of the six most used species, won `r pct(big_t_raw$raw_win_rate)` of their `r big(big_t_raw$sheets)` training sheets together, and the term is what remains of that record once the strengths and the other terms are accounted for.
+
+## Three questions a player asks {#sec-app-examples}
+
+The examples use the most common pair of teammates in the training games, `r app$core[1]` and `r app$core[2]` (`r big(app$core_n)` training sheets), and the most common training sheet made up only of species with their own strengths, `r and_list(app$rival_sheet)`, which contains the pair. Values are in log-odds relative to a typical pick (@eq-value), with 90% intervals.
+
+**Who should join this pair?** Against the field, the three candidates with the highest estimated values for the third slot were `r pick_text(app$field, 1, TRUE)`, `r pick_text(app$field, 2)` and `r pick_text(app$field, 3)`. @fig-picks (A) splits each value into its strength, synergy and matchup parts. `r app$field$species[1]` leads because of its synergy part, `r num(app$field$synergy[1])`, which rests mainly on its teammate terms with `r app$core[1]` and `r app$core[2]`, `r num(t_top[[1]]$estimate)` and `r num(t_top[[2]]$estimate)`; its strength part is close to that of a typical pick. `r app$field$species[2]` owes most of its value to its strength part, `r num(app$field$strength[2])`, and had appeared with the pair's two members on only `r big(t_2nd[[1]]$times_seen)` and `r big(t_2nd[[2]]$times_seen)` training sheets, so its interval is more than twice as wide. `r cv_decision_short("teammates")`
+
+**Who should join this pair to face that sheet?** With the common sheet as the known opponent (@fig-picks, B), the candidates with the highest estimated values were `r pick_text(app$rival, 1)`, `r pick_text(app$rival, 2)` and `r pick_text(app$rival, 3)`. Only the matchup parts change with the opponent. `r app$rival$species[1]` has a small positive term against each of the six, from `r num(min(m_top$estimate))` to `r num(max(m_top$estimate))`, none with a 90% interval that excludes zero: the model does not find one species on the sheet that `r app$rival$species[1]` counters, but a small edge against each of them. `r cv_decision_short("counter")`
+
+**What single change helps the common sheet most?** Replacing each member in turn by each candidate that the tool permits, the change with the largest expected gain against the field was `r app$swaps[["in"]][1]` for `r app$swaps$out[1]`: a gain of `r num(app$swaps$gain[1])` (`r ci(app$swaps$lower[1], app$swaps$upper[1])`) in log-odds, with posterior probability `r formatC(app$swaps$prob_better[1], format = "f", digits = 2)` that it helps. `r cv_swap_short()`
+
+```{r}
+#| label: fig-picks
+#| fig-cap: "The eight picks with the highest estimated values for the third slot next to the most common pair of teammates, against the field (A) and against the most common sheet (B). Bars split each value into its strength, synergy and matchup parts, which sum to the value; positive and negative parts stack on opposite sides of zero, so the end of a bar need not meet the point. Points give the value with its 90% interval."
+#| fig-height: 3.4
+picks_figure(app, 8)
+```
+
+## The tool {#sec-app-tool}
+
+The tool, a web application written with Shiny, runs the computations of @sec-pick with 1,000 posterior draws. After the test games had been scored, the model was refitted for it on all games with the same thresholds and penalties: the refit has 395 species with their own strength, 4,096 teammate terms and 5,274 matchup terms, and for the 334 species in both fits the strengths have a correlation of 0.93. The tool's numbers therefore differ from those reported here, and the refit has not been evaluated on held-out games. It is available at [FILL address, anonymized during review]{.gap}. Its pages complete a partial team against the field or an open team sheet (@fig-app), suggest complete teams, rate a finished team and test single changes, and give the probability that one sheet beats another, each with an interval from the posterior draws.
+
+The tool reads team sheets and nothing else: not items, moves, abilities or terastallization types, which four of the six a player will bring, or the player's skill. At Play! Pokémon events each player submits a team list by a deadline and keeps the same team for the whole event, and opponents exchange team lists once both are connected for a match [@vgchandbook2026, secs. 2.1, 2.5 and 4.3], so a counter-pick is advice for building against an expected opponent before registration, or for ladder play; it does not let a player change a team after receiving an opponent's list in an official match.
+
+```{r}
+#| label: fig-app
+#| fig-cap: "The Build page of the application, suggesting a third member for the most common pair of teammates against the field. The tool converts each log-odds value of @def-value, its interval ends and its three parts (@fig-picks) to points of win probability for two otherwise evenly matched teams, the logistic function of the value minus one half, so the points are a conversion at an even game, not an average gain in win probability over the field; the order of the candidates and the top-five probabilities are those of the log-odds values. Its values come from the refit on all games, so they differ from those of @fig-picks."
+#| out-width: 100%
+knitr::include_graphics("figures/app_build.png")
+```
+
+
+# Discussion {#sec-discussion}
+
+The tool states how uncertain each answer is, but it does not show that players who follow its advice win more often; that would need an experiment, or at least a comparison of players who did and did not use it.
+
+**Associations, not effects of choices.** Players choose their species, and stronger players may favor some species, so a species can look strong partly because of who uses it, as in regularized plus-minus ratings [@sill2010]. `r cv_rating_short()` Adding the rating difference to @eq-model as a covariate would estimate the terms among players of similar skill.
+
+**Games are not independent.** The games of one best-of-three set share both players and usually both sheets, and a player contributes many games; @cattelan2012 reviews models for such data. Our intervals for coefficients and picks may be too narrow. For the test comparisons, `r cv_dep_short()` `r cv_refit_short()` The games are also public replays uploaded to Showdown, and whether the results carry over to official events is untested.
+
+**Six on the sheet, four in the game.** Each game is played with four of the six species on a sheet, so our teammate terms describe pairs shown on the same sheet; they mix how the pair plays together with which four either player chooses at team preview [@angliss2026], which would need a model of the four brought and the two that lead.
+
+**Species only, and a moving metagame.** A sheet also records items, moves, abilities and terastallization types, so every recommendation means "this species, as players typically ran it in the training period", and as the metagame moves the tool's penalties and block slopes should be checked again on newer games.
+
+**Many small effects or a few large ones.** The ridge prior suits many small effects; if real synergies are few and large, a sparse or heavy-tailed prior would shrink them less. The simulation showed the cost of shrinking large effects: with strong planted pair effects the top pick's interval covered its true value in only `r rep_val(rs, "strong", "covered_top")` of situations (@sec-sim-results), and the block slopes of @sec-blocks are the check on real data. The 100-game threshold for pair terms could also be lowered with care.
+
+**What the intervals leave out.** The intervals treat the penalties, the pairs with terms and the completion distribution as known, and they omit the dependence between games, effects outside the model, and selection and shrinkage acting on the top pick.
+
+**The completion distribution.** The pick value does not depend on how the coefficients are parameterized because it states how the open slots are filled, and the answer depends on that statement. Our usage rule with a support filter is a policy, not a model of how players complete their teams; a distribution conditional on the team, estimated from sheets with the same core, would be more realistic, although one that predicts players' choices well need not win most. `r cv_completion_short()` In the two pick examples of @sec-app-examples, filling the candidate's open slots uniformly instead of by usage, among the same species and against the same opponents, `r sens_text(app)`.`r p <- cv_policy_short(); if (nzchar(p)) paste0(" ", cap1(sub("^(but|and) ", "", p)), ".") else ""` A rank correlation over hundreds of candidates can hide a change in the one choice a player makes.
+
+**Extensions.** Time-varying terms, low-rank pair terms as in @li2018 and a model of team preview would extend the model, and the argument of @sec-pick carries over to all of them: a model fitted to finished teams needs a stated completion distribution to value a pick for an unfinished one.
+
+
+# Conclusion {#sec-conclusion}
+
+A model with terms for species, teammates and matchups fits results between team sheets of six, but because its terms are aliased it cannot say on its own how much a species adds to an unfinished team: under the usual zero-sum constraints, a ranking read from the coefficients amounts, up to known factors close to 1, to assuming that the open slots are filled uniformly at random. The completion-averaged pick value makes the assumption about the open slots explicit, does not depend on how the predictions are parameterized, and carries intervals that, in repeated simulations of three fixed worlds, covered more than 90% of true values for a typical candidate, but less often for the top pick when pair effects were strong. `r th_conclusion_text()` On Showdown games with open team sheets, the teammate and matchup terms improved the prediction of later games beyond the strengths, with calibration slopes of `r num(tsl(tst, "teammate synergy")$estimate, 2)` and `r num(tsl(tst, "matchups")$estimate, 2)` on those games: both carry signal, and the matchup terms are somewhat too large out of sample. The tool that implements the method lets players complete a team, counter an open team sheet and test single changes, with the uncertainty of each answer stated.
+
+
+# Ethical and legal declarations {.unnumbered}
+
+**Research ethics:** The data are public logs of games played on Pokémon Showdown, released with VGC-Bench [@angliss2026; @vgcdata]. Player names are not reported.
+
+**Informed consent:** Not applicable.
+
+**Author contributions:** [FILL]{.gap}
+
+**Use of large language models, AI and machine learning tools:** [FILL]{.gap}
+
+**Conflict of interest:** None declared.
+
+**Research funding:** None declared.
+
+**Data availability:** The battle logs are available from @vgcdata. The code that fits the model, runs the simulations and checks, and builds every table and figure is provided as supplementary material. `r rv_pergame_text()`
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

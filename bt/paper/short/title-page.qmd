@@ -1,0 +1,108 @@
+---
+# ---------------------------------------------------------------------------------------------
+# Title page for JQAS, uploaded as a separate file because review is double-anonymized. This is the title page of the
+# short version (manuscript.qmd and supplement.qmd in this folder).
+#
+# What JQAS asks for here (Instructions for Authors, last update 2025-03-03):
+#   * at least one given name and the family name of each author in full; the corresponding author
+#     marked with * after the family name;
+#   * corresponding author: e-mail, department, institution, street, city, postal code, country;
+#     other authors: department, institution, city, postal code, country;
+#   * ORCID iDs ("highly recommended");
+#   * a running head of no more than 75 characters including spaces;
+#   * the title in sentence case, lowercase after a colon;
+#   * the word count, the number of tables and figures, and whether there is supplementary material.
+#
+# The counts below are computed from manuscript.qmd in this folder each time this file is rendered. Render it after
+# the manuscript, so that the counts and the manuscript PDF describe the same text.
+# ---------------------------------------------------------------------------------------------
+title: "Title page"
+filters:
+  - ../gaps.lua
+format:
+  pdf:
+    pdf-engine: pdflatex
+    papersize: letter
+    geometry: margin=1in
+    fontsize: 12pt
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: counts
+ms <- readLines("manuscript.qmd", encoding = "UTF-8")
+
+# the title, from the manuscript's YAML header
+title <- sub('^title: "(.*)"$', "\\1", grep("^title:", ms, value = TRUE)[1])
+running_head <- "A paired-comparison model for team building in competitive Pokémon"
+
+# word count of the main text: from the Introduction up to (not including) the declarations, without
+# the YAML header, code chunks, draft notes, tables, table captions, display equations and
+# figure captions. Inline mathematics counts as one word.
+words_main <- function(lines) {
+  start <- grep("^# Introduction", lines)[1]
+  end <- grep("^# Ethical and legal declarations", lines)[1] - 1
+  x <- lines[start:end]
+  drop <- rep(FALSE, length(x))
+  in_chunk <- FALSE; in_note <- FALSE; in_eq <- FALSE; in_fig <- FALSE
+  for (i in seq_along(x)) {
+    l <- x[i]
+    if (grepl("^```", l)) { in_chunk <- !in_chunk; drop[i] <- TRUE; next }
+    # a figure from knitr::include_graphics() with out-width is knitted as HTML: <div class="figure">, an <img>
+    # whose alt text is the caption, the caption again in <p class="caption">, and </div>
+    if (!in_chunk && grepl('^<div class="figure"', l)) { in_fig <- TRUE; drop[i] <- TRUE; next }
+    if (in_fig) { drop[i] <- TRUE; if (grepl("^</div>", l)) in_fig <- FALSE; next }
+    if (grepl('^::: \\{\\.content-visible when-meta="draft-notes"\\}', l)) { in_note <- TRUE; drop[i] <- TRUE; next }
+    if (in_note && grepl("^:::\\s*$", l)) { in_note <- FALSE; drop[i] <- TRUE; next }
+    if (grepl("^\\$\\$", l)) { in_eq <- !in_eq; drop[i] <- TRUE; next }
+    if (in_chunk || in_note || in_eq) { drop[i] <- TRUE; next }
+    if (grepl("^\\s*\\|", l) || grepl("^\\^a\\^", l) || grepl("^: ", l) || grepl("^:::", l) || grepl("^#", l) ||
+        grepl("^!\\[", l) || grepl("^Table: ", l)) drop[i] <- TRUE        # the last two: figure and table captions once knitted
+  }
+  txt <- paste(x[!drop], collapse = " ")
+  txt <- gsub("\\$[^$]+\\$", " M ", txt)                 # inline maths as one word
+  txt <- gsub("@[A-Za-z0-9_:-]+", " R ", txt)            # a citation or cross-reference as one word
+  length(strsplit(trimws(gsub("[^[:alnum:]'%.-]+", " ", txt)), "\\s+")[[1]])
+}
+# Much of the main text is written by inline R code (numbers, and the sentences that report the checks on the real
+# games), so the words are counted in the manuscript as knitted, in a separate R process, with figure files written to a
+# temporary folder. If that fails, the count falls back to the source and the title page says so.
+knit_md <- tempfile(fileext = ".md"); knit_r <- tempfile(fileext = ".R")
+writeLines(c(sprintf("knitr::opts_knit$set(root.dir = %s)", deparse(normalizePath(".."))),   # as in the YAML of manuscript.qmd
+             sprintf("knitr::opts_chunk$set(fig.path = %s)", deparse(file.path(tempdir(), "fig-"))),
+             sprintf("invisible(knitr::knit(%s, output = %s, quiet = TRUE))", deparse(normalizePath("manuscript.qmd")), deparse(knit_md))),
+           knit_r)
+status <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), shQuote(knit_r), stdout = FALSE, stderr = FALSE))
+knitted <- identical(status, 0L) && file.exists(knit_md)
+n_words <- words_main(if (knitted) readLines(knit_md, encoding = "UTF-8") else ms)
+abstract <- ms[(grep("^abstract: \\|", ms) + 1):(grep("^keywords:", ms) - 1)]
+n_abstract <- length(strsplit(trimws(paste(abstract, collapse = " ")), "\\s+")[[1]])
+n_tables <- length(grep("\\{#tbl-|^#\\| label: tbl-", ms))
+n_figures <- length(grep("^#\\| label: fig-", ms))
+# numbered sections of the main text: the level-one headings from the Introduction to the declarations
+heads <- grep("^# ", ms[grep("^# Introduction", ms)[1]:(grep("^# Ethical and legal declarations", ms)[1] - 1)], value = TRUE)
+n_sections <- sum(!grepl("unnumbered", heads))
+```
+
+**Title:** `r title`
+
+**Running head:** `r running_head`
+
+**Authors:** Vedant Patel\*^1^, Jacob You^1^ and Alexander Fisher^1^
+
+^1^ Department of Statistical Science, Trinity College of Arts & Sciences, Duke University, Durham, NC 27708, USA
+
+\*Corresponding author: Vedant Patel, Department of Statistical Science, Trinity College of Arts & Sciences, Duke University, [FILL street address]{.gap}, Durham, NC 27708, USA. E-mail: vedant.patel@duke.edu.
+
+ORCID iDs: [FILL]{.gap}
+
+**Word count:** `r format(n_words, big.mark = ",")` words in the main text (Sections 1 to `r n_sections`, without tables, captions and display equations)`r if (!knitted) " [counted in the source, because knitting the manuscript failed]{.gap}"`, and `r n_abstract` in the abstract.
+
+**Tables:** `r n_tables`. **Figures:** `r n_figures`.
+
+**Supplementary material:** Yes: a supplement with the longer proofs, the numerical checks, the design and full results of the simulation study, the rule clauses used in filtering, the follow-up checks on the real games and on the decisions in the worked examples, further figures and tables of the real games, and details of the method; the scripts for the checks and simulations, and full tables of the fitted terms, as files.
+
+**Author notes:** [FILL contribution distribution]{.gap}

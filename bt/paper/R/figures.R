@@ -108,3 +108,81 @@ data_figure <- function(dir = "data/paper") {
   print(b, vp = grid::viewport(layout.pos.row = 1, layout.pos.col = 2))
   invisible(NULL)
 }
+
+# Column widths for the tables. Every table is a pipe table from knitr::kable(). When a line of a pipe table is wider
+# than 72 characters, Pandoc makes the table as wide as the text and gives each column a share of that width in
+# proportion to the dashes of its separator line, which kable sets to the column's width in characters; a column
+# can then be narrower than a number or an interval, which breaks over two lines. kable_fit() keeps kable's output
+# and sets the dashes from an estimate of each column's printed width instead, so that short cells (numbers,
+# intervals, counts) stay on one line and only longer text wraps. The estimate uses the widths of Computer Modern
+# at the tables' \small size (10.95 pt) and the 6.5-inch text width of the 1-inch margins.
+tex_width <- function(s, em = 10.95) {
+  w_lower <- c(a = .5, b = .556, c = .444, d = .556, e = .444, f = .306, g = .5, h = .556, i = .278, j = .306,
+               k = .528, l = .278, m = .833, n = .556, o = .5, p = .556, q = .528, r = .392, s = .394, t = .389,
+               u = .556, v = .528, w = .722, x = .528, y = .528, z = .444)
+  w_upper <- c(A = .75, B = .708, C = .722, D = .764, E = .681, F = .653, G = .785, H = .75, I = .361, J = .514,
+               K = .778, L = .625, M = .917, N = .75, O = .778, P = .681, Q = .778, R = .736, S = .556, T = .722,
+               U = .75, V = .75, W = 1.028, X = .75, Y = .75, Z = .611)
+  w_other <- c(" " = .333, "." = .278, "," = .278, ":" = .278, ";" = .278, "'" = .278, "\u2019" = .278, "!" = .278,
+               "(" = .389, ")" = .389, "[" = .278, "]" = .278, "-" = .333, "\u2013" = .5, "/" = .5, "%" = .833,
+               "+" = .778, "=" = .778, "<" = .778, ">" = .778, "\u2212" = .778, "\u00d7" = .778)
+  w_all <- c(w_lower, w_upper, w_other)
+  vapply(s, function(x) {
+    ch <- strsplit(x, "")[[1]]
+    w <- unname(w_all[ch]); w[is.na(w)] <- 0.5                       # digits and anything else: half an em
+    sum(w) * em
+  }, numeric(1), USE.NAMES = FALSE)
+}
+
+pipe_widths <- function(x, text_width = 468, tabcolsep = 6, short = 100) {
+  lines <- as.character(x)
+  if (length(lines) < 3 || max(nchar(lines)) <= 72) return(x)        # Pandoc keeps natural widths
+  cells_of <- function(l) trimws(strsplit(sub("^\\|", "", sub("\\|\\s*$", "", l)), "|", fixed = TRUE)[[1]])
+  head <- cells_of(lines[1]); sep <- cells_of(lines[2])
+  body <- do.call(rbind, lapply(lines[-(1:2)], cells_of))
+  k <- length(sep)
+  if (length(head) != k || ncol(body) != k) return(x)
+  tab <- rbind(head, body)
+  words <- lapply(tab, function(v) strsplit(v, " +")[[1]])
+  ww <- lapply(words, tex_width)
+  space <- tex_width(" ")
+  n_lines <- function(i, w) {                                          # greedy word wrap of cell i at width w
+    v <- ww[[i]]; if (!length(v)) return(1)
+    n <- 1; cur <- v[1]
+    for (a in v[-1]) if (cur + space + a <= 0.97 * w) cur <- cur + space + a else { n <- n + 1; cur <- a }
+    n
+  }
+  idx <- matrix(seq_along(tab), nrow = nrow(tab))
+  height <- function(w) sum(apply(idx, 1, function(r) max(mapply(n_lines, r, w))))
+  w_cell <- matrix(tex_width(tab), nrow = nrow(tab))
+  min_w <- sapply(seq_len(k), function(j) {
+    b <- w_cell[-1, j]; numeric_cell <- grepl("[0-9]", tab[-1, j])
+    max(c(b[b <= short & numeric_cell], unlist(ww[idx[, j]]), 0)) / 0.97   # numbers, intervals and words unbroken
+  })
+  cands <- lapply(seq_len(k), function(j) sort(unique(unlist(lapply(idx[, j], function(i) {
+    v <- ww[[i]]; if (!length(v)) return(numeric(0))
+    unlist(lapply(seq_along(v), function(a) cumsum(v[a:length(v)]) + space * (seq_along(v[a:length(v)]) - 1)))
+  }))) / 0.97))
+  avail <- text_width - 2 * k * tabcolsep
+  w <- min_w
+  h <- height(w)
+  repeat {                                                             # widen the column that saves most lines per point
+    extra <- avail - sum(w); best <- NULL
+    for (j in seq_len(k)) for (cw in cands[[j]][cands[[j]] > w[j] & cands[[j]] - w[j] <= extra]) {
+      w2 <- w; w2[j] <- cw; h2 <- height(w2)
+      if (h2 < h && (is.null(best) || (h - h2) / (cw - w[j]) > best$gain)) best <- list(w = w2, h = h2, gain = (h - h2) / (cw - w[j]))
+    }
+    if (is.null(best)) break
+    w <- best$w; h <- best$h
+  }
+  w <- w * avail / sum(w)                                              # fill the text width
+  d <- pmax(3, round(400 * w / sum(w)))
+  sep_new <- mapply(function(s, n) {
+    l <- startsWith(s, ":"); r <- endsWith(s, ":")
+    paste0(if (l) ":" else "", strrep("-", n - l - r), if (r) ":" else "")
+  }, sep, d)
+  x[2] <- paste0("|", paste(sep_new, collapse = "|"), "|")
+  x
+}
+
+kable_fit <- function(...) pipe_widths(knitr::kable(...))

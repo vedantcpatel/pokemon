@@ -1,6 +1,7 @@
 ---
 # ---------------------------------------------------------------------------------------------
-# Title page for JQAS, uploaded as a separate file because review is double-anonymized.
+# Title page for JQAS, uploaded as a separate file because review is double-anonymized. This is the title page of the
+# medium version (manuscript.qmd and supplement.qmd in this folder).
 #
 # What JQAS asks for here (Instructions for Authors, last update 2025-03-03):
 #   * at least one given name and the family name of each author in full; the corresponding author
@@ -12,11 +13,12 @@
 #   * the title in sentence case, lowercase after a colon;
 #   * the word count, the number of tables and figures, and whether there is supplementary material.
 #
-# The counts below are computed from manuscript.qmd each time this file is rendered.
+# The counts below are computed from manuscript.qmd in this folder each time this file is rendered. Render it after
+# the manuscript, so that the counts and the manuscript PDF describe the same text.
 # ---------------------------------------------------------------------------------------------
 title: "Title page"
 filters:
-  - gaps.lua
+  - ../gaps.lua
 format:
   pdf:
     pdf-engine: pdflatex
@@ -69,7 +71,8 @@ words_main <- function(lines) {
 # games), so the words are counted in the manuscript as knitted, in a separate R process, with figure files written to a
 # temporary folder. If that fails, the count falls back to the source and the title page says so.
 knit_md <- tempfile(fileext = ".md"); knit_r <- tempfile(fileext = ".R")
-writeLines(c(sprintf("knitr::opts_chunk$set(fig.path = %s)", deparse(file.path(tempdir(), "fig-"))),
+writeLines(c(sprintf("knitr::opts_knit$set(root.dir = %s)", deparse(normalizePath(".."))),   # as in the YAML of manuscript.qmd
+             sprintf("knitr::opts_chunk$set(fig.path = %s)", deparse(file.path(tempdir(), "fig-"))),
              sprintf("invisible(knitr::knit(%s, output = %s, quiet = TRUE))", deparse(normalizePath("manuscript.qmd")), deparse(knit_md))),
            knit_r)
 status <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), shQuote(knit_r), stdout = FALSE, stderr = FALSE))
@@ -79,6 +82,9 @@ abstract <- ms[(grep("^abstract: \\|", ms) + 1):(grep("^keywords:", ms) - 1)]
 n_abstract <- length(strsplit(trimws(paste(abstract, collapse = " ")), "\\s+")[[1]])
 n_tables <- length(grep("\\{#tbl-|^#\\| label: tbl-", ms))
 n_figures <- length(grep("^#\\| label: fig-", ms))
+# numbered sections of the main text: the level-one headings from the Introduction to the declarations
+heads <- grep("^# ", ms[grep("^# Introduction", ms)[1]:(grep("^# Ethical and legal declarations", ms)[1] - 1)], value = TRUE)
+n_sections <- sum(!grepl("unnumbered", heads))
 ```
 
 **Title:** `r title`
@@ -93,10 +99,10 @@ n_figures <- length(grep("^#\\| label: fig-", ms))
 
 ORCID iDs: [FILL]{.gap}
 
-**Word count:** `r format(n_words, big.mark = ",")` words in the main text (Sections 1 to 9, without tables, captions and display equations)`r if (!knitted) " [counted in the source, because knitting the manuscript failed]{.gap}"`, and `r n_abstract` in the abstract.
+**Word count:** `r format(n_words, big.mark = ",")` words in the main text (Sections 1 to `r n_sections`, without tables, captions and display equations)`r if (!knitted) " [counted in the source, because knitting the manuscript failed]{.gap}"`, and `r n_abstract` in the abstract.
 
 **Tables:** `r n_tables`. **Figures:** `r n_figures`.
 
-**Supplementary material:** Yes: a supplement with the longer proofs, the numerical checks, further simulation results, the rule clauses used in filtering, and further checks on the real games and on the decisions in the worked examples; the scripts for the checks and simulations, and full tables of the fitted terms, as files.
+**Supplementary material:** Yes: a supplement with the longer proofs, the numerical checks, further simulation results, the rule clauses used in filtering, the follow-up checks on the real games and on the decisions in the worked examples, and three further figures of the real games; the scripts for the checks and simulations, and full tables of the fitted terms, as files.
 
 **Author notes:** [FILL contribution distribution]{.gap}
