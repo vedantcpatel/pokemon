@@ -101,7 +101,7 @@ After the data (@sec-data) and the model (@sec-model), @sec-pick defines the pic
 
 # Data {#sec-data}
 
-We use the Scarlet and Violet battle logs released with VGC-Bench [@angliss2026; @vgcdata], at revision dc95950 of 21 June 2026. We keep Regulation F, the regulation with the most games and the ruleset of official tournaments from 1 December 2025 [@victoryroad2026] to 31 March 2026 [@vgchandbook2026, sec. 2.2; @pokemon2025], pooling its best-of-one and best-of-three formats and treating each game of a set as an observation. Showdown's formats need not apply the official rules [@vgchandbook2026, sec. 2.2.1; @pokemonregf] exactly; `r cv_elig_tiny()` We remove games played with nonstandard rules, other than 13 common clauses that we treat as harmless (Supplementary Section S4), ties, timeouts and games without a recorded winner; a forfeit counts as a loss for the player who forfeited. @tbl-data gives the counts.
+We use the Scarlet and Violet battle logs released with VGC-Bench [@angliss2026; @vgcdata], at revision dc95950 of 21 June 2026. We keep Regulation F, the regulation with the most games and the ruleset of official tournaments from 1 December 2025 [@victoryroad2026] to 31 March 2026 [@vgchandbook2026, sec. 2.2; @pokemon2025], pooling its best-of-one and best-of-three formats and treating each game of a set as an observation. Showdown's formats need not apply the official rules [@vgchandbook2026, sec. 2.2.1; @pokemonregf] exactly; `r cv_elig_tiny()` We remove games played with nonstandard rules (other than 13 common clauses that we treat as harmless; Supplementary Section S4), then ties, timeouts and games without a recorded winner; a forfeit counts as a loss for the player who forfeited. @tbl-data gives the counts.
 
 Each game is recorded from the side of the player whom Showdown lists first, with $y = 1$ if that player won. Ordered by upload time, the first 70% of games are training games, which fit the model, the next 15% validation games, which choose the penalties, and the last 15% test games, used once, after everything else was fixed [@hastie2009]. The training games were uploaded from 2 November 2025 to 16 February 2026 and the test games from 4 March to 12 June 2026. `r cv_period_tiny()` Players recur across the periods, so the test measures prediction for a later period of the same ladder, not for new players or for official events. A species has its own strength if it appears on at least 100 training sheets, and rarer species share one pooled entry. A pair has a teammate term if it appeared together on at least 100 training sheets, and a matchup term if its members faced each other at least 100 times (Supplementary Figure S2 shows the usage of the species and the support of the pair terms).
 
@@ -310,6 +310,7 @@ The examples use the most common pair of teammates in the training games, `r app
 
 ```{r}
 #| label: fig-picks
+#| fig-pos: "t"
 #| fig-cap: "The eight picks with the highest estimated values for the third slot next to the most common pair of teammates, against the field (A) and against the most common sheet (B). Bars split each value into its strength, synergy and matchup parts, which sum to the value; positive and negative parts stack on opposite sides of zero, so the end of a bar need not meet the point. Points give the value with its 90% interval."
 #| fig-height: 3.4
 picks_figure(app, 8)
@@ -317,7 +318,7 @@ picks_figure(app, 8)
 
 ## The tool {#sec-app-tool}
 
-The tool, a web application written with Shiny, runs these computations with 1,000 posterior draws on a refit of the model to all games, with the same thresholds and penalties; the refit has not been evaluated on held-out games. It is available at [FILL address, anonymized during review]{.gap}. It completes a partial team against the field or an open team sheet (Supplementary Figure S6), suggests complete teams, rates single changes and compares two sheets, each with an interval. It reads team sheets only: not items, moves or abilities, which four of the six a player will bring, or the player's skill. At Play! Pokémon events each player keeps the team list submitted by a deadline for the whole event, and opponents exchange lists only once both are connected for a match [@vgchandbook2026, secs. 2.1, 2.5 and 4.3], so a counter-pick is advice for building against an expected opponent before registration, or for ladder play.
+The tool, a web application written with Shiny, runs these computations with 1,000 posterior draws on a refit of the model to all games, with the same thresholds and penalties; the refit has not been evaluated on held-out games. It is available at [FILL address]{.gap}. It completes a partial team against the field or an open team sheet (Supplementary Figure S6), suggests complete teams, rates single changes and compares two sheets, each with an interval. It reads team sheets only: not items, moves or abilities, which four of the six a player will bring, or the player's skill. At Play! Pokémon events each player keeps the team list submitted by a deadline for the whole event, and opponents exchange lists only once both are connected for a match [@vgchandbook2026, secs. 2.1, 2.5 and 4.3], so a counter-pick is advice for building against an expected opponent before registration, or for ladder play.
 
 
 # Discussion {#sec-discussion}
@@ -346,11 +347,11 @@ Because the terms of a pair model fitted to finished six-against-six games are a
 
 **Informed consent:** Not applicable.
 
-**Author contributions:** VP designed the modified BT framework and conducted the bulk of the analysis and evaluation. JY helped manage the data (parsing, cleaning, filtering) and helped guide the underlying math. AF supervised the project as a mentor and advisor, helping review the statistical framework and reasoning. [To be confirmed once JY and AF review the manuscript:] All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
+**Author contributions:** VP designed the modified Bradley–Terry framework and conducted the bulk of the analysis and evaluation. JY helped manage the data (parsing, cleaning and filtering) and helped guide the underlying mathematics. AF supervised the project as a mentor and advisor, helping review the statistical framework and reasoning. [To be confirmed once JY and AF review the manuscript:] All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
 
-**Use of large language models, AI and machine learning tools:**  An AI assistant (Anthropic's Claude, largely Opus 5.5) was used in the implementation of the model code, creation of the app interface, and writing of the manuscript between September and December 2026 under the first author's directon. Another AI assistant (OpenAI's ChatGPT, largely GPT-6.2 Astra) was used mostly in the review process during the same timeframe by the same author.
+**Use of large language models, AI and machine learning tools:** An AI assistant (Anthropic's Claude, largely Opus 5.5) was used in implementing the model code, creating the app interface, and writing the manuscript between September and December 2026, under the first author's direction. Another AI assistant (OpenAI's ChatGPT, largely GPT-6.2 Astra) was used by the same author over the same period, mostly in the review process.
 
-The first author conceived the study and designed questions, models, and evaluation framework. All decisions at every step were made by the first author, who drafted the manuscript himself, read, reviewed, and approved the final version, and audited all revisions manually. All figures are produced via documented code, not from an LLM.
+The first author conceived the study and designed the research questions, the models and the evaluation framework. All decisions at every step were made by the first author, who drafted the manuscript himself, read, reviewed and approved the final version, and audited all revisions manually. All figures were produced by documented code, not by an LLM.
 
 **Conflict of interest:** None declared.
 

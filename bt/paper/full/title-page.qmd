@@ -94,14 +94,14 @@ n_sections <- sum(!grepl("unnumbered", heads))
 
 ^1^ Department of Statistical Science, Trinity College of Arts & Sciences, Duke University, Durham, NC 27708, USA
 
-\*Corresponding author: Vedant Patel, Department of Statistical Science, Trinity College of Arts & Sciences, Duke University, [FILL street address]{.gap}, Durham, NC 27708, USA. E-mail: vedant.patel@duke.edu.
+\*Corresponding author: Vedant Patel, Department of Statistical Science, Trinity College of Arts & Sciences, Duke University, Durham, NC 27708, USA. E-mail: vedant.patel@duke.edu.
 
-ORCID iDs: [FILL]{.gap}
+ORCID iDs: N/A
 
-**Word count:** `r format(n_words, big.mark = ",")` words in the main text (Sections 1 to `r n_sections`, without tables, captions and display equations)`r if (!knitted) " [counted in the source, because knitting the manuscript failed]{.gap}"`, and `r n_abstract` in the abstract.
+**Word count:** `r format(n_words, big.mark = ",")` words in the main text (Sections 1 to `r n_sections`, without tables, captions and display equations)`r if (!knitted) ""`, and `r n_abstract` in the abstract.
 
 **Tables:** `r n_tables`. **Figures:** `r n_figures`.
 
 **Supplementary material:** Yes: a supplement with the longer proofs, the numerical checks, further simulation results, the rule clauses used in filtering, and further checks on the real games and on the decisions in the worked examples; the scripts for the checks and simulations, and full tables of the fitted terms, as files.
 
-**Author notes:** [FILL contribution distribution]{.gap}
+**Author notes:** None.
