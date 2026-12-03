@@ -1,0 +1,92 @@
+\section{Models}\label{sec:models}
+
+We describe the final model in three parts. We start from additive strength (Section~\ref{sec:additive}), add 54 matchup summaries computed from outside knowledge (Section~\ref{sec:knowledge}), and stack three learners that use both (Section~\ref{sec:final}). Section~\ref{sec:variants} describes the variants used for comparison.
+
+\subsection{Additive strength}\label{sec:additive}
+
+\label{sec:representation}Our models read a game in one of two ways. The regression and tree models work with the count $x_t(T)$ of each token $t$ of the vocabulary (Section~\ref{sec:data-sheet}) on a sheet $T$. The regression uses the difference $x_t(A) - x_t(B)$, so a token has the same strength whatever it is attached to. The neural models instead map each \pkmn{} through a learned encoder of its species, item, ability, moves, tera type, types and base stats (Supplementary Material, Section~\ref{S-supp:models}).
+
+The additive network extends the \bt{} model to teams \citep{bradley1952,huang2008} and rates each \pkmn{} together with its exact set. Let $p$ denote a \pkmn{} with its set, $f(p)$ its rating (a linear layer applied to the encoder output) and $s(T) = \sum_{p \in T} f(p)$ the strength of team $T$. Then
+\begin{equation}\label{eq:additive}
+  \logit \Pr(A \text{ wins}) = s(A) - s(B) + \alpha_{c},
+\end{equation}
+where $\alpha_c$ is the \emph{first-listed term}, a small learned constant for each format $c$ that absorbs any tendency of the side listed first to win. Two sets of one species get different ratings but share the species embedding. The rating of a species is the average of $f(p)$ over its sets, weighted by the team slots each set fills. We train the network from three random starting points (seeds) and average the three on the log-odds scale (Supplementary Material, Section~\ref{S-supp:training}).
+
+The sum rules out every interaction. A \pkmn{} adds the same amount whoever its teammates and opponents are, so there is no synergy within a team, no counter across teams, and no cycle among sheets \citep[compare][]{chen2016}. Because the sum is over \pkmn{}, not tokens, the encoder may still model how one \pkmn{}'s own item, ability and moves go together.
+
+\subsection{Outside matchup knowledge}\label{sec:knowledge}
+
+Most of the more than 100,000 possible species pairs of 2026~F meet few times, which leaves little data for each pair term. Models with pair terms learned from the outcomes are examined in Section~\ref{sec:res-adds} and in the Supplementary Material (Table~\ref{S-tab:ladder} and Sections~\ref{S-supp:other}, \ref{S-sec:bt} and~\ref{S-sec:res-bt}). Our main approach is different: we compute what outside sources say about each matchup and let the models learn only one weight per summary.
+
+\paragraph{Pairings and antisymmetry.}\label{sec:pairings}
+Team $A$'s six \pkmn{} meet team $B$'s six in 36 cross-team pairings ($i \in A$, $j \in B$), and each team has 15 same-team pairs. For a pairing, a source supplies a score $m(a, b)$ of \pkmn{} $a$ against $b$ that is positive when $a$ is favored and antisymmetric, $m(b, a) = -m(a, b)$. Every feature built from such scores therefore changes sign exactly when the teams are exchanged. After standardization by a training mean this holds only approximately (Supplementary Material, Section~\ref{S-supp:models}). Same-team scores enter as team $A$'s value minus team $B$'s.
+
+\paragraph{Four outside sources.}\label{sec:sources}
+Three of the four sources come from Smogon, a competitive \pkmn{} community site that publishes a damage calculator, usage statistics and strategy analyses. The first source is its damage calculator \citep{smogoncalc}, which computes the damage one \pkmn{} does to another. We ran it at level 50 on a neutral doubles field (no weather, terrain or stat boosts), giving each \pkmn{} the most common spread and nature in the usage statistics. For each pairing it gives the damage dealt and taken with the strongest move, who moves first, and the winner of a one-on-one race (which of the two needs fewer hits to knock out the other). As run, it omits Terastallization (the change to the tera type) and the damage boost of the abilities Protosynthesis and Quark Drive.
+
+The second is Smogon's monthly usage statistics \citep{smogonstats}, which are weighted toward players rated 1,500 and above. They give the counter score of $a$ against $b$ (from how often their meetings on the field ended with $a$ knocking out or forcing out $b$ rather than the reverse), the teammate lift of two species (how much more often they share a team than chance would give) and usage. We used only months that end before a regulation's validation games begin. The statistics therefore precede every validation and test game, but they overlap part of the training period and come from the same simulator's ladder. They record usage, teammates and how meetings ended, not wins and losses.
+
+The third is the written doubles analyses of Smogon's dex \citep{smogondex}, some of them written for other doubles rule sets. Their 4,596 sentences that name another \pkmn{} were labeled by a large language model (Claude, Anthropic) into 4,526 ``$a$ beats $b$'' and 1,685 ``partner'' relations (a sentence can yield several). The analyses discuss particular sets and situations, and 572 of the 1,721 pairs with a ``beats'' relation (33\%) have relations in both directions; the score for a pair nets them. One author checked a random sample by hand: 100 of 100 extracted relations (95\% interval 96 to 100\%) were stated in the text, and in 40 of 40 sampled sentences (91 to 100\%) no stated relation was missing from the labels (Supplementary Material, Section~\ref{S-supp:models}). The pages are undated and were scraped once, in October 2026, after all games, so they may reflect any period, including the test period.
+
+The fourth is a set of seventeen hand-coded strategy rules (eleven comparing the teams, six on a team on its own), computed from the sheets. Six of them use the calculator's Speed stat, which depends on the assumed spread. Details of all four sources are in the Supplementary Material, Sections~\ref{S-supp:models} and~\ref{S-supp:rules}.
+
+\paragraph{From 36 pairings to summaries.}\label{sec:summaries}
+A source's table of 36 scores $m(i,j)$ is reduced to three summaries. The \emph{mean} averages the scores. The \emph{answer} compares the best replies of the two teams: the best score any of team $A$'s six achieves against each of team $B$'s, averaged, minus the same quantity for team $B$. The \emph{holes} count the \pkmn{} that every one of the other team's six loses against (a score of zero counts as an answer), again as team $A$ minus team $B$:
+\begin{gather*}
+  \text{mean}(m) = \frac{1}{36}\sum_{i \in A}\sum_{j \in B} m(i,j), \qquad
+  \text{answer}(m) = \frac{1}{6}\sum_{j \in B}\max_{i \in A} m(i,j) - \frac{1}{6}\sum_{i \in A}\max_{j \in B}\bigl(-m(i,j)\bigr), \\
+  \text{holes}(m) = \#\{i \in A : \min_{j \in B} m(i,j) > 0\} - \#\{j \in B : \max_{i \in A} m(i,j) < 0\}.
+\end{gather*}
+Each is antisymmetric before standardization (an example is in Supplementary Material, Figure~\ref{S-fig:pairings}).
+
+\paragraph{Weather and terrain.}\label{sec:field}
+Weather and terrain, field conditions set by certain abilities and moves, change damage and speed. Six summaries are therefore recomputed, by rescaling damage and speed, under the weather and terrain the game is likely to be played in, which we infer from the abilities and moves on the two sheets that set them (terrain from abilities only; Supplementary Material, Section~\ref{S-supp:models}).
+
+\paragraph{Expected brings.}\label{sec:brings}
+Only four of the six \pkmn{} are brought, so a matchup involving a rarely brought \pkmn{} matters less. The brought \pkmn{} leak the outcome (Section~\ref{sec:reveal}), but they can be predicted from the sheets. Our \emph{bring model} is an attention network \citep{vaswani2017} that scores each combination of four and each pair of leads (Supplementary Material, Section~\ref{S-supp:models}). Let $b^A_i$ and $b^B_j$ be its probabilities that a \pkmn{} is brought, which sum to 4 for each team. The expected four-against-four matchup of a score $m$ is
+\begin{equation}\label{eq:bring4}
+  \text{bring4}(m) = \frac{\sum_{i \in A}\sum_{j \in B} b^A_i\, b^B_j\, m(i,j)}{\sum_{i \in A}\sum_{j \in B} b^A_i\, b^B_j},
+\end{equation}
+and the lead probabilities give the expected opening two-against-two matchup in the same way; both change sign exactly when the teams are exchanged. Applied to five pairing scores (damage exchange, one-on-one race, who moves first, usage-statistics counter score, written-analysis verdict), they add ten summaries. The bring model is cross-fitted \citep{chernozhukov2018}, so that every training game is scored by a model that did not see it (Supplementary Material, Section~\ref{S-supp:models}). As a check, in 2026~F a separate fit on all training games names the exact four for 16.9\% of test sides that show all four, against 10.7\% for always choosing the most-brought species and 6.7\% by chance; on average it gets 2.92 of the four right, against 2.79 for that baseline (Supplementary Material, Section~\ref{S-supp:other}). The reweighting adds little beyond the unweighted summaries (Section~\ref{sec:res-adds}).
+
+\paragraph{The 54 summaries.}
+Each game thus has 54 summaries (Supplementary Material, Table~\ref{S-tab:summaries}). Eleven come from the calculator on a neutral field, six from the calculator under the game's weather and terrain, and five each from the expected four and the expected leads; these four groups are overlapping reweightings of one damage table. Five come from the usage statistics, 17 from the strategy rules and five from the written analyses. One of the eleven is used by name below: the \emph{speed edge}, the share of pairings in which the team's \pkmn{} moves first minus the share in which the opponent's does.
+
+None of the 54 takes as input the result of any validation or test game. Three caveats remain. Validation outcomes reach the ten bring-weighted summaries only through the bring model's stopping point (Supplementary Material, Section~\ref{S-supp:models}); for training games the usage statistics may include the games themselves; and the written analyses, and the language model that labeled them, may have known the test period. All 54 are standardized on the training games and collected, as team $A$ minus team $B$, in a vector $z \in \mathbb{R}^{54}$, which enters the models through a weight vector $w$.
+
+\subsection{The final model}\label{sec:final}
+
+The final model combines three learners, which we call its \emph{members}: a ridge regression, boosted trees and a neural network. Each uses the sheets and the 54 summaries.
+
+\paragraph{The ridge member.}\label{sec:ridge}
+The ridge member is a logistic regression without intercept. In 2026~F it has 30,764 columns. Six are format columns, which carry the first-listed term; every other column is the value for team $A$ minus that for team $B$. The other columns form five blocks: tokens (1,469); set combinations (11,951: a species with an item, ability, tera type or move seen together at least 20 times in training, plus a shared column); same-team species pairs (7,876: on one sheet in at least 30 training games, plus a shared column); cross-team species pairs (9,408: $(a,b)$ met in at least 30 training games, $+1$ if $a$ is on team $A$ and $-1$ if on team $B$); and the 54 summaries. We minimize the summed negative log-likelihood plus the sum of squared coefficients divided by $2C$ \citep{hoerl1970}. This is the posterior mode under independent zero-mean normal priors with variance $C$, so a smaller $C$ is a stronger penalty. From the validation grid $\{0.003, 0.01, 0.03\}$ we chose $C = 0.003$, a prior standard deviation of $\sqrt{0.003} = 0.055$ on the log-odds scale; this is the strongest value of the grid, so the optimum sits at its edge (Section~\ref{sec:res-adds} reports a finer grid). The penalty shrinks the tens of thousands of sparse columns hard and leaves the 54 dense summaries nearly untouched (Supplementary Material, Section~\ref{S-supp:models}).
+
+\paragraph{The tree member.}\label{sec:trees}
+The tree member consists of gradient-boosted trees \citep{friedman2001}, fitted with LightGBM \citep{ke2017} and stopped on validation log-loss (Supplementary Material, Sections~\ref{S-supp:models} and~\ref{S-supp:training}). A difference hides combinations of the form ``$A$ has $X$ and $B$ has $Y$'', so the trees see the token counts of both sheets side by side, the format, the 54 summaries as $A$ minus $B$, and a flag marking which team is the one listed first (2,999 inputs in all in 2026~F). Every training game enters twice, as $(A,B)$ with outcome $y$ and as $(B,A)$ with outcome $1-y$, and the prediction averages the two orders, so exchanging the labels $A$ and $B$ of a game maps the predicted probability $\hat p$ to $1 - \hat p$ exactly. The member can favor the team listed first only through the flag (Supplementary Material, Section~\ref{S-supp:trees}).
+
+\paragraph{The network member.}\label{sec:network}
+The network member extends the additive network of equation~\eqref{eq:additive} with three further terms, for the summaries, the cross-team pairings and the same-team pairs:
+\begin{multline}
+\logit \Pr(A \text{ wins}) = s(A) - s(B) + \alpha_c + w^\top z + \tfrac{1}{36}\sum_{i \in A, j \in B} v(i,j) \\
++ \sum_{i<i' \in A} h(i,i') - \sum_{j<j' \in B} h(j,j'), \qquad v(i,j) = g(i \mid j) - g(j \mid i).
+\label{eq:network}
+\end{multline}
+The pairing function $g$ is a small network shared by all pairings, so it has no parameter per pair of species. Its five inputs are the share of hit points $i$ deals to $j$, the share it takes, who moves first, the usage-statistics counter score and the written-analysis verdict, and $v(j,i) = -v(i,j)$ by construction. The same-team function $h$, symmetric in the two teammates, is a second small network on the teammate lift and the written analyses' partner statements. As for the additive network, we keep the pass over the training games with the best validation log-loss and average three seeds.
+
+\paragraph{The stack.}\label{sec:stack}
+The three members are combined by a second, small model that learns how much weight to give each member's prediction. It is a logistic regression without intercept on their log-odds, fitted to the outcomes of the validation games:
+\begin{equation}
+\logit \hat p = \omega_1 \logit \hat p_{\text{ridge}} + \omega_2 \logit \hat p_{\text{trees}} + \omega_3 \logit \hat p_{\text{net}}.
+\label{eq:stack}
+\end{equation}
+We call this combination the \emph{stack}; it is the final model. The weights are unconstrained in sign or sum, with a weak ridge penalty (prior variance 10, negligible with about 20,000 validation games), and the stack adds no first-listed term of its own. This is stacked generalization \citep{wolpert1992,breiman1996} in its holdout form (Supplementary Material, Section~\ref{S-supp:models}). Because it is fitted on the validation games, the stack is somewhat optimistic there. We also report the equal-weight average of the members on the log-odds scale (Section~\ref{sec:res-stack}).
+
+\subsection{Variants of the final model}\label{sec:variants}
+
+The \emph{matchup-only model} refits every member, and the stack, with no term for any particular \pkmn{}: the ridge and tree members keep only the summaries and the format (and the trees the order flag), and the network member has no rating $f(p)$.
+
+The \emph{final model with players} adds player information to the ridge and tree members; the network member is unchanged. The added inputs, each as player $A$ minus player $B$, are the Elo rating (standardized, with a flag for unrated players), the logarithm of the number of earlier games in the regulation, the earlier win rate (shrunk toward 50\% by adding two wins and two losses) and, in a series, the number of games already won in it (the \emph{series score}). They are computed from games uploaded earlier (by upload time, then game number within a series), including earlier validation and test games, so the model is a one-step-ahead forecast. The ridge member also gets one coefficient per player with at least five training games (prior standard deviation three times that of the sheet columns), the tree member sees each player's context side by side, and the stack is refitted. The matchup-only model with players is built likewise (Supplementary Material, Section~\ref{S-supp:models}).
+
+The series in progress enters this model in more than one way. The rating does not change within a series, but the counts and win rates include the series' earlier games, so the series in progress enters through them as well as through the series score. We also fit two reduced variants. One drops the series score. The other keeps only what was known before the series began: the rating, the record at the start of the series (ordered by battle start time) and the per-player terms. We call this \emph{pre-series player information}.
+
+Further models are used for single comparisons. To see whether the sheets add to the players, and not only the players to the sheets, Section~\ref{sec:res-players} uses two networks without additive structure that see the player features alone or with both sheets (Supplementary Material, Section~\ref{S-supp:other}). The \emph{Elo-adjusted model}, $\logit \hat p = \phi_1 \logit \hat p_{\text{final}} + \phi_2\,(\text{Elo difference})/400$ with $\phi_1 = 0.88$ and $\phi_2 = 0.81$ in 2026~F fitted on the validation games, is scored on the rated test games.

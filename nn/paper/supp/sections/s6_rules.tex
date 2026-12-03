@@ -1,0 +1,73 @@
+\section{Strategy rules and field effects}\label{supp:rules}
+
+This section supports Section~\ref{M-sec:knowledge} of the main text: it lists the hand-coded strategy rules and the weather and terrain adjustments used in the matchup summaries. None of its tables contains a result.
+
+Several features of the game matter for what follows, and we describe them in one sentence each. The full list of hand-coded rules is given in this section. Within a turn, the faster \pkmn{} usually acts first, so speed order decides who strikes first in a given pairing. Trick Room reverses that order for several turns, and Tailwind doubles the speed of the \pkmn{} on one side for several turns. Weather and terrain, which are set by certain moves and abilities, change the damage of moves of particular types and the speed of some \pkmn{}. Fake Out lets a \pkmn{} make one opponent flinch, so that it cannot act that turn, but only on the first turn the \pkmn{} is on the field. Redirection moves draw the opponent's single-target attacks toward one \pkmn{}, which protects its partner. The matchup summaries in Section~\ref{M-sec:knowledge} encode these mechanisms.
+
+\subsection{The 54 matchup summaries}
+
+Table~\ref{tab:summaries} lists the 54 summaries of Section~\ref{M-sec:knowledge} of the main text by source. Mean, answer and holes are the three ways of reducing the 36 pairings to one number (Section~\ref{M-sec:summaries} of the main text). Nine summaries describe one team at a time (usage, teammate lift, the six rules within a team and partner statements) and enter as team A's value minus team B's.
+
+\begin{table}[!ht]
+\centering\small
+\caption{The 54 matchup summaries by source. All are antisymmetric in the two teams before standardization and are standardized on the training games.}\label{tab:summaries}
+\input{tables/tab_summaries}
+\end{table}
+
+\subsection{The seventeen strategy rules}
+
+Each rule is team A's value minus team B's value, so that it is antisymmetric by construction. Eleven rules compare the two teams and six concern one team alone (Table~\ref{tab:rules}); together they make up 17 of the 54 summaries.
+
+\begin{table}[!ht]
+\centering\small
+\caption{The seventeen hand-coded strategy rules. The first eleven compare the two teams; the last six describe one team's own sheet. Each rule is computed from the two sheets; the two speed rules, the weather and terrain rules, Trick Room with slow attackers and Tailwind with mid-speed attackers also use the calculator's Speed stat.}\label{tab:rules}
+\begin{tabular}{p{0.37\textwidth}p{0.55\textwidth}}
+\toprule
+Rule & What is compared \\
+\midrule
+\multicolumn{2}{l}{\textit{Across teams}} \\
+Intimidate & Intimidate users against the opponent's physical attackers that it can affect (not those with Clear Amulet or an ability such as Inner Focus or Clear Body), less opponents that benefit from it (Defiant, Competitive, Rattled, Guard Dog) \\
+Fake Out & Fake Out users against opponents that it cannot flinch (Ghost types, Inner Focus, Shield Dust, Covert Cloak) or that block priority moves (Armor Tail, Dazzling, Queenly Majesty, Psychic Terrain setters) \\
+Sleep moves & Spore and Sleep Powder against Grass types, Overcoat, Safety Goggles and abilities that prevent sleep \\
+Redirection & Redirection (Follow Me, Rage Powder, Lightning Rod, Storm Drain) against Stalwart, Propeller Tail, Snipe Shot and spread moves (which are not redirected) \\
+Wide Guard & Wide Guard against the opponent's spread moves \\
+Prankster & Prankster users against Dark types and Good as Gold (moves aimed at the user's own side, such as Tailwind, are not blocked; the rule does not distinguish them) \\
+Trick Room and Taunt & Trick Room users against Taunt or Imprison \\
+Trick Room and speed & Trick Room against the opponent's speed \\
+Tailwind and speed & Tailwind against the opponent's speed \\
+Weather & Which side's weather would be up \\
+Terrain & Which side's terrain would be up \\
+\addlinespace
+\multicolumn{2}{l}{\textit{Within a team}} \\
+Trick Room & Trick Room with slow attackers \\
+Tailwind & Tailwind with mid-speed attackers \\
+Redirection and set-up & Redirection with set-up moves \\
+Weather setters & Weather setters with their users \\
+Terrain setters & Terrain setters with their users \\
+Shared weaknesses & Weaknesses shared by teammates \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Weather and terrain}
+
+The field rule is stated in Section~\ref{supp:field}. It is a heuristic: a sheet counts as setting a weather if it has a setting ability (Drought, Orichalcum Pulse, Drizzle, Sand Stream, Snow Warning) or a setting move (Sunny Day, Rain Dance, Sandstorm, Snowscape), and the slower setter's weather is assumed in either case. This is exact only for abilities that trigger on entry; a move is used after entry abilities, so for moves it is a simplification. Terrain is resolved in the same way, but from setting abilities only; terrain moves are not counted. Orichalcum Pulse matters only in the regulations that allow its holder. Table~\ref{tab:field} gives the multipliers.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Weather and terrain adjustments applied to the calculated damage and speed in the field-dependent summaries (2026~F). A multiplier is applied to the damage of a move when the stated condition holds. Exceptions to these effects (for example Utility Umbrella) are not part of the adjustment.}\label{tab:field}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.28\textwidth}p{0.64\textwidth}}
+\toprule
+Field & Adjustment \\
+\midrule
+Sun & Fire moves $\times 1.5$, Water moves $\times 0.5$; Hydro Steam $\times 1.5$ \\
+Rain & Water moves $\times 1.5$, Fire moves $\times 0.5$ \\
+Sand & Special moves into Rock types $\times 2/3$ \\
+Snow & Physical moves into Ice types $\times 2/3$ \\
+Electric, Psychic, Grassy terrain & Moves of that type $\times 1.3$ for grounded attackers \\
+Grassy terrain & Earthquake and Bulldoze $\times 0.5$ against grounded targets \\
+Misty terrain & Dragon moves into grounded targets $\times 0.5$ \\
+Swift Swim, Chlorophyll, Sand Rush, Slush Rush, Surge Surfer & Speed $\times 2$ in the field that triggers the ability \\
+\bottomrule
+\end{tabular}
+\end{table}

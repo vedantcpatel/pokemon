@@ -1,0 +1,43 @@
+\section{Data and design details}\label{supp:data}
+
+This section supports Section~\ref{M-sec:data} of the main text, with the details of the data and of the evaluation design that the main text states only in summary.
+
+\subsection{Source, formats and records}\label{supp:data-source}
+
+The collection of battle logs released with the benchmark of \citet{angliss2025}, as retrieved in September 2026, keeps growing, so our counts differ from those in the benchmark paper. A format is the combination of best-of-one or best-of-three with a kind of play (Section~\ref{M-sec:data-source} of the main text). Besides ladder, tournament and unrated games, 2025~G has a fourth kind of play, games of the National Pok\'emon Association, with 638 games. We parsed the replays into tables of games, players and \pkmn{} before applying the cleaning rules of the main text.
+
+Each game is stored as two team sheets of six \pkmn{}. For every \pkmn{} the models receive its species, item, ability, four moves and tera type, together with its six base stats and its two types. The outcome is whether team $A$ won, so $y = 1$ if the player listed first won. Information about the players is used only in the models with players (Section~\ref{M-sec:variants} of the main text) and in the Elo baseline (Section~\ref{M-sec:reference} of the main text). Table~\ref{M-tab:data} of the main text gives the sizes of the vocabulary built from the training games, and Section~\ref{supp:ridge} gives its breakdown by kind of token.
+
+\subsection{Forfeits}\label{supp:forfeits}
+
+Forfeits were kept and scored as losses, because a forfeit is a concession and the player who concedes loses the game. In 2026~F, 35.1\% of training games, 33.3\% of validation games and 32.6\% of test games ended in a forfeit. As a check on this rule, an additive network fitted without forfeited games scored worse in 2026~F on all test games by $+0.0062$ [$+0.0047$, $+0.0074$] and on the test games that were not forfeits by $+0.0039$ [$+0.0022$, $+0.0058$] (one seed of each model). Dropping forfeits removes more than a third of the training games, so we also deleted the same number of games at random: that fit is worse than the fit on all games by $+0.0017$ [$+0.0006$, $+0.0028$] on all test games and $+0.0018$ [$+0.0003$, $+0.0030$] on those that were not forfeits. Against this control the fit without forfeits is worse by $+0.0045$ [$+0.0027$, $+0.0059$] on all test games and by $+0.0021$ [$+0.0002$, $+0.0040$] on the test games that were not forfeits, where the interval ends close to zero. In the other regulations, without the control, the difference on the test games that were not forfeits is $+0.0009$ [$-0.0010$, $+0.0029$] (2025~G), $+0.0005$ [$-0.0014$, $+0.0024$] (2025~H) and $+0.0023$ [$+0.0004$, $+0.0041$] (2025~I). Keeping forfeits therefore helps the prediction of all games, which include forfeits, and the evidence that it helps the prediction of games played to the end is weak.
+
+\subsection{The selection trap in brought \pkmn{}}\label{supp:reveal}
+
+The records of which four \pkmn{} each player brought and which two led (Section~\ref{M-sec:reveal} of the main text) are incomplete in a way that depends on the outcome. The side that reveals fewer is usually the winner, because it never needed its back line, and the imbalance between the two sides is stronger still than the win rates of single sides: a side that revealed fewer than four won 79.9\% of its games, but when team $A$ revealed one fewer \pkmn{} than team $B$, $A$ won 93.0\% of 24,683 games. Leads are always visible at the start of a game, so they are not subject to this selection and enter two separate analyses (Section~\ref{sec:rank-leads} and the variant that sees both actual leads in Section~\ref{supp:other}).
+
+The win rates of the main text are the evidence for the leak, and they give its size: predicting every 2026~F game from the difference in the number of revealed \pkmn{} alone has a log-loss of 0.579 and an accuracy of 60.8\% (in-sample). The regression below measures something narrower. It is restricted to games in which both sides show all four, which removes the count channel by construction, and shows what a model conditioned on the identity of the revealed four would appear to gain on that selected subset. On the 15,751 such test games, a ridge regression on the sheet tokens and ten summaries of the 36 pairings (the mean and the answer of the five pairing scores of Section~\ref{M-sec:brings} of the main text), refitted on the training games of this subset, scored 0.6873, and adding the expected-four and expected-lead summaries (Section~\ref{M-sec:brings} of the main text) gave 0.6871. Adding the two-against-two matchup of the actual leads gave 0.6862 ($-0.0009$ [$-0.0015$, $-0.0002$] against the regression with the expected-four and expected-lead summaries), and adding the four-against-four matchup of the actual four instead gave 0.6844 ($-0.0026$ [$-0.0035$, $-0.0016$] against the same regression). These scores are not comparable with scores on all games, and the last of these uses information revealed during play, so it is not a usable model.
+
+\subsection{Details of the split}\label{supp:split}
+
+The split of Section~\ref{M-sec:split} of the main text ignores the kind of play, and the kinds are not spread evenly over time, so the shares are uneven by kind of play: in 2026~F best-of-one unrated games split 53.6, 9.6 and 36.8\%, and no best-of-three tournament game is a test game. Because the two versions are split separately, their boundaries differ by a few days. In every regulation all training games of both versions precede all test games of both versions, but the training games of one version overlap the validation games of the other by three to eight days.
+
+\subsection{Use of the test games}\label{supp:test-use}
+
+No parameter, penalty, stopping point or stack weight was fitted or chosen on the test games of the development regulations, but test results were inspected at several points: as the set of matchup summaries was extended from 38 to 54, when the layout of the tree member was chosen, and when model families were kept or dropped. The final models were also refitted once after a correction to the weather-and-terrain heuristic (Section~\ref{M-sec:field} of the main text), and the test scores before and after were compared. The regulations of Section~\ref{M-sec:res-newreg} of the main text were not inspected in this way.
+
+\subsection{Scoring rule and intervals}\label{supp:scoring}
+
+Models are scored by log-loss (Section~\ref{M-sec:scoring} of the main text). For a game with outcome $y$ and predicted probability $\hat p$ that $A$ wins, the loss is
+\[
+-y\log\hat p - (1-y)\log(1-\hat p),
+\]
+and the log-loss of a model is its mean over the test games. This is a proper scoring rule \citep{gneiting2007}: the true probability minimizes it in expectation, so it rewards calibrated forecasts. A model that always predicts one half scores $\log 2 = 0.6931$. Accuracy, the share of games in which the predicted favorite won, ignores confidence, so we use it only as a second description.
+
+Outcomes are noisy, and the models fitted to all games from the sheets alone score between 0.6626 and about 0.6931, the coin flip (Table~\ref{M-tab:results} of the main text). Differences of a few thousandths of log-loss are therefore the scale on which models differ, and they can be read only with an interval that reflects the dependence in the data.
+
+Two models were compared on exactly the same test games (Section~\ref{M-sec:intervals} of the main text). Pairing removes the game-to-game variation that both models share. Clustering is by series only \citep{field2007}, and the standard errors that treat any two games sharing a player as dependent \citep{aronow2015}, which are 2 to 22\% and 30 to 40\% larger than the series-clustered ones, also treat games of the same series as dependent. The intervals should be read with that margin. They describe the sampling of test games for fitted models and exclude the variation from retraining.
+
+\subsection{Reference points}\label{supp:reference}
+
+Four reference points anchor the scale (Section~\ref{M-sec:reference} of the main text). The first-listed rate uses nothing about the sheets. Team memorization identifies a team by its six species whatever their sets, and gives one half to a team unseen in training. The Elo baseline exists only for rated games, so it is scored on the rated test games alone. The species-only \bt{} model gives each species one strength and is the simplest model that rates species. Test scores of the first-listed rate, the Elo baseline and the species-only model appear in Table~\ref{M-tab:results} of the main text.

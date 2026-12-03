@@ -1,7 +1,7 @@
 # nn/: the neural side
 
 Jacob You's part of the repository: models that predict the winner from the two open team sheets, the
-notebooks that report them, and a Shiny app built on the final model. Everything here reads the battle
+paper that reports them, and a Shiny app built on the final model. Everything here reads the battle
 tables in `data/processed/` and the reference tables in `data/reference/` at the repository root, through
 the `vgcparse` and `vgcdata` packages in `shared/`.
 
@@ -11,7 +11,7 @@ the `vgcparse` and `vgcdata` packages in `shared/`.
 | `tests/` | `test_vgcnn.py` (`python -m pytest nn/tests`; uses the fixtures in `shared/tests/fixtures/`) | yes |
 | `scripts/` | `run_nn.sh` (the whole sequence), `smogon_download.R`, `toy_trees.py`, and the Bradley–Terry comparison and Bayesian starter (`bt_export.py`, `bt_comparison.R`, `bt_bayes.R`, `bt_bayes.stan`) | yes |
 | `calc/` | Node scripts around the Smogon damage calculator (`npm install` inside `nn/calc/`) | yes (not `node_modules/`) |
-| `analysis/` | `nn_results.qmd` with its rendered PDF, and `writeup.qmd` (the October write-up) | yes |
+| `paper/` | the paper: the main article and the Supplementary Material as LaTeX source with the built PDFs (`manuscript.pdf`, `supplement.pdf`); see `paper/README.md` | yes |
 | `app/` | the Shiny app for players and the small tables it reads (`app/data/`); see `app/README.md` | yes |
 | `data/reference/` | the Smogon dex page list and the relations labelled from the written analyses | yes |
 | `docs/` | `bt-priors.md`: Bradley–Terry with informative priors from the same outside sources | yes |
@@ -29,7 +29,7 @@ Rscript nn/scripts/smogon_download.R nn/smogon       # usage statistics and dex 
 bash nn/scripts/run_nn.sh 2026regf                   # every model for one regulation, 3-4 hours on a laptop CPU
 ```
 
-and, in R, the packages listed in the main README for the notebooks and the app. All commands are run
+and, in R, the packages listed in the main README for the scripts and the app. All commands are run
 from the repository root; `--out` and `--smogon` take paths relative to it. On Windows run the `.sh`
 scripts from Git Bash (RStudio's Terminal tab).
 
@@ -76,8 +76,8 @@ python -m vgcnn serve     --regulation 2026regf --out nn/outputs/2026regf       
 The matchup study needs Smogon's statistics and node: `Rscript nn/scripts/smogon_download.R nn/smogon` (about
 15 minutes and 1 GB) and `cd nn/calc && npm install`.
 
-`bash nn/scripts/run_nn.sh` runs the whole sequence for the four regulations in the results and renders
-`nn/analysis/nn_results.qmd`; `bash nn/scripts/run_nn.sh 2025regg` does one.
+`bash nn/scripts/run_nn.sh` runs the whole sequence for the four regulations in the results;
+`bash nn/scripts/run_nn.sh 2025regg` does one.
 
 **The app** (`engine`, `appdata`, `serve`; `nn/app/`). `shiny::runApp("nn/app")` opens a Shiny app that puts the
 models in front of players: the win probability of one pasted team sheet against another with what it is

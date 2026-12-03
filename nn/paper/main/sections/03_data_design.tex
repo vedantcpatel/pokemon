@@ -1,0 +1,48 @@
+\section{Data and evaluation design}\label{sec:data}
+
+\subsection{Source and cleaning}\label{sec:data-source}
+
+The games are public replays from the \pkmn{} Showdown simulator \citep{showdown}, all played with open team sheets. We took them from the battle logs released with \citet{angliss2025}, as retrieved in September 2026. They cover the four development regulations: 2026~F, whose games run from 2 November 2025 to 12 June 2026, and 2025~G, H and I. The simulator offers each regulation in a best-of-one and a best-of-three version, and games differ in kind of play: the simulator's rated matchmaking, called the \emph{ladder}; tournament; or unrated. We call a version together with a kind of play a \emph{format}, and we pool the formats within a regulation.
+
+Following the companion manuscript \citep{companion2026}, we dropped games played under rule modifications that change the mechanics, ties, timeouts and games with no identifiable winner. (A timeout is a loss on the simulator.) This left 797,510 games (Table~\ref{tab:data}). Forfeits were kept and scored as losses. About one game in three ends in a forfeit (35.1\% of 2026~F training games). Keeping them helps the prediction of all games, with weak evidence that it also helps for games played to the end (Supplementary Material, Section~\ref{S-supp:data}).
+
+The replays are not a random sample of the games played. Open team sheets are standard in best-of-three play, but in best-of-one play they are shown only when both players agree, so the best-of-one games are a selected subset. A replay is in the collection only if a player uploaded it, so whether a game is present may depend on how it went. Series are often incomplete: 2026~F has 1.83 games per best-of-three series (1.55 to 1.80 in the other regulations), and a second game is present for 67\% of first games (49 to 65\%). Where both games are present, the first-game winner won the second in 49\% of cases (40 to 47\% in the other regulations; Section~\ref{sec:res-players} examines the test sets). This suggests that the recorded second games are themselves a selected set. Our results describe this collection of public replays.
+
+Most rated games come from the lower and middle of the ladder: among the 199,349 rated 2026~F games the median player rating is 1,185 on a scale starting at 1,000, the 90th percentile is 1,381, and 2\% of ratings are 1,500 or above. The 2026~F test games are mostly best-of-three: 16,862 ladder and 3,513 unrated games, against 366 ladder, 328 tournament and 896 unrated best-of-one games.
+
+\begin{table}[t]
+\centering\small
+\caption{Games after cleaning, the time-ordered split into training, validation and test games (Section~\ref{sec:split}), and vocabulary sizes for each regulation. The vocabulary counts the species, items, abilities and moves seen at least 20 times in the training games of that regulation; rarer ones share one index, which is not counted here.}\label{tab:data}
+\input{tables/lay_data}
+\end{table}
+
+\paragraph{What is recorded.}\label{sec:data-sheet}
+Each game consists of two team sheets and an outcome. Each \pkmn{} on a sheet is given by its set, its base stats (the fixed statistics of its species) and its types. The outcome is $y = 1$ if the player listed first, whom we call team $A$, won. We call each species, item, ability, move and tera type a \emph{token}. The vocabulary of tokens is built from training games only: species, items, abilities and moves seen at least 20 times there get their own index, rarer ones share a ``rare'' index, and all 19 tera types are kept.
+
+\subsection{The selection trap in brought \pkmn{}}\label{sec:reveal}
+
+The replays record which four \pkmn{} each player brought and which two led, but a \pkmn{} is recorded as brought only if it appeared on the field. In a game that ends quickly, a \emph{side} (one team in one game), usually the winner, therefore reveals fewer than four. In 2026~F, 83.2\% of sides show all four, and both sides do in 72.1\% of games (170,902 of 237,052).
+
+The number revealed is closely tied to the result. A side that revealed fewer than four won 79.9\% of its games (78.1\% with two revealed, 80.5\% with three); a side that revealed all four won 44.0\%. When team $A$ revealed one fewer than team $B$, $A$ won 93.0\% of 24,683 games; with two or more fewer, 98.4\% of 4,152; with equal numbers, 49.9\% of 179,275. Predicting every 2026~F game from the difference in revealed counts alone, with these win rates and their mirror images, has a log-loss of 0.579 and an accuracy of 60.8\% (in-sample), far better than any of our models achieves from the sheets. Even where both sides show all four, the matchup of the actual four improves a ridge regression, using information revealed during play (Supplementary Material, Section~\ref{S-supp:data}).
+
+Any feature built from the revealed \pkmn{} therefore leaks the result. We use the brought and lead labels only as training targets for the bring model (Section~\ref{sec:brings}), which predicts them from the sheets alone.
+
+\subsection{A time-ordered split with series kept together}\label{sec:split}\label{sec:evaluation}
+
+We split the games by upload time within each version of a regulation: the earliest games are for training, the next for validation and the latest for testing, in target shares of 80, 10 and 10\%. A random split would let a model learn from games played after the ones it predicts. That would overstate its performance, because the metagame (the mix of teams and sets in use) drifts over a regulation.
+
+Each series, in either version, is kept whole in one split, placed by the earliest upload time among its games, because its games repeat the same two players. The target shares are therefore shares of series, with a single game counted as a series of one, and the shares of games differ from them: in 2026~F the training series have more recorded games on average than the later ones, so the realized shares of games are 81.6, 9.1 and 9.3\%. The shares also differ by kind of play, and the two versions are cut on slightly different dates; in every regulation all training games precede all test games (Supplementary Material, Section~\ref{S-supp:split}). The companion manuscript \citep{companion2026} splits the 2026~F games 70, 15 and 15\% by game, pooled over formats, so its scores are not comparable with ours.
+
+Training games were used to fit the coefficients and network weights. Validation games were used to choose the ridge penalty, the stopping points of the trees and networks, the stack weights and the two coefficients of the Elo-adjusted model (Section~\ref{sec:variants}).
+
+No parameter, penalty, stopping point or stack weight was fitted or chosen on the test games. Test results were, however, inspected during development, while the set of matchup summaries, the layout of the tree model and the model families to keep were being decided (Supplementary Material, Section~\ref{S-supp:test-use}). The reported differences are therefore optimistic to an unknown degree. As a check, Section~\ref{sec:res-newreg} repeats the main comparisons on five regulations not used in development. The members' calibration slopes (Section~\ref{sec:val-sources}) are estimated on the test games themselves.
+
+\subsection{Scoring and intervals}\label{sec:scoring}
+
+Models are scored by log-loss, the mean over the test games of $-y\log\hat p - (1-y)\log(1-\hat p)$, where $\hat p$ is the predicted probability that $A$ wins. Log-loss is a proper scoring rule \citep{gneiting2007}, and lower is better. Always predicting one half scores $\log 2 = 0.6931$; we call this a coin flip. Accuracy, the share of games won by the predicted favorite, ignores how confident a prediction was, so we report it only as a second description.
+
+\label{sec:intervals}Models that use only the sheets (sheet models) differ by a few thousandths in log-loss, so we compare two models on the same test games: we average the per-game difference in log-loss and form a 95\% interval by resampling whole series 500 times. Unless we say otherwise, intervals are of this kind and a negative difference favors the first-named model; differences that are not paired in this way are labeled as such. Resampling series \citep{field2007} allows for dependence within a series, but a player or sheet can appear in several series, so the intervals are too narrow. Standard errors that treat games sharing a player as dependent \citep{aronow2015} are 2 to 22\% larger for comparisons between sheet models and 30 to 40\% larger for the comparison with player information. The end points are uncertain in the fourth decimal, and the intervals exclude the variation from retraining.
+
+\subsection{Reference points}\label{sec:reference}
+
+We use four simple reference points. The \emph{first-listed rate} predicts, for every game, the share of training games in its format won by team $A$, the player listed first. The \emph{Elo baseline} is a logistic regression on the difference of the players' ladder Elo ratings \citep{elo1978}; it is scored on the rated test games alone. The \emph{species-only \bt{} model} is a ridge logistic regression on species counts \citep{bradley1952}. \emph{Team memorization} gives each team, identified by its six species, its training win rate shrunk toward one half (wins plus 2.5 over games plus 5) and predicts $p_A/(p_A + p_B)$, clipped to $[0.02, 0.98]$.

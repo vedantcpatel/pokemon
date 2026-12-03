@@ -1,0 +1,25 @@
+% Shared preamble. Written to the JQAS instructions for authors (numbered sentence-case headings, author-year
+% citations in De Gruyter's Harvard style, appendices before the reference list); the official De Gruyter class
+% can replace the first line and the geometry without touching the sections.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[round,authoryear,sort]{natbib}
+\bibpunct{(}{)}{;}{a}{}{,}
+\usepackage{xurl}
+\usepackage{xr-hyper}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\logit}{\operatorname{logit}}
+\newcommand{\pkmn}{Pok\'emon}
+\newcommand{\bt}{Bradley--Terry}

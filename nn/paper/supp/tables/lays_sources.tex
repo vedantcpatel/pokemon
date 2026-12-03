@@ -1,0 +1,17 @@
+\begin{tabular}{lcc}
+\toprule
+Columns in the regression & \shortstack{Test\\log-loss} & \shortstack{Change from tokens only\\{}[95\% interval]} \\
+\midrule
+Sheet tokens only & 0.6807 & --- \\
++ usage statistics & 0.6801 & $-0.0006$ [$-0.0010$, $-0.0001$] \\
++ expected four (bring model) & 0.6780 & $-0.0026$ [$-0.0034$, $-0.0018$] \\
++ strategy rules, across teams & 0.6805 & $-0.0002$ [$-0.0005$, $+0.0002$] \\
++ strategy rules, within a team & 0.6804 & $-0.0002$ [$-0.0006$, $+0.0001$] \\
++ damage calculator, game's field & 0.6782 & $-0.0025$ [$-0.0032$, $-0.0018$] \\
++ damage calculator, neutral field (without the speed edge) & 0.6780 & $-0.0027$ [$-0.0034$, $-0.0020$] \\
++ expected leads (bring model) & 0.6787 & $-0.0020$ [$-0.0026$, $-0.0014$] \\
++ speed edge alone & 0.6808 & $+0.0001$ [$0.0000$, $+0.0003$] \\
++ written analyses & 0.6804 & $-0.0003$ [$-0.0008$, $+0.0002$] \\
++ all 54 summaries & 0.6771 & $-0.0036$ [$-0.0046$, $-0.0025$] \\
+\bottomrule
+\end{tabular}

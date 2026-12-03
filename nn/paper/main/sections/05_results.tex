@@ -1,0 +1,130 @@
+\section{Results}\label{sec:results}
+
+All scores in this section are computed on test games. No parameter, penalty, stopping point or stack weight was chosen on them, but, except in Section~\ref{sec:res-newreg}, we inspected them during development (Section~\ref{sec:split}). A coin flip scores 0.6931. Differences are computed from unrounded scores, so they can differ by one unit in the last digit from differences of rounded table entries. Unpaired differences are labeled as such, and SE denotes a standard error.
+
+\subsection{How predictable is a game from the sheets?}\label{sec:res-main}
+
+Table~\ref{tab:results} gives the test scores and Table~\ref{tab:diff} the paired differences from the additive network.
+
+The simplest reference points do little. The first-listed rate is about as good as a coin flip, so being listed first carries almost no information. Team memorization (Section~\ref{sec:reference}) is barely better. Ratings do better: the species-only \bt{} model improves on the first-listed rate in every regulation, and the additive network, which rates every \pkmn{} together with its exact set, improves further.
+
+The final model, the stack of the three members, has the lowest log-loss of the sheet models in Table~\ref{tab:results}, and every interval for it in Table~\ref{tab:diff} excludes zero. In absolute terms it is still close to a coin flip: it reaches an accuracy of 56.1 to 58.7\%, and its log-loss is 0.014 to 0.031 below a coin flip. A game is only weakly predictable from the sheets.
+
+Most of that signal is additive. The additive network has 64 to 80\% of the final model's gain over a coin flip. It is a single learner that is not recalibrated, which slightly understates it (Supplementary Material, Section~\ref{S-supp:res-main}). We use the additive network as the reference because it gives every set a rating (Supplementary Material, Section~\ref{S-supp:game}).
+
+\begin{table}[t]
+\centering\small
+\caption{Test log-loss (accuracy in percent in parentheses) of the reference points and main models, by regulation. Each cell is computed on all test games of the regulation (20,189 in 2025~G, for example), except the Elo row, which uses only the rated test games (17,228 in 2026~F, 16,088 in 2025~G, 12,209 in 2025~H and 14,230 in 2025~I), so that row covers a different set of games. Matchup-only is the stack refitted with no term for any particular \pkmn{}.}\label{tab:results}
+\input{tables/lay_results}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Difference in test log-loss from the additive network, with 95\% intervals from resampling whole series (paired, per game). A negative value means the model is better than the additive network.}\label{tab:diff}
+\input{tables/lay_diff}
+\end{table}
+
+The matchup-only model, which has no term for any particular \pkmn{}, is worse than the additive network by 0.0021 to 0.0101 (the interval includes zero in 2025~H) and about level with the species-only \bt{} model (Supplementary Material, Section~\ref{S-supp:res-main}). Matchup summaries computed from outside knowledge thus do roughly as well as a rating for every species. Ratings and summaries each add to the other (Section~\ref{sec:res-adds}).
+
+In the development regulations the sheets-only final model is close to calibrated overall (Figure~\ref{fig:calibration}). The calibration slope, the coefficient in a logistic regression of the outcome on a model's log-odds, is 0.94 to 1.01 across regulations for the sheets-only model and 0.90 to 1.03 for the model with players; a slope below one means that the probabilities are slightly too extreme. The members are less well calibrated (Section~\ref{sec:res-stack}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_calibration}
+\caption{Calibration of the final model from the sheets on the test games of each regulation: the share of games won by team $A$ (vertical axis) in eight bins of the predicted probability that team $A$ wins (horizontal axis). Larger points contain more games; the dashed line is perfect calibration.}\label{fig:calibration}
+\end{figure}
+
+\subsection{What adds information?}\label{sec:res-adds}
+
+To see which inputs carry the signal, we decomposed the ridge member's gain in three ways (Supplementary Material, Section~\ref{S-supp:res-adds}, Tables~\ref{S-tab:ladder}, \ref{S-tab:blocks} and~\ref{S-tab:sources}).
+
+First, we added blocks of columns in a fixed order. The largest step from the species-only model is to whole sets: 0.0061 in 2026~F and 0.0071 in 2025~G, of 0.0089 and 0.0100 in all. Pair columns learned from outcomes then add 0.0011 and 0.0022, and the 54 summaries 0.0018 and 0.0008.
+
+Second, we removed one block at a time from the full member in 2026~F. Only the summaries have an interval that excludes zero (0.0018 [$+0.0011$, $+0.0025$]), and the learned cross-team pairs add nothing detectable.
+
+A shared penalty treats sparse and dense columns unequally (Section~\ref{sec:ridge}), so we repeated the removal with a separate penalty for each block, chosen on the validation games (Supplementary Material, Section~\ref{S-supp:res-adds}). Table~\ref{tab:penalty4} gives the removal under both kinds of penalty in all four regulations. Under block-specific penalties the summaries are worth 0.0009 to 0.0026 and the two pair blocks together 0.0004 to 0.0016. The summaries are worth more than the pair columns in 2026~F (under either scheme) and in 2025~H (separate refits, no paired interval). In 2025~G (0.0009, SE 0.0003, against 0.0013, SE 0.0005) and 2025~I the two are not distinguishable.
+
+The shared penalty of the reported models is the strongest value of its grid (Section~\ref{sec:ridge}). In a post hoc sensitivity check with a finer grid, the validation games prefer a somewhat stronger penalty in three of the four regulations (Table~\ref{tab:penalty4}, panel a; Supplementary Material, Section~\ref{S-supp:res-adds}). The reported models use the penalty from the original grid.
+
+\begin{table}[t]
+\centering\small
+\caption{The ridge member under alternative penalties (test games). Panel (a) gives the test log-loss of the member refitted with the penalty used in the paper ($C = 0.003$), the $C$ that the validation games prefer among 0.001, 0.002 and 0.003 with the test log-loss there, and the test log-loss with block-specific penalties. Panel (b) gives the change in test log-loss when the two pair blocks, or the 54 summaries, are removed and the member refitted, under the shared and the block-specific penalties, with series-clustered standard errors in parentheses; positive values mean the member is worse without the block. The refit differs from the saved member of Table~\ref{tab:members} by at most 0.0001.}\label{tab:penalty4}
+\input{tables/lay_penalty4}
+\end{table}
+
+Third, we added the summaries one group at a time to the sheet tokens. Each of the four overlapping reweightings of the damage table carries more than half of the gain of all 54 summaries. The summaries weighted by the bring model therefore add little beyond the unweighted ones: all 54 together gain 0.0009 more than the neutral-field calculator alone (not paired). The strategy rules, written analyses and speed edge are not distinguishable from zero. The usage statistics overlap the training period (Section~\ref{sec:sources}), but removing their five summaries leaves the ridge member's 2026~F test log-loss unchanged ($+0.0000$, SE 0.0001).
+
+We also asked how far learners that use only the sheets and the outcomes can go (Supplementary Material, Sections~\ref{S-supp:res-adds} and~\ref{S-supp:other}). A single such learner gains less than the final model. In 2026~F single interaction networks and boosted trees gain at most 0.0015 and 0.0018 over comparable additive networks, and single learners with interactions learned from outcomes change the log-loss by between $+0.0026$ (worse) and $-0.0024$, depending on the learner and the regulation. An equal-weight average of three such learners (the additive network, a ridge regression with pair columns and the trees) comes closer: it scores 0.6759 in 2026~F and 0.6724 in 2025~G, against 0.6740 and 0.6711 for the final model (table entries, not paired). The two ensembles differ in other ways as well, so we do not attribute a specific share of the final model's gain to outside knowledge.
+
+Finally, \bt{} models with or without pair terms have higher (worse) log-loss than the additive network, and centering their priors on outside knowledge is not reliably better than centering them at zero ($-0.0011$ to $+0.0011$, not consistent in sign; Supplementary Material, Section~\ref{S-sec:res-bt}).
+
+\subsection{Stacking and calibration}\label{sec:res-stack}
+
+From the sheets alone, the stack improves on each member in the development regulations by about as much as a plain average of the members does. The members are close (Table~\ref{tab:members}), and the log-odds of any two correlate between 0.82 and 0.91. The stack is lower than the best single member by 0.0016 to 0.0024 (without intervals) but within 0.0002 of the plain average of the members in each regulation. Its gain therefore comes from combining the members, not from the estimated weights, which sum to between 0.85 and 0.99. The weights are unstable and should not be interpreted individually: refitted on the test games, the tree member's would rise and the network member's fall (Supplementary Material, Section~\ref{S-supp:val-sources}). With players the stack beats the average, likely because only the ridge and tree members see the players (Supplementary Material, Section~\ref{S-supp:res-stack}).
+
+\begin{table}[t]
+\centering\small
+\caption{Test log-loss of the three members, the stack and the equal-weight average of the members, all from the sheets only, and the stack weights fitted on the validation games (rounded to two decimals), by regulation.}\label{tab:members}
+\input{tables/lay_members}
+\end{table}
+
+\paragraph{Recalibrating the ridge member.}\label{sec:val-sources}
+In three of the four regulations, most of the stack's gain can also be had by recalibrating the ridge member alone. The ridge member is overconfident, with a test calibration slope of 0.72 (SE 0.02) in 2026~F and 0.71 to 0.86 across regulations. Multiplying its log-odds by one slope fitted on the validation games (0.73 to 0.88) brings its test log-loss within 0.0004 to 0.0009 of the stack (Supplementary Material, Section~\ref{S-supp:val-sources}). This recovers most of what the stack gains over its best member in 2026~F, 2025~G and 2025~H, but only 0.0006 of the 0.0016 in 2025~I, where the ridge member is least overconfident. Part of the overconfidence comes from the penalty at the edge of its grid, so part of the stack's advantage repairs an under-penalized member. Within the ridge member the summaries are oversized, but less so than the other columns (Supplementary Material, Section~\ref{S-supp:components}).
+
+\subsection{Players against sheets}\label{sec:res-players}
+
+Player information lowers the log-loss substantially, but only part of the gain was known before a series. Adding it lowers the log-loss of the final model by 0.0166 to 0.0240, part of which was known before the series (below). This is about as much again as the sheets take off the first-listed rate (0.0138 to 0.0305; slightly more in three regulations, less in 2025~I). It raises the accuracy to 59.7 to 61.9\%, about half as many points as the sheets add.
+
+The comparison depends on the order in which the two are added. The players-only network of Section~\ref{sec:variants} has a lower log-loss than the sheets-only final model in every regulation (not paired, and a different learner), and adding the sheets to it gains 0.004 to 0.010 (Supplementary Material, Section~\ref{S-supp:res-players}).
+
+The gain is larger in second games than in first games. Player information, which includes the series in progress, lowers the log-loss by 0.0043 to 0.0115 in first games of a series, where the series score is zero for both players, and by 0.0280 to 0.0632 in second games (Supplementary Material, Table~\ref{S-tab:position}).
+
+\begin{table}[t]
+\centering\small
+\caption{Test log-loss of the final model with three sets of player information, with the change from the final sheets-only model in parentheses beneath. Lower part: the second games of the test set whose first game is recorded, how often the winner of the first game won, and the mean probability each model gives that player. The refit with all player information differs from the model of Table~\ref{tab:results} by at most 0.0002.}\label{tab:series4}
+\input{tables/lay_series4}
+\end{table}
+
+Table~\ref{tab:series4} separates what was known before a series from the series in progress, using the two reduced variants of Section~\ref{sec:variants}. Pre-series player information lowers the log-loss by 0.0081 to 0.0117 (standard errors 0.0009 to 0.0012). This is 34 to 57\% of the gain from all player information and about a third to three fifths of what the sheets take off the first-listed rate; the accuracy is 58.1 to 60.8\%. The gain is similar in first and second games (0.0072 to 0.0113 and 0.0066 to 0.0099), as it should be for information that does not change during a series. The variant without the series score still carries the series through records updated with the first game, and it is worse than the pre-series variant in every regulation (not paired).
+
+The rest of the gain comes from the series in progress. In the recorded second games of the test set the winner of the first game won only 37.5 to 45.1\% of the time. The sheets and the pre-series variant favor that player slightly, and the model with all player information has learned the reversal. If the stronger player were simply more likely to win each game, the first-game winner would win more than half of the second games. The reversal therefore points to selection in the recorded second games, although we cannot exclude adaptation by the loser of the first game. We do not know the mechanism (a player who loses the first game and does not contest the second leaves no second game; Section~\ref{sec:data-source}), so we read this gain as a description of these replays, not as information about the players. It does not come from the ordering of the records (Supplementary Material, Section~\ref{S-supp:res-players}).
+
+Finally, we compared sheets and ratings like for like on the 17,228 rated test games of 2026~F. The sheets-only final model scores 0.6751, Elo alone 0.6798, the two combined in the Elo-adjusted model (Section~\ref{sec:variants}) 0.6689, and the final model with players 0.6515, so each improves when the other is added. This check covers 2026~F only. Because strong players may choose stronger sets, the two contributions are not cleanly separable.
+
+\subsection{Where the model is accurate}\label{sec:val-where}
+
+In 2026~F the final model is less accurate in games between common teams. Table~\ref{tab:popular} splits the 2026~F test games by how often the rarer of the two teams appeared in training; the split describes the games, not the model alone, and the rows are post hoc. In 62\% of the test games at least one team was never seen in training. Accuracy is lower for common teams, though not monotone: 58.5\% (SE 0.4) when the rarer team appeared fewer than 20 times and 54.0\% (SE 0.6) otherwise, a difference of 4.5 points (SE 0.7). Between two very common teams the log-loss, 0.6934, is no better than a coin flip. The accuracy there, 51.4\%, is not distinguishable from the 53.8\% the model predicts (difference 2.4 points, SE 1.4) or from a coin flip. We therefore do not demonstrate skill between two very common teams. The only row in which the model's confidence differs from its accuracy by more than two standard errors is that with neither team seen ($+1.7$ points, SE 0.6).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Final model (sheets only) on the 2026~F test games (21,965 games), by how often the two teams appeared in the training games. Accuracy is the share of games won by the team the model favors; the next column is the mean probability the model gives that team, and the last is their difference, positive when the model is overconfident. Standard errors are clustered by series. A team is keyed by the vocabulary indices of its six species, so species seen fewer than 20 times in training are pooled.}\label{tab:popular}
+\input{tables/lay_popular}
+\end{table}
+
+\subsection{Regulations not used in development}\label{sec:res-newreg}
+
+The test games of the development regulations were inspected during development. As a check without that weakness, we ran the whole pipeline once, with every setting unchanged, on the five other regulations with enough games (2023~D, with 615 games, was excluded). None of the five played any part in development. The comparisons to be reported were specified before any model was fitted to them, first for 2026~I and later for the other four; the caption of Table~\ref{tab:newreg-diff} marks what is post hoc.
+
+The five are of two kinds. 2026~I was played on the same simulator during the 2026~F period, with the usage statistics of 2025~I, which predate every game of it. The other four are older, much smaller and different in kind. Almost all their games are unrated or tournament games, in 2024 on the best-of-one version. No training game has both ratings, so player information is the record and the per-player terms. Their own usage statistics end before their validation games (Supplementary Material, Section~\ref{S-supp:res-newreg}). With 793 to 2,431 test games in each of the four older regulations (6,061 in 2026~I), single-regulation differences are imprecise, so Tables~\ref{tab:newreg} and~\ref{tab:newreg-diff} also pool the five.
+
+\begin{table}[t]
+\centering\small
+\caption{Five regulations not used in development, run once with unchanged settings: the numbers of games and, for six models, the test log-loss and the accuracy (\%). Pooled columns pool test games of the four regulations besides 2026~I, or of all five. The additive network is the first-step fit, the one fitted in the first step of the pipeline, which trains the first-listed terms at ten times the base learning rate (Supplementary Material, Section~\ref{S-supp:training}); it differs slightly from the additive network of Table~\ref{tab:results}. Paired differences between the models are in Table~\ref{tab:newreg-diff}.}\label{tab:newreg}
+\input{tables/lay_newreg}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Paired differences in test log-loss in the five regulations of Table~\ref{tab:newreg} (negative favors the first model), with standard errors that allow for shared players in parentheses beneath. The best member on test games is chosen on them, which favors it (ridge; network in 2025~J); the best member on validation games could be chosen in advance (trees in 2024~F, 2024~G and 2025~J, otherwise ridge). All rows, including that for the equal-weight average, were specified in advance except the row for the best member on validation games (post hoc) and the 2026~I entries of the rows for the matchup-only model minus the additive network and for pre-series player information. Pooled columns pool test games of the four regulations besides 2026~I, or of all five, combining standard errors across regulations as independent. The additive network is the first-step fit described in the caption of Table~\ref{tab:newreg}.}\label{tab:newreg-diff}
+\input{tables/lay_newreg_diff}
+\end{table}
+
+Three results carry over. First, from the sheets alone the final model has the lowest log-loss of the sheets-only models in Table~\ref{tab:newreg} in each regulation, although in 2024~G its own ridge member is better. Second, it improves on the additive network in each regulation, by 0.0070 (SE 0.0012) pooled, although taken alone the difference is within two standard errors in 2024~H and 2025~J. Third, player information lowers the log-loss further in each, by 0.0168 (SE 0.0020) pooled, again within two standard errors in 2024~H and 2025~J. Pre-series player information adds 0.0145 (SE 0.0017) pooled over the five, although in 2025~J, the smallest, it adds nothing. The 2026~I entry, about half of that pool, is post hoc; over the four regulations whose entries were all specified in advance the figure is 0.0189 (SE 0.0029).
+
+The sizes do not carry over. In 2026~I the gains over the additive network and from all player information are about half to seven tenths of those in development. In 2024~F, G and H the gain over the additive network is larger and in 2025~J smaller. In 2024~F and G the additive network is worse than the species-only model (Supplementary Material, Section~\ref{S-supp:res-newreg}); training size alone does not explain the pattern, because 2025~J has the fewest training games and the smallest gain of the four. In 2026~I the additive network has 90\% of the final model's gain over a coin flip, against 64 to 80\% in development. Because the regulations also differ in size and kind of play, we cannot separate the optimism of repeated inspection of the development test games from differences between regulations.
+
+Three findings of the development regulations do not carry over as they stand. The first is the gain from stacking. In development the member best on the test games was also, except in 2025~H, best on the validation games, and the stack beat it. Outside development the two choices often differ, so we compare the stack with both. The member best on the test games can only be known afterwards. Against it the stack is not distinguishable in four of the five regulations and is worse in 2024~G; pooled, the difference is $+0.0002$ (SE 0.0009). The member best on the validation games could be chosen in advance (this comparison is post hoc). Against it the stack is better by 0.0025 (SE 0.0006) pooled and in no regulation worse. The stack thus protects against picking the wrong member in advance but does not beat the member that turns out best. Pooled, the stack is level with the equal-weight average of its members ($0.0000$, SE 0.0004), as in development, though single regulations differ (better by 0.0011, SE 0.0004, in 2026~I; worse by 0.0021, SE 0.0011, in 2024~F). The single members and the recalibrated ridge member are also less reliable outside development (Supplementary Material, Section~\ref{S-supp:res-newreg}).
+
+The second is the standing of the matchup-only model. In 2026~I it is 0.0139 (SE 0.0027) worse than the additive network, more than in any development regulation (0.0021 to 0.0101), and 0.0030 worse than the species-only model (not paired). In the four small regulations it is not distinguishable from the additive network ($-0.0002$, SE 0.0023, pooled); that interval includes the two smaller gaps seen in development (0.0021 and 0.0030) but not the larger two (Table~\ref{tab:diff}).
+
+The third is how the gain from pre-series player information is spread over a series, which can be examined by position only in 2026~I and 2025~J. In 2026~I it adds 0.0042 (SE 0.0025) in first games and 0.0167 (SE 0.0028) in second games, four times as much, where in development the two were similar. This breakdown is post hoc. Other results by position and the ridge member's calibration in the small regulations are in the Supplementary Material (Section~\ref{S-supp:res-newreg}).

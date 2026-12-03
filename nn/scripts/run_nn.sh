@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Refit every neural model and check for the given regulations, in dependency order, then render
-# the results notebook.  Needs data/processed/ (steps 1-4 of "Getting started").  About 3-4 hours per
+# Refit every neural model and check for the given regulations, in dependency order.  Needs
+# data/processed/ (steps 1-4 of "Getting started").  About 3-4 hours per
 # large regulation on a laptop CPU; run one regulation at a time (each step needs 2-6 GB of memory).
 #
 #   bash nn/scripts/run_nn.sh                      # the four regulations in the paper
@@ -51,5 +51,3 @@ if [ -d nn/smogon/chaos ]; then
     python -m vgcnn appdata --regulation "$reg" --out "nn/outputs/$reg"
   done
 fi
-# the notebook as PDF (needs tinytex and kableExtra) and HTML
-Rscript -e 'rmarkdown::render("nn/analysis/nn_results.qmd", output_format = "all")'

@@ -1,0 +1,13 @@
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+ &  & \multicolumn{3}{c}{Joint coefficients (SE)} &  & \multicolumn{3}{c}{Test log-loss} \\
+\cmidrule(lr){3-5}\cmidrule(lr){7-9}
+Regulation & \shortstack{Calibration\\slope on\\test (SE)} & \shortstack{Other\\columns} & \shortstack{54\\summaries} & \shortstack{Difference\\in SE} & \shortstack{Slope\\fitted on\\validation} & \shortstack{As\\fitted} & Recalibrated & Stack \\
+\midrule
+2026 F & 0.72 (0.02) & 0.71 (0.02) & 0.84 (0.04) & 3.5 & 0.76 & 0.6770 & 0.6746 & 0.6740 \\
+2025 G & 0.78 (0.03) & 0.78 (0.03) & 0.79 (0.04) & 0.2 & 0.78 & 0.6732 & 0.6716 & 0.6711 \\
+2025 H & 0.71 (0.03) & 0.70 (0.04) & 0.78 (0.06) & 1.4 & 0.73 & 0.6818 & 0.6798 & 0.6793 \\
+2025 I & 0.86 (0.03) & 0.86 (0.03) & 0.89 (0.05) & 0.7 & 0.88 & 0.6642 & 0.6635 & 0.6626 \\
+\bottomrule
+\end{tabular}

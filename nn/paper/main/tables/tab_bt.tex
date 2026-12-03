@@ -1,0 +1,12 @@
+\begin{tabular}{lccc}
+\toprule
+Model & Log-loss & Accuracy (\%) & Difference from ridge Bradley--Terry [95\% interval] \\
+\midrule
+Bradley--Terry, species only (Firth) & 0.6968 & 47.3 & $+0.0002$ [$-0.0027$, $+0.0032$] \\
+Bradley--Terry with pair terms (Firth) & 0.7382 & 46.4 & $+0.0416$ [$+0.0160$, $+0.0671$] \\
+Bradley--Terry with pair terms (ridge) & 0.6966 & 47.3 & --- \\
+Matchup-only, sheets only & 0.6927 & 50.8 & $-0.0039$ [$-0.0137$, $+0.0056$] \\
+Final model, sheets only & 0.6822 & 56.8 & $-0.0144$ [$-0.0243$, $-0.0052$] \\
+Final model, sheets and players & 0.6682 & 60.4 & $-0.0284$ [$-0.0470$, $-0.0076$] \\
+\bottomrule
+\end{tabular}

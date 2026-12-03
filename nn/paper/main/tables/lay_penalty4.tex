@@ -1,0 +1,23 @@
+\begin{tabular}{lcccc}
+\toprule
+\multicolumn{5}{l}{(a) Test log-loss of the ridge member} \\
+\addlinespace
+Regulation & As fitted & Best $C$ & At best $C$ & Block-specific \\
+\midrule
+2026 F & 0.6770 & 0.002 & 0.6763 & 0.6762 \\
+2025 G & 0.6732 & 0.002 & 0.6725 & 0.6730 \\
+2025 H & 0.6817 & 0.001 & 0.6804 & 0.6804 \\
+2025 I & 0.6642 & 0.003 & 0.6642 & 0.6641 \\
+\midrule
+\multicolumn{5}{l}{(b) Change in test log-loss on removing a block and refitting (standard error)} \\
+\addlinespace
+ & \multicolumn{2}{c}{Shared penalty} & \multicolumn{2}{c}{Block-specific penalties} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Regulation & Pair blocks & Summaries & Pair blocks & Summaries \\
+\midrule
+2026 F & $-0.0003$ (0.0006) & $+0.0018$ (0.0004) & $+0.0005$ (0.0002) & $+0.0026$ (0.0004) \\
+2025 G & $+0.0011$ (0.0006) & $+0.0008$ (0.0003) & $+0.0013$ (0.0005) & $+0.0009$ (0.0003) \\
+2025 H & $-0.0008$ (0.0007) & $+0.0011$ (0.0004) & $+0.0004$ (0.0003) & $+0.0017$ (0.0005) \\
+2025 I & $+0.0016$ (0.0006) & $+0.0019$ (0.0003) & $+0.0016$ (0.0006) & $+0.0019$ (0.0004) \\
+\bottomrule
+\end{tabular}

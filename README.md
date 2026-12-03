@@ -13,7 +13,7 @@ NN side uses the full team sheets.
 
 ```
 bt/              the Bradley–Terry side: model notebooks, the JQAS manuscript and its Shiny app   (bt/README.md)
-nn/              the neural side: the vgcnn package, its results notebooks, scripts, damage
+nn/              the neural side: the vgcnn package, the paper, scripts, damage
                  calculator wrappers and Shiny app                                                (nn/README.md)
 shared/          what both sides use: the log parser (vgcparse), the table builders and cleaning
                  rules (vgcdata), their tests, the data notebooks and the shared documentation    (shared/README.md)
@@ -86,18 +86,18 @@ bash nn/scripts/run_nn.sh 2026regf        # one regulation; without an argument,
 ```
 
 ```r
-# 8. R packages for the results notebooks and the app (once)
+# 8. R packages for the scripts and the app (once)
 install.packages(c("tidyverse", "arrow", "ggrepel", "patchwork", "Matrix", "glmnet", "rmarkdown", "knitr", "kableExtra", "tinytex"))
 install.packages(c("shiny", "bslib", "DT", "plotly", "httr2", "processx"))
-tinytex::install_tinytex()      # LaTeX, for the PDF of nn/analysis/nn_results.qmd
+tinytex::install_tinytex()      # LaTeX, for building the paper in nn/paper
 
 # 9. The app (the Pokémon, Teams and Meta pages work straight from the clone; the live pages need step 7)
 shiny::runApp("nn/app")         # or open nn/app/app.R in RStudio and press Run App
 ```
 
 The single commands behind step 7, what each model is, where the results are written and how the app's
-prediction engine is built are in [`nn/README.md`](nn/README.md). The rendered results are in
-`nn/analysis/nn_results.pdf`.
+prediction engine is built are in [`nn/README.md`](nn/README.md). The paper is in `nn/paper`
+(`manuscript.pdf` and `supplement.pdf`).
 
 ## Setting up the Bradley–Terry side (`bt/`)
 

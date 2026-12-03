@@ -1,0 +1,14 @@
+\FloatBarrier
+\section{A worked example}\label{supp:example}
+
+This section supports Section~\ref{M-sec:models} of the main text by following one game through the final model.
+
+We follow one 2026~F test game through the final model. The game is not typical; it shows how the parts combine. Team A is Rillaboom, Heatran, Tornadus, Regidrago, Basculegion and Pelipper. Team B is Ogerpon, Landorus-Therian, Urshifu-Rapid-Strike, Roaring Moon, Heatran and Flutter Mane. Figure~\ref{fig:pairings} shows the damage calculated for the 36 pairings.
+
+Team A sets rain and Grassy Terrain, and team B sets sun through Flutter Mane's move Sunny Day. Under the heuristic of Section~\ref{supp:field}, which treats a setting move like a setting ability, Pelipper is slower than Flutter Mane, so the game is evaluated in rain on Grassy Terrain. The bring model expects A to bring Tornadus (79\%) and Pelipper (76\%) and B to lead Roaring Moon (55\%) and Flutter Mane (41\%); B did lead with those two. Weighted by expected brings, A's damage edge shrinks from 0.19 to 0.15 for the expected four and to 0.08 for the expected leads.
+
+The three members disagree (values are for team A): the ridge member gives 57.8\% (log-odds $+0.315$), the tree member 47.9\% ($-0.083$) and the network member 54.2\% ($+0.167$), and the equal-weight average is 53.3\%. The 2026~F stack weights 0.468, 0.039 and 0.383 (Section~\ref{M-sec:res-stack} of the main text) give a final probability of 55.2\% that team A wins.
+
+The ridge member's log-odds split by block as tokens $-0.280$, format $-0.020$, set combinations $+0.244$, same-team pairs $-0.001$, cross-team pairs $-0.017$ and matchup summaries $+0.389$; these six values sum to $+0.315$. A's individual ratings are worse than B's ($-0.280$), the set combinations offset most of this ($+0.244$), and the matchup summaries carry the largest positive part. The network member splits as Pok\'emon ratings (A minus B) $-0.067$, first-listed term $-0.021$, matchup summaries $+0.471$, pairing function $-0.109$ and same-team function $-0.105$, which sum to $+0.167$ before rounding. Both members favor A mainly because of the matchup summaries. Per-game values of the same-team function should not be interpreted, because they barely agree between seeds (Section~\ref{sec:val-network}).
+
+Team A lost. B is expected to win 44.8\% of such games, so the result is unremarkable and neither confirms nor contradicts the model.

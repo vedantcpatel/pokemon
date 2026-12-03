@@ -23,7 +23,7 @@ data/bt/*
 !data/bt/README.md
 
 # Model outputs (nn/outputs/) and rendered notebooks with their figures/tables (re-render from the .qmd
-# files); the PDF of nn/analysis/nn_results.qmd is kept so the results can be read without rendering
+# files)
 outputs/
 *.html
 *_files/
@@ -43,6 +43,13 @@ smogon/
 
 # LaTeX logs from rendering the PDF
 **/analysis/*.log
+
+# LaTeX build files of the paper (bash nn/paper/build.sh); the built PDFs at the top of nn/paper are kept
+nn/paper/**/*.aux
+nn/paper/**/*.log
+nn/paper/**/*.out
+nn/paper/main/*.pdf
+nn/paper/supp/*.pdf
 
 # bt output
 bt/output/

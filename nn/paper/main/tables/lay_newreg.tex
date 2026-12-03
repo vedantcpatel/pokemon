@@ -1,0 +1,26 @@
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+ &  &  &  &  &  & Pooled & Pooled \\
+ & 2024 F & 2024 G & 2024 H & 2025 J & 2026 I & four & five \\
+\midrule
+Games & 16{,}397 & 22{,}759 & 15{,}979 & 8{,}025 & 60{,}673 & 63{,}160 & 123{,}833 \\
+Test games & 2{,}431 & 2{,}138 & 1{,}538 & 793 & 6{,}061 & 6{,}900 & 12{,}961 \\
+\midrule
+\multicolumn{8}{l}{Test log-loss} \\
+\quad First-listed rate & 0.6923 & 0.6925 & 0.6927 & 0.6913 & 0.6932 & 0.6923 & 0.6928 \\
+\quad Bradley--Terry on species & 0.6906 & 0.6835 & 0.6889 & 0.6803 & 0.6728 & 0.6868 & 0.6803 \\
+\quad Additive network & 0.6929 & 0.6871 & 0.6849 & 0.6786 & 0.6620 & 0.6877 & 0.6757 \\
+\quad Final model, sheets only & 0.6830 & 0.6717 & 0.6778 & 0.6750 & 0.6586 & 0.6774 & 0.6686 \\
+\quad Matchup-only, sheets only & 0.6904 & 0.6868 & 0.6885 & 0.6784 & 0.6758 & 0.6875 & 0.6820 \\
+\quad Final model, sheets and players & 0.6527 & 0.6466 & 0.6705 & 0.6661 & 0.6468 & 0.6563 & 0.6519 \\
+\addlinespace
+\multicolumn{8}{l}{Accuracy (\%)} \\
+\quad First-listed rate & 53.6 & 51.8 & 51.1 & 53.3 & 51.4 & 52.4 & 52.0 \\
+\quad Bradley--Terry on species & 54.1 & 55.2 & 53.8 & 56.1 & 56.3 & 54.6 & 55.4 \\
+\quad Additive network & 54.8 & 53.7 & 54.0 & 55.7 & 58.2 & 54.4 & 56.1 \\
+\quad Final model, sheets only & 55.4 & 59.1 & 56.8 & 57.8 & 59.4 & 57.1 & 58.2 \\
+\quad Matchup-only, sheets only & 53.7 & 53.9 & 53.6 & 57.0 & 55.3 & 54.1 & 54.6 \\
+\quad Final model, sheets and players & 60.3 & 62.6 & 57.7 & 58.9 & 60.8 & 60.3 & 60.5 \\
+\bottomrule
+\end{tabular}
