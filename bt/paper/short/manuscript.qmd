@@ -340,21 +340,24 @@ Time-varying terms, low-rank pair terms as in @li2018, a sparse prior for synerg
 Because the terms of a pair model fitted to finished six-against-six games are aliased, its coefficients cannot say on their own how much a species adds to an unfinished team; under the usual zero-sum constraints, reading them amounts to assuming that the open slots are filled uniformly at random. The completion-averaged pick value states that assumption, does not depend on the parameterization, and carries intervals that in simulation covered more than 90% of true values for a typical candidate, but less often for the top pick when pair effects were strong. `r th_conclusion_text()` On Showdown games, the teammate and matchup terms improved the prediction of later games beyond the strengths.
 
 
+<!--
 # Ethical and legal declarations {.unnumbered}
 
 **Research ethics:** The data are public logs of games played on Pokémon Showdown, released with VGC-Bench [@angliss2026; @vgcdata]. Player names are not reported.
 
 **Informed consent:** Not applicable.
 
-**Author contributions:** [FILL]{.gap}
+**Author contributions:** All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
 
-**Use of large language models, AI and machine learning tools:** [FILL]{.gap}
+**Use of large language models, AI and machine learning tools:** Various models of Anthropic's Claude (majority Opus 5.5) were used in the implementation of the model code, creation of the app interface, and writing of the manuscript. OpenAI's ChatGPT (mostly GPT-6.2 Astra) was used mostly in the review process.
 
 **Conflict of interest:** None declared.
 
 **Research funding:** None declared.
 
 **Data availability:** The battle logs are available from @vgcdata. The code that fits the model, runs the simulations and checks, and builds every table and figure is provided as supplementary material. `r rv_pergame_text()`
+-->
+
 
 # References {.unnumbered}
 
