@@ -494,23 +494,23 @@ The tool states how uncertain each answer is, but it does not show that players 
 A model with terms for species, teammates and matchups fits results between team sheets of six, but because its terms are aliased it cannot say on its own how much a species adds to an unfinished team: under the usual zero-sum constraints, a ranking read from the coefficients amounts, up to known factors close to 1, to assuming that the open slots are filled uniformly at random. The completion-averaged pick value makes the assumption about the open slots explicit, does not depend on how the predictions are parameterized, and carries intervals that, in repeated simulations of three fixed worlds, covered more than 90% of true values for a typical candidate, but less often for the top pick when pair effects were strong. `r th_conclusion_text()` On Showdown games with open team sheets, the teammate and matchup terms improved the prediction of later games beyond the strengths, with calibration slopes of `r num(tsl(tst, "teammate synergy")$estimate, 2)` and `r num(tsl(tst, "matchups")$estimate, 2)` on those games: both carry signal, and the matchup terms are somewhat too large out of sample. The tool that implements the method lets players complete a team, counter an open team sheet and test single changes, with the uncertainty of each answer stated.
 
 
-<!--
 # Ethical and legal declarations {.unnumbered}
 
 **Research ethics:** The data are public logs of games played on Pokémon Showdown, released with VGC-Bench [@angliss2026; @vgcdata]. Player names are not reported.
 
 **Informed consent:** Not applicable.
 
-**Author contributions:** All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
+**Author contributions:** VP designed the modified BT framework and conducted the bulk of the analysis and evaluation. JY helped manage the data (parsing, cleaning, filtering) and helped guide the underlying math. AF supervised the project as a mentor and advisor, helping review the statistical framework and reasoning. [To be confirmed once JY and AF review the manuscript:] All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
 
-**Use of large language models, AI and machine learning tools:** Various models of Anthropic's Claude (majority Opus 5.5) were used in the implementation of the model code, creation of the app interface, and writing of the manuscript. OpenAI's ChatGPT (mostly GPT-6.2 Astra) was used mostly in the review process.
+**Use of large language models, AI and machine learning tools:**  An AI assistant (Anthropic's Claude, largely Opus 5.5) was used in the implementation of the model code, creation of the app interface, and writing of the manuscript between September and December 2026 under the first author's directon. Another AI assistant (OpenAI's ChatGPT, largely GPT-6.2 Astra) was used mostly in the review process during the same timeframe by the same author.
+
+The first author conceived the study and designed questions, models, and evaluation framework. All decisions at every step were made by the first author, who drafted the manuscript himself, read, reviewed, and approved the final version, and audited all revisions manually. All figures are produced via documented code, not from an LLM.
 
 **Conflict of interest:** None declared.
 
 **Research funding:** None declared.
 
 **Data availability:** The battle logs are available from @vgcdata. The code that fits the model, runs the simulations and checks, and builds every table and figure is provided as supplementary material. `r rv_pergame_text()`
--->
 
 
 # References {.unnumbered}

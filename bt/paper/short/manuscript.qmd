@@ -340,23 +340,23 @@ Time-varying terms, low-rank pair terms as in @li2018, a sparse prior for synerg
 Because the terms of a pair model fitted to finished six-against-six games are aliased, its coefficients cannot say on their own how much a species adds to an unfinished team; under the usual zero-sum constraints, reading them amounts to assuming that the open slots are filled uniformly at random. The completion-averaged pick value states that assumption, does not depend on the parameterization, and carries intervals that in simulation covered more than 90% of true values for a typical candidate, but less often for the top pick when pair effects were strong. `r th_conclusion_text()` On Showdown games, the teammate and matchup terms improved the prediction of later games beyond the strengths.
 
 
-<!--
 # Ethical and legal declarations {.unnumbered}
 
 **Research ethics:** The data are public logs of games played on Pokémon Showdown, released with VGC-Bench [@angliss2026; @vgcdata]. Player names are not reported.
 
 **Informed consent:** Not applicable.
 
-**Author contributions:** All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
+**Author contributions:** VP designed the modified BT framework and conducted the bulk of the analysis and evaluation. JY helped manage the data (parsing, cleaning, filtering) and helped guide the underlying math. AF supervised the project as a mentor and advisor, helping review the statistical framework and reasoning. [To be confirmed once JY and AF review the manuscript:] All the authors have accepted responsibility for the entire content of this submitted manuscript and approved submission.
 
-**Use of large language models, AI and machine learning tools:** Various models of Anthropic's Claude (majority Opus 5.5) were used in the implementation of the model code, creation of the app interface, and writing of the manuscript. OpenAI's ChatGPT (mostly GPT-6.2 Astra) was used mostly in the review process.
+**Use of large language models, AI and machine learning tools:**  An AI assistant (Anthropic's Claude, largely Opus 5.5) was used in the implementation of the model code, creation of the app interface, and writing of the manuscript between September and December 2026 under the first author's directon. Another AI assistant (OpenAI's ChatGPT, largely GPT-6.2 Astra) was used mostly in the review process during the same timeframe by the same author.
+
+The first author conceived the study and designed questions, models, and evaluation framework. All decisions at every step were made by the first author, who drafted the manuscript himself, read, reviewed, and approved the final version, and audited all revisions manually. All figures are produced via documented code, not from an LLM.
 
 **Conflict of interest:** None declared.
 
 **Research funding:** None declared.
 
 **Data availability:** The battle logs are available from @vgcdata. The code that fits the model, runs the simulations and checks, and builds every table and figure is provided as supplementary material. `r rv_pergame_text()`
--->
 
 
 # References {.unnumbered}
