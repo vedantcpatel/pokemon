@@ -1,4 +1,4 @@
-# Checks for two results used in Sections 4 and 5 of the manuscript, by exact enumeration.
+# Checks for two results used in the manuscript and its supplement, by exact enumeration.
 #
 # 1. Uniform-completion proposition. With 1'beta = 0, Theta 1 = 0 and Delta 1 = 0 (row sums over the pairs
 #    that have terms; pairs without a term are 0), uniform completions of both sides give

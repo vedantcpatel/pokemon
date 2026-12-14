@@ -59,10 +59,9 @@ root <- find_root()
 # The Bradley-Terry files live in bt/ (bt/model, bt/output, bt/paper, bt/app). A scratch copy of the old layout
 # without a bt/ folder (the simulations and the app checks build those) keeps everything at its root, as before.
 bt_dir <- if (dir.exists(file.path(root, "bt"))) file.path(root, "bt") else root
-model_qmd <- c(file.path(bt_dir, "model", "model.qmd"), file.path(root, "analysis", "model.qmd"),
-               file.path(root, "code", "roster", "model.qmd"))
+model_qmd <- c(file.path(bt_dir, "model", "model.qmd"), file.path(root, "analysis", "model.qmd"))
 model_qmd <- model_qmd[file.exists(model_qmd)][1]
-if (is.na(model_qmd)) stop("model.qmd not found under bt/model/, analysis/ or code/roster/; set model_qmd at the top of this script.")
+if (is.na(model_qmd)) stop("model.qmd not found under bt/model/ or analysis/; set model_qmd at the top of this script.")
 model_dir <- file.path(bt_dir, "output", "bt_model")
 processed_dir <- file.path(root, "data", "processed")
 paper_dir <- file.path(bt_dir, "output", "paper")

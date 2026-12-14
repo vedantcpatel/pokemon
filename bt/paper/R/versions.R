@@ -87,9 +87,9 @@ cv_decision_short <- function(key = "teammates") {
   d <- th("example_decisions")
   if (is.null(d)) return(th_gap("the posterior probability that the first candidate beats the second, with an interval for their gap", "example_decisions"))
   r <- d[grepl(if (key == "teammates") "against the field" else "common sheet", d$example) & grepl("^third member", d$example), ]
-  sprintf("%s's value exceeded %s's in %s of the posterior draws, and their gap, %s, had a 90%% interval from %s to %s%s. Among all %s candidates, %s ranked first in %s of draws and %s in %s%s.",
+  sprintf("The posterior probability that %s's value exceeds %s's is %s, and their gap, %s, has a 90%% interval from %s to %s%s. Among all %s candidates, %s ranked first in %s of the posterior draws and %s in %s%s.",
           r$first, r$second, f_pct(r$prob_first_beats_second, 0), f_num(r$gap), f_num(r$gap_lower), f_num(r$gap_upper),
-          if (r$gap_lower > 0) "" else ", so the draws do not separate the two",
+          if (r$gap_lower > 0) "" else ", so the posterior does not separate the two",
           f_big(r$candidates), r$first, f_pct(r$prob_first_ranks_first, 0), r$second, f_pct(r$prob_second_ranks_first, 0),
           if (r$prob_first_ranks_first < r$prob_second_ranks_first)
             sprintf("; %s's wider interval puts it on top in more draws, although %s, with the higher estimated value, has the lower posterior expected loss (@sec-pick-uncertainty)", r$second, r$first) else "")
@@ -156,8 +156,8 @@ cv_policy_short <- function() {
   if (is.null(p)) return(th_gap("the value lost by taking the other policy's top pick", "completion_policy"))
   fp <- p[grepl("^first pick", p$example), ]
   if (fp$top_usage == fp$top_uniform) return("")
-  if (fp$usage_loss_lower < 0 && fp$uniform_loss_lower < 0) "but the posterior draws do not settle which of the two first picks is better under either policy (Supplementary Section S5)" else
-    "and the posterior draws favor one of the two first picks (Supplementary Section S5)"
+  if (fp$usage_loss_lower < 0 && fp$uniform_loss_lower < 0) "but the posterior does not settle which of the two first picks is better under either policy (Supplementary Section S5)" else
+    "and the posterior favors one of the two first picks (Supplementary Section S5)"
 }
 
 # @sec-blocks: block slopes with whole sets resampled (the first sentence of rv_slope_text), to follow a semicolon

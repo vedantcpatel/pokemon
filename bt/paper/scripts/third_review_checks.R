@@ -16,8 +16,11 @@
 # bt/output/roster is changed; roster.qmd's examples are recomputed in a temporary folder.
 #
 #   1. Exact Laplace standard deviations of every term, beside the prior bound and the sample SDs of the 1,000 draws.
-#   2. The decisions in the worked examples: the gap between the first and second candidates, its interval from the
-#      joint draws, the posterior probability that the first beats the second, and the single change on both scales.
+#   2. The decisions in the worked examples: the gap between the first and second candidates, its closed-form Laplace
+#      interval and the posterior probability that the first beats the second (with the same read from the 1,000 draws,
+#      in *_draws columns, as a check), how often each ranks first in the draws, and the single change on both scales.
+#      (Closed form since 2026-12-13: every quantity linear in the coefficients is exactly normal under the Laplace
+#      approximation. Win probabilities averaged over completions and ranks are not linear and stay on the draws.)
 #   3. Completion policy: usage against uniform completions, and completions without the pooled entry.
 #   4. Test comparisons with games that share a player treated as dependent (dyadic standard errors).
 #   5. (--refits B) The training games resampled by whole sets and the model refitted at the selected penalties,
@@ -92,6 +95,8 @@ dir.create(tmp_roster, recursive = TRUE, showWarnings = FALSE)
 draws_path <- file.path(bt_dir, "output", "roster", "posterior_draws.rds")
 if (!file.exists(draws_path)) stop("bt/output/roster/posterior_draws.rds is missing; render roster.qmd first.")
 invisible(file.copy(draws_path, tmp_roster, overwrite = TRUE))
+cov_path <- file.path(bt_dir, "output", "roster", "posterior_cov.rds")   # roster.qmd's Q^{-1}, if already saved
+if (file.exists(cov_path)) invisible(file.copy(cov_path, tmp_roster, overwrite = TRUE))
 rcode <- tempfile(fileext = ".R")
 invisible(knitr::purl(roster_qmd, output = rcode, quiet = TRUE, documentation = 0))
 lines <- readLines(rcode)
@@ -107,21 +112,11 @@ if (!all(dim(e$coef_dev) == c(nrow(e$Tmat), e$n_draws))) stop("the posterior dra
 # ======================================================================================================
 # 1. Exact Laplace standard deviations
 # ======================================================================================================
-# The precision of the Laplace approximation, built exactly as in roster.qmd's posterior chunk.
-note("building the Laplace precision on the training games")
-D_train <- e$D_rows(tr)
-pr <- plogis(as.vector(D_train %*% e$coef))
-info_raw <- as.matrix(crossprod(D_train, Diagonal(x = pr * (1 - pr)) %*% D_train))
-info <- matrix(0, ncol(e$Tmat), ncol(e$Tmat))
-for (bc in e$blocks) {
-  FH <- info_raw[, bc$rows, drop = FALSE] %*% bc$H
-  for (br in e$blocks) info[br$cols, bc$cols] <- crossprod(br$H, FH[br$rows, , drop = FALSE])
-}
-rm(info_raw, FH, D_train); invisible(gc())
-prior_prec <- n_tr * unname(pen_sel[e$basis$coord_block])
-diag(info) <- diag(info) + prior_prec
-R <- chol(info); rm(info); invisible(gc())
-Cinv <- chol2inv(R)                                    # covariance of the coordinates
+# The covariance of the coordinates, Q^{-1}, is roster.qmd's post_cov: the inverse of the precision of the Laplace
+# approximation (prior precision plus the information of the training games), from its posterior chunk.
+if (!exists("post_cov", envir = e, inherits = FALSE))
+  stop("roster.qmd did not define post_cov; bt/model/roster.qmd predates the closed-form intervals of 2026-12-13.")
+Cinv <- e$post_cov
 note("covariance ready (", ncol(Cinv), " coordinates)")
 
 sd_rows <- list(); term_sd <- list()
@@ -179,14 +174,17 @@ for (ex in examples) {
   first_share <- tabulate(apply(draws, 2, which.max), C) / ncol(draws)
   eta <- matrix(sc$eta, C, M)
   p1 <- prob_draws(sc, i1, C, M); p2 <- prob_draws(sc, i2, C, M)
+  gap_sd <- contrast_sd(as.vector(sc$L[i1, ] - sc$L[i2, ]))          # exact Laplace sd of the gap (it is linear)
   scored[[ex$key]] <- list(known = known, opp = opp, cand = cand, L = sc$L, w = w, V = V, sc = sc)
   dec_rows[[ex$key]] <- tibble(example = ex$name, candidates = C,
     first = e$species[cand[i1]], second = e$species[cand[i2]],
     value_first = V[i1], value_second = V[i2], gap = V[i1] - V[i2],
-    gap_lower = unname(quantile(gap_draws, q_lo)), gap_upper = unname(quantile(gap_draws, q_hi)),
-    gap_sd_exact = contrast_sd(as.vector(sc$L[i1, ] - sc$L[i2, ])), gap_sd_draws = sd(gap_draws),
+    gap_lower = V[i1] - V[i2] - qnorm(q_hi) * gap_sd, gap_upper = V[i1] - V[i2] + qnorm(q_hi) * gap_sd,   # closed form
+    gap_sd_exact = gap_sd, gap_sd_draws = sd(gap_draws),
     gap_mc_se_completions = sd(eta[i1, ] - eta[i2, ]) / sqrt(M),
-    prob_first_beats_second = mean(gap_draws > 0),
+    prob_first_beats_second = pnorm((V[i1] - V[i2]) / gap_sd),
+    gap_lower_draws = unname(quantile(gap_draws, q_lo)), gap_upper_draws = unname(quantile(gap_draws, q_hi)),
+    prob_first_beats_second_draws = mean(gap_draws > 0),
     prob_first_ranks_first = first_share[i1], prob_second_ranks_first = first_share[i2],
     win_prob_first = sc$win_prob[i1], win_prob_second = sc$win_prob[i2],
     prob_first_higher_win_prob = mean(p1 > p2),
@@ -212,10 +210,16 @@ g1 <- swap_draw(b1); g2 <- swap_draw(b2)
 s1 <- swap_list[[b1$pos]]; M <- e$n_fill; Cs <- length(s1$cand)
 pb <- prob_draws(s1$sc, 1L, Cs, M); pa <- prob_draws(s1$sc, b1$row, Cs, M)
 lgap <- as.vector(s1$sc$L[b1$row, ] - s1$sc$L[1, ])
+s2 <- swap_list[[b2$pos]]
+l12 <- lgap - as.vector(s2$sc$L[b2$row, ] - s2$sc$L[1, ])        # best gain minus second-best gain, also linear
+sd1 <- contrast_sd(lgap); sd12 <- contrast_sd(l12)
 save_csv(tibble(change = paste(b1$`in`, "for", b1$out), second_best = paste(b2$`in`, "for", b2$out),
-                gain_log_odds = b1$gain, gain_lower = unname(quantile(g1, q_lo)), gain_upper = unname(quantile(g1, q_hi)),
-                gain_sd_exact = contrast_sd(lgap), gain_sd_draws = sd(g1),
-                prob_gain_positive = mean(g1 > 0), gain_second_best = b2$gain, prob_best_beats_second = mean(g1 > g2),
+                gain_log_odds = b1$gain, gain_lower = b1$gain - qnorm(q_hi) * sd1, gain_upper = b1$gain + qnorm(q_hi) * sd1,
+                gain_sd_exact = sd1, gain_sd_draws = sd(g1),
+                prob_gain_positive = pnorm(b1$gain / sd1), gain_second_best = b2$gain,
+                prob_best_beats_second = pnorm((b1$gain - b2$gain) / sd12),
+                gain_lower_draws = unname(quantile(g1, q_lo)), gain_upper_draws = unname(quantile(g1, q_hi)),
+                prob_gain_positive_draws = mean(g1 > 0), prob_best_beats_second_draws = mean(g1 > g2),
                 even_game_points = 100 * (plogis(b1$gain) - 0.5),
                 win_prob_before = s1$sc$win_prob[1], win_prob_after = s1$sc$win_prob[b1$row],
                 win_prob_change = s1$sc$win_prob[b1$row] - s1$sc$win_prob[1],
@@ -233,11 +237,11 @@ for (ex in examples) {
   s <- scored[[ex$key]]; C <- length(s$cand); M <- e$n_fill
   sc_u <- e$score_rosters(s$known, s$cand, s$opp, 1)
   Vu <- centre_w(as.vector(sc_u$L %*% e$coef), s$w)
-  dev_g <- as.matrix(s$L %*% e$coef_dev); dev_u <- as.matrix(sc_u$L %*% e$coef_dev)
   tg <- which.max(s$V); tu <- which.max(Vu)
-  loss <- function(V, dev, a, b) { d <- (V[a] - V[b]) + (dev[a, ] - dev[b, ])
-    c(V[a] - V[b], quantile(d, q_lo), quantile(d, q_hi), mean(d > 0)) }
-  lg <- loss(s$V, dev_g, tg, tu); lu <- loss(Vu, dev_u, tu, tg)
+  loss <- function(V, L, a, b) {                   # value lost, linear in the coefficients: closed-form interval
+    sdl <- contrast_sd(as.vector(L[a, ] - L[b, ])); g <- V[a] - V[b]
+    c(g, g - qnorm(q_hi) * sdl, g + qnorm(q_hi) * sdl, pnorm(g / sdl)) }
+  lg <- loss(s$V, s$L, tg, tu); lu <- loss(Vu, sc_u$L, tu, tg)
   pol_rows[[ex$key]] <- tibble(example = ex$name, candidates = C,
     top_usage = e$species[s$cand[tg]], top_uniform = e$species[s$cand[tu]],
     rank_correlation = cor(s$V, Vu, method = "spearman"),
@@ -386,9 +390,11 @@ writeLines(c(
   "Files written by third_review_checks.R (all counts and summaries; no names of players, no battle or set ids).",
   "",
   "exact_sd.csv                  per block: prior bound, exact Laplace SDs of single terms, sample SDs of the 1,000 draws",
-  "example_decisions.csv         the three pick examples: top two, their gap with its interval, exact and draw SDs of the gap,",
-  "                              posterior probability that the first beats the second, mean win probabilities",
-  "example_swap.csv              the best single change to the common sheet on the log-odds and the probability scales",
+  "example_decisions.csv         the three pick examples: top two, their gap with its closed-form interval, exact and draw SDs",
+  "                              of the gap, posterior probability that the first beats the second, mean win probabilities;",
+  "                              *_draws columns: the same interval and probability read from the 1,000 draws",
+  "example_swap.csv              the best single change to the common sheet on the log-odds and the probability scales,",
+  "                              with closed-form intervals (*_draws: read from the draws)",
   "completion_policy.csv         the three pick examples with usage and with uniform completions: top picks, overlap, value lost",
   "pooled_completions.csv        how often the pooled entry fills an open slot, and the picks without those completions",
   "test_differences_by_player.csv  test log-loss differences with standard errors for games, sets, and games sharing a player",

@@ -1,4 +1,4 @@
-# Numbers quoted in the appendix of the manuscript. Run from this folder:  Rscript appendix_checks.R
+# Numbers quoted in the supplement (proofs and numerical checks). Run from this folder:  Rscript appendix_checks.R
 # Writes ../data/checks/rank_check.csv and ../data/checks/appendix_values.csv.
 #
 # 1. Rank of the design over all games between six-member sheets, for S = 7 to 10: the raw design

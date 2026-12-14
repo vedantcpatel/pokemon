@@ -1,12 +1,13 @@
-# Collects the simulation outputs into tidy CSV files for the manuscript (data/simulation/<scenario>/).
-# Run from the sim folder after run_scenario.sh, truth_test_csv.R, team_rating_test.R and seed_test.R.
-# The *_tuned scenarios are the paper's: the same games refitted with the strength penalty chosen on the validation games
-# too, over the 5 x 7 x 7 grid (run_tuned.sh); strong_coarse_tuned uses the 4 x 4 pair grid with the same five strength
-# penalties (run_coarse_tuned.sh). The *_fine scenarios (7 x 7 pair grid, strength penalty fixed at 1e-4; run_fine.sh)
-# and the plain ones (4 x 4 grid, fixed strength penalty) are earlier versions, kept for comparison.
+# Collects the simulation outputs into tidy CSV files for the manuscript (data/simulation/<scenario>/ and other/).
+# Usage, from the scratch folder that holds the scenario folders (run_all.sh does this):
+#   Rscript collect.R <manuscript data/simulation folder>
+# The *_tuned scenarios are the paper's, fitted over the 5 x 7 x 7 grid with the strength penalty chosen on the
+# validation games too; strong_coarse_tuned refits the strong games with the 4 x 4 pair grid and the same five strength
+# penalties. The *_fine scenarios refit the same games with the 7 x 7 pair grid and the strength penalty fixed at
+# 1e-4, for the comparisons of Section 6. other/ is the pooled-species and restricted-species check
+# (run_other.sh).
 args <- commandArgs(trailingOnly = TRUE); out <- args[1]
-scen <- c(strong = "sim_strong", weak = "sim_weak", null = "sim_null",
-          strong_fine = "sim_strong_fine", weak_fine = "sim_weak_fine", null_fine = "sim_null_fine",
+scen <- c(strong_fine = "sim_strong_fine", weak_fine = "sim_weak_fine", null_fine = "sim_null_fine",
           strong_tuned = "sim_strong_tuned", weak_tuned = "sim_weak_tuned", null_tuned = "sim_null_tuned",
           strong_coarse_tuned = "sim_strong_coarse_tuned")
 for (s in names(scen)) {
@@ -35,3 +36,16 @@ for (s in names(scen)) {
     write.csv(seed, file.path(d, "seed.csv"), row.names = FALSE)
   }
 }
+# the pooled-species and restricted-species check: the three summary lines of rules_test.R, and its whole output
+rl <- readLines(file.path("sim_other", "analysis", "rules.txt"))
+val <- function(label) {
+  l <- grep(label, rl, value = TRUE, fixed = TRUE)[1]
+  as.numeric(sub("^\\s*(-?[0-9.]+).*$", "\\1", substring(l, regexpr(label, l, fixed = TRUE) + nchar(label))))
+}
+d <- file.path(out, "other"); dir.create(d, recursive = TRUE, showWarnings = FALSE)
+write.csv(data.frame(species_with_terms = val("species in model:"), pooled_members_per_sheet = val("OTHER usage:"),
+                     completed_rosters = val("completed rosters:"), rule_violations = val("rule violations:"),
+                     duplicate_species = val("duplicate species:"), pooled_slots_per_roster = val("OTHER slots per roster:"),
+                     built_teams_breaking_cap = val("built teams with more than one restricted species:")),
+          file.path(d, "rules.csv"), row.names = FALSE, quote = FALSE)
+invisible(file.copy(file.path("sim_other", "analysis", "rules.txt"), file.path(d, "rules_output.txt"), overwrite = TRUE))

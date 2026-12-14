@@ -5,6 +5,8 @@
 # Source after R/review.R, whose formatting helpers it uses.
 
 th_dir <- "data/paper/third"
+# Intervals and probabilities of linear quantities are closed form under the Laplace approximation (estimate +/- z sd,
+# pnorm(estimate / sd)), as third_review_checks.R writes them; the same read from the 1,000 draws are in *_draws columns.
 th <- function(f) { p <- file.path(th_dir, paste0(f, ".csv")); if (file.exists(p)) read.csv(p, check.names = FALSE) else NULL }
 th_gap <- function(what, file) sprintf("[THIRD: %s, from `%s.csv` of `scripts/third_review_checks.R`]{.gap}", what, file)
 f_p2 <- function(x) formatC(x, format = "f", digits = 2)
@@ -52,9 +54,9 @@ th_decision_text <- function(key = "teammates") {
   d <- th("example_decisions")
   if (is.null(d)) return(th_gap("the posterior probability that the first candidate beats the second, with an interval for their gap", "example_decisions"))
   r <- d[grepl(if (key == "teammates") "against the field" else "common sheet", d$example) & grepl("^third member", d$example), ]
-  out <- sprintf("In the joint posterior draws %s's value exceeded %s's in %s of draws, and their gap, %s, had a 90%% interval from %s to %s%s.",
+  out <- sprintf("The posterior probability that %s's value exceeds %s's is %s, and their gap, %s, has a 90%% interval from %s to %s%s.",
                  r$first, r$second, f_pct(r$prob_first_beats_second, 0), f_num(r$gap), f_num(r$gap_lower), f_num(r$gap_upper),
-                 if (r$gap_lower > 0) "" else ", so the draws do not separate the two")
+                 if (r$gap_lower > 0) "" else ", so the posterior does not separate the two")
   out <- paste(out, sprintf("Among all %s candidates, %s ranked first in %s of draws and %s in %s%s.",
                             f_big(r$candidates), r$first, f_pct(r$prob_first_ranks_first, 0), r$second, f_pct(r$prob_second_ranks_first, 0),
                             if (r$prob_first_ranks_first < r$prob_second_ranks_first)
@@ -71,10 +73,10 @@ th_decision_text <- function(key = "teammates") {
 # ---- @sec-conclusion: what the worked examples say about a single recommended pick ----
 th_conclusion_text <- function() {
   d <- th("example_decisions")
-  if (is.null(d)) return(th_gap("whether the posterior draws separate the first two candidates in the worked examples", "example_decisions"))
+  if (is.null(d)) return(th_gap("whether the posterior separates the first two candidates in the worked examples", "example_decisions"))
   n_sep <- sum(d$gap_lower > 0)
   sprintf("In the two picks of @sec-app-examples and a first pick onto an empty team, %s, and the top pick ranked first in %s to %s of the posterior draws (Supplementary Section S5), so a recommended pick is best read with its interval and its probability of ranking in the top five.",
-          if (n_sep == 0) "the posterior draws did not separate the first two candidates" else sprintf("the posterior draws separated the first two candidates in %s of them", f_word(n_sep)),
+          if (n_sep == 0) "the 90% intervals of the gaps did not separate the first two candidates" else sprintf("the 90%% intervals of the gaps separated the first two candidates in %s of them", f_word(n_sep)),
           f_pct(min(d$prob_first_ranks_first), 0), f_pct(max(d$prob_first_ranks_first), 0))
 }
 
@@ -118,11 +120,11 @@ th_policy_text <- function() {
   if (is.null(p)) return(th_gap("the value lost by taking the other policy's top pick, with an interval", "completion_policy"))
   fp <- p[grepl("^first pick", p$example), ]
   if (fp$top_usage == fp$top_uniform) return(sprintf("For a first pick both policies put %s first.", fp$top_usage))
-  sprintf("Judged by the usage-weighted value, choosing the uniform policy's first pick, %s, instead of %s would give up %s in log-odds (90%% interval from the draws %s to %s; %s ahead in %s of draws); judged by the uniform value, choosing %s would give up %s (%s to %s).",
+  sprintf("Judged by the usage-weighted value, choosing the uniform policy's first pick, %s, instead of %s would give up %s in log-odds (90%% interval %s to %s; posterior probability %s that %s is better); judged by the uniform value, choosing %s would give up %s (%s to %s).",
           fp$top_uniform, fp$top_usage, f_num(fp$usage_value_lost_by_uniform_top), f_num(fp$usage_loss_lower), f_num(fp$usage_loss_upper),
-          fp$top_usage, f_pct(fp$usage_prob_top_better, 0),
+          f_pct(fp$usage_prob_top_better, 0), fp$top_usage,
           fp$top_usage, f_num(fp$uniform_value_lost_by_usage_top), f_num(fp$uniform_loss_lower), f_num(fp$uniform_loss_upper)) |>
-    paste(if (fp$usage_loss_lower < 0 && fp$uniform_loss_lower < 0) "Neither interval excludes zero, so the draws do not settle which of the two is the better first pick under either policy." else "") |> trimws()
+    paste(if (fp$usage_loss_lower < 0 && fp$uniform_loss_lower < 0) "Neither interval excludes zero, so the posterior does not settle which of the two is the better first pick under either policy." else "") |> trimws()
 }
 
 # ---- @sec-discussion: games that share a player ----
@@ -221,7 +223,7 @@ th_table_decisions <- function() {
   th_columns(d$example, list(
     "First candidate" = d$first, "Second candidate" = d$second, "Gap in log-odds" = f_num(d$gap),
     "90% interval" = f_iv(d$gap_lower, d$gap_upper), "Exact SD of the gap" = f_num(d$gap_sd_exact),
-    "Draws: first beats second" = f_p2(d$prob_first_beats_second), "Draws: first ranks first" = f_p2(d$prob_first_ranks_first),
+    "P(first beats second)" = f_p2(d$prob_first_beats_second), "Draws: first ranks first" = f_p2(d$prob_first_ranks_first),
     "Refits: first ranks first" = share))
 }
 th_table_policy <- function() {
@@ -267,4 +269,39 @@ th_swap_refit_text <- function() {
   if (!nrow(q)) return("")
   sprintf("For the single change of Section 7.5, %s came first in %s of the %s refits and %s in %s.",
           q$first, f_pct(q$share_first_on_top, 0), f_big(q$refits), q$second, f_pct(q$share_second_on_top, 0))
+}
+
+# ---- Laplace approximation: the posterior draws against the closed form (added 2026-12-13) ----
+# Every interval in the paper is for a quantity linear in the coefficients, which is exactly normal under the Laplace
+# approximation, with the closed-form interval l'c ± z (l'Q^{-1}l)^{1/2}. These sentences compare the draws with it,
+# from exact_sd.csv (single terms) and example_decisions.csv (the gaps between the two leading candidates).
+th_cf <- function() {
+  d <- th("example_decisions")
+  if (is.null(d)) return(NULL)
+  z <- qnorm(0.95); n_draws <- 1000
+  lo <- d$gap_lower; hi <- d$gap_upper; p <- d$prob_first_beats_second           # closed form
+  list(d = d, lo = lo, hi = hi, p = p,
+       end_sd = max(abs(c(d$gap_lower_draws - lo, d$gap_upper_draws - hi)) / d$gap_sd_exact),
+       p_diff = max(abs(d$prob_first_beats_second_draws - p)),
+       p_mcse = max(abs(d$prob_first_beats_second_draws - p) / sqrt(p * (1 - p) / n_draws)),
+       q_mcse = sqrt(0.05 * 0.95 / n_draws) / dnorm(qnorm(0.95)))   # MC SE of a 5% or 95% sample quantile, in SDs
+}
+# Main text, Section 3.3 of the short version (4.5 of medium and full): the draws against the closed form
+th_laplace_text <- function() {
+  s <- th("exact_sd"); cf <- th_cf()
+  if (is.null(s) || is.null(cf)) return(th_gap("how closely the 1,000 draws reproduce the closed-form Laplace standard deviations and intervals", "exact_sd"))
+  live <- s$terms - s$terms_held_at_zero
+  sprintf("As a check, the draws agree with the closed form as closely as Monte Carlo error allows (Supplementary Section S5): their sample standard deviations of single terms average %s times the exact ones, and the ends of 90%% intervals read from them for the gaps between the two leading candidates of three examples lie within %s exact standard deviations of the closed-form ends, against a Monte Carlo standard error of about %s for such an end [@vandervaart1998, ch. 21].",
+          formatC(weighted.mean(s$sample_over_exact_mean, live), format = "f", digits = 3), f_num(cf$end_sd, 2), f_num(cf$q_mcse, 2))
+}
+# Supplement, beside @tbl-s-decisions: the closed form of the table against intervals and shares read from the draws
+th_cf_supp_text <- function() {
+  cf <- th_cf()
+  if (is.null(cf)) return(th_gap("the closed-form Laplace intervals of the gaps, against those from the draws", "example_decisions"))
+  sprintf("Each gap is linear in the coefficients, so under the Laplace approximation it is exactly normal: the intervals in @tbl-s-decisions are the gap plus or minus %s exact standard deviations, and the probabilities that the first candidate beats the second are the normal probabilities of a positive gap. Read from the 1,000 draws instead, the intervals would be %s and the probabilities %s, against %s in closed form. The ends of the intervals differ by at most %s exact standard deviations, against a Monte Carlo standard error of about %s for the end of a 90%% interval read from 1,000 draws [@vandervaart1998, ch. 21], and the probabilities by at most %s, or %s Monte Carlo standard errors.",
+          formatC(qnorm(0.95), format = "f", digits = 3),
+          paste(sprintf("%s to %s", f_num(cf$d$gap_lower_draws), f_num(cf$d$gap_upper_draws)), collapse = ", "),
+          paste(formatC(cf$d$prob_first_beats_second_draws, format = "f", digits = 3), collapse = ", "),
+          paste(formatC(cf$p, format = "f", digits = 3), collapse = ", "),
+          f_num(cf$end_sd, 2), f_num(cf$q_mcse, 2), f_num(cf$p_diff, 3), formatC(cf$p_mcse, format = "f", digits = 1))
 }

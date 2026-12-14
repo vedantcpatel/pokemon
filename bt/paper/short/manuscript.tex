@@ -1,0 +1,1364 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  12pt,
+  letterpaper,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\usepackage{setspace}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+% definitions for citeproc citations
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+ % allow citations to break across lines
+ \let\@cite@ofmt\@firstofone
+ % avoid brackets around text for \cite:
+ \def\@biblabel#1{}
+ \def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2] % #1 hanging-indent, #2 entry-spacing
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}
+  \setlength{\leftmargin}{0pt}
+  \setlength{\parsep}{0pt}
+  % turn on hanging indent if param 1 is 1
+  \ifodd #1
+   \setlength{\leftmargin}{\cslhangindent}
+   \setlength{\itemindent}{-1\cslhangindent}
+  \fi
+  % set entry spacing
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\usepackage{calc}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\graphicspath{{../}}
+\usepackage{lineno}
+\linenumbers
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\singlespacing\small}
+\makeatletter
+% Keep a table whose rows fill less than three quarters of a page together with its caption: longtable checks only
+% that the caption, the header and the first row fit before it starts a table on the current page.
+\newcommand*\LTkeeptogether{\ifdim\dimexpr\ht\z@+\dp\z@\relax<0.75\textheight
+  \advance\dimen@\dimexpr\ht\z@+\dp\z@\relax\fi}
+\patchcmd{\LT@start}{\advance\dimen@ -\pagegoal}{\LTkeeptogether\advance\dimen@ -\pagegoal}{}{\PackageWarning{paper}{longtable patch failed}}
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\usepackage{amsthm}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{remark}
+\AtBeginDocument{\renewcommand*{\proofname}{Proof}}
+\newtheorem*{remark}{Remark}
+\newtheorem*{solution}{Solution}
+\newtheorem{refremark}{Remark}[section]
+\newtheorem{refsolution}{Solution}[section]
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={I wanna be the very best: a paired-comparison model for team building in competitive Pokémon},
+  pdfkeywords={Bradley--Terry
+model, esports, identifiability, recommender systems, ridge regression},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{I wanna be the very best: a paired-comparison model for team
+building in competitive Pokémon}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Which Pokémon should fill an open slot on a team? We fit a
+paired-comparison model with terms for species, teammate pairs and
+opposing pairs to 237,052 Pokémon Showdown games between open team
+sheets; in these games each player shows six and chooses four. Because
+every sheet has six members, the terms are aliased in the complete pair
+model: coefficients that predict every finished game equally well can
+rank additions to an unfinished team differently. We therefore compare
+candidates by a completion-averaged pick value, the expected log-odds of
+winning once the open slots on both sides are filled under a stated
+rule, relative to a typical pick; it depends on the parameters only
+through predictions for finished games. On 35,558 later games, the model
+had the lowest log-loss among the prespecified predictors, 0.6823
+against 0.6878 for a strengths-only fit, and predicted 55.7\% of
+winners, against at most 54.1\%; in a follow-up comparison, a separately
+tuned ridge strengths-only fit scored 0.6864. Better game prediction did
+not identify a clear winner among close picks: in one example, the pick
+with the highest estimated value ranked first in only 7\% of posterior
+draws. In replicated simulations of three fixed worlds, 90\% intervals
+covered 93\% to 96\% of true values for a typical candidate, but only
+72\% for the top pick when pair effects were strong, mostly by
+understating it. A public application reports each addition's estimated
+value and uncertainty, for players building against an expected opponent
+before registering a team.
+\end{abstract}
+
+
+\setstretch{2}
+\textbf{Keywords:} Bradley--Terry model; esports; identifiability;
+recommender systems; ridge regression
+
+\section{Introduction}\label{sec-intro}
+
+The Pokémon Video Game Championships (VGC) are double battles played
+under rules published by The Pokémon Company International
+(\citeproc{ref-vgchandbook2026}{The Pokémon Company International
+2026}). Each player registers a team, sees the opponent's team at team
+preview, and chooses four of their own to bring to the game
+(\citeproc{ref-vgchandbook2026}{The Pokémon Company International 2026},
+secs. 2.1 and 4.1; \citeproc{ref-angliss2026}{Angliss et al. 2026}). In
+the games we study each player shows six and chooses four, and under
+open team sheets sees nearly everything about the opponent's Pokémon
+apart from their underlying stats (\citeproc{ref-vgchandbook2026}{The
+Pokémon Company International 2026, sec. 2.5};
+\citeproc{ref-angliss2026}{Angliss et al. 2026}). The VGC-Bench project
+has released more than 700,000 battle logs of such games from Pokémon
+Showdown, an open-source battle simulator
+(\citeproc{ref-angliss2026}{Angliss et al. 2026}).
+
+A species' worth depends on the rest of the team: on what it lets its
+partners do, and on how it fares against the species it is likely to
+meet. Players building a team ask who should join a team that is partly
+built, and who beats a team they expect to face. Usage and win rates
+rank species one at a time and cannot answer either question; both call
+for a model with terms for pairs of species, on the same team and across
+teams.
+
+Such a model has a problem that is easy to miss. The data contain only
+finished games between sheets of exactly six, so in the complete pair
+model the terms for a species and for its pairs are aliased: a species
+that is slightly stronger and a species that pairs slightly better with
+everyone predict the same result in every six-against-six game. A
+ranking of candidates for an open slot read from the fitted coefficients
+then reflects a choice among equivalent parameterizations, not evidence
+about how the open slots will be filled. We therefore value a candidate
+by the expected log-odds of winning once the open slots on both sides
+are filled under a stated rule, a completion-averaged pick value that
+depends on the parameters only through predictions for finished games.
+
+The Bradley--Terry model gives each competitor a strength and models the
+log-odds of a win as the difference of strengths
+(\citeproc{ref-bradley1952}{Bradley and Terry 1952};
+\citeproc{ref-cattelan2012}{Cattelan 2012}). Huang et al.
+(\citeproc{ref-huang2008}{2008}) extend it to teams whose members'
+abilities add, and Li et al. (\citeproc{ref-li2018}{2018}) add terms for
+pairs of teammates, but not for pairings across teams; neural models
+score both kinds of pair, but through embeddings rather than
+coefficients with a stated meaning (\citeproc{ref-gong2020}{Gong et al.
+2020}; \citeproc{ref-gu2021}{Gu et al. 2021}). Ridge regression on who
+is on court gives regularized adjusted plus-minus ratings in basketball
+(\citeproc{ref-sill2010}{Sill 2010}), and Clark et al.
+(\citeproc{ref-clark2020}{2020}) apply a Bayesian version to Dota 2;
+lineup synergy has been modeled with pair, trio and lineup terms
+(\citeproc{ref-josephs2024}{Josephs and Upton 2026};
+\citeproc{ref-grassetti2026}{Grassetti et al. 2026}), without terms for
+opponents. Draft recommenders for esports suggest the next pick
+(\citeproc{ref-chen2018}{Chen et al. 2018}; \citeproc{ref-lee2022}{Lee
+et al. 2022}), but none splits its value into parts with an interval or
+asks whether that value depends on the parameterization. For Pokémon, a
+public analysis fits a Bayesian logistic regression on each team's
+species, without pair terms (\citeproc{ref-melondonkey2022}{melondonkey
+2022}).
+
+After the data (Section~\ref{sec-data}) and the model
+(Section~\ref{sec-model}), Section~\ref{sec-pick} defines the pick value
+and shows that, under the usual zero-sum constraints, a ranking read
+from the coefficients is close to the pick value under uniformly random
+completions. Section~\ref{sec-simulation} measures by repeated
+simulation how often its intervals cover the true values, and
+Section~\ref{sec-application} fits the model to Showdown games, tests
+whether the pair terms improve the prediction of later games, and
+presents a public tool. To our knowledge it is the first published model
+of VGC results with terms for teammates and for matchups.
+
+\section{Data}\label{sec-data}
+
+We use the Scarlet and Violet battle logs released with VGC-Bench
+(\citeproc{ref-angliss2026}{Angliss et al. 2026};
+\citeproc{ref-vgcdata}{Angliss 2026}), at revision dc95950 of 21 June
+2026. We keep Regulation F, the regulation with the most games and the
+ruleset of official tournaments from 1 December 2025
+(\citeproc{ref-victoryroad2026}{Victory Road n.d.}) to 31 March 2026
+(\citeproc{ref-vgchandbook2026}{The Pokémon Company International 2026,
+sec. 2.2}; \citeproc{ref-pokemon2025}{The Pokémon Company n.d.-b}),
+pooling its best-of-one and best-of-three formats and treating each game
+of a set as an observation. Showdown's formats need not apply the
+official rules (\citeproc{ref-vgchandbook2026}{The Pokémon Company
+International 2026, sec. 2.2.1}; \citeproc{ref-pokemonregf}{The Pokémon
+Company n.d.-a}) exactly; a check against them found 51 names that they
+do not allow or that are not species names, each on fewer than 100
+training sheets, and refitting without the games that hold them left the
+test log-loss unchanged to five decimals (Supplementary Section S5). We
+remove games played with nonstandard rules (other than 13 common clauses
+that we treat as harmless; Supplementary Section S4), then ties,
+timeouts and games without a recorded winner; a forfeit counts as a loss
+for the player who forfeited. Table~\ref{tbl-data} gives the counts.
+
+Each game is recorded from the side of the player whom Showdown lists
+first, with \(y = 1\) if that player won. Ordered by upload time, the
+first 70\% of games are training games, which fit the model, the next
+15\% validation games, which choose the penalties, and the last 15\%
+test games, used once, after everything else was fixed
+(\citeproc{ref-hastie2009}{Hastie et al. 2009}). The training games were
+uploaded from 2 November 2025 to 16 February 2026 and the test games
+from 4 March to 12 June 2026. Of the test games, 1,026 (2.9\%) were
+played after 31 March 2026; the full model's advantage over the Firth
+strengths-only model of Section~\ref{sec-app-prediction} had a 90\%
+interval above zero both before and after that date (Supplementary
+Section S5). Players recur across the periods, so the test measures
+prediction for a later period of the same ladder, not for new players or
+for official events. A species has its own strength if it appears on at
+least 100 training sheets, and rarer species share one pooled entry. A
+pair has a teammate term if it appeared together on at least 100
+training sheets, and a matchup term if its members faced each other at
+least 100 times (Supplementary Figure S2 shows the usage of the species
+and the support of the pair terms).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.7125}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.2875}}@{}}
+\caption{The data after filtering. Players are counted by their Showdown
+names in the games kept; a player who played both formats is counted in
+each.}\label{tbl-data}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Quantity
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Value
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Quantity
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Value
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Games in the regulation & 240,665 \\
+after removing nonstandard rules & 240,636 \\
+after removing ties, timeouts and games without a winner & 237,052 \\
+with two complete sheets of six different species & 237,052 \\
+of which ended in a forfeit & 82,255 \\
+Training / validation / test games & 165,936 / 35,558 / 35,558 \\
+Distinct players, best-of-one / best-of-three games & 8,241 / 29,247 \\
+Species with their own strength & 334 \\
+Share of training team slots held by pooled species & 0.53\% \\
+Teammate terms (pairs together on 100 or more training sheets) &
+3,072 \\
+Matchup terms (pairs opposed in 100 or more training games) & 3,931 \\
+\end{longtable}
+
+\section{A paired-comparison model of team sheets}\label{sec-model}
+
+\subsection{The model}\label{sec-model-def}
+
+The model works with a list of \(S\) entries: one for each species with
+its own strength and one pooled entry for the rest. A team sheet is a
+vector \(a \in \{0,1,\dots,6\}^S\) that counts the members of each
+entry, so that \(\mathbf{1}^\top a = 6\). For sheets \(a\) and \(b\) we
+model the log-odds that \(a\) beats \(b\) as
+\begin{equation}\phantomsection\label{eq-model}{
+\eta(a,b) = \operatorname{logit} P(a \text{ beats } b) = \beta^\top (a-b) + \tfrac12\left(a^\top \Theta a - b^\top \Theta b\right) + a^\top \Delta b .
+}\end{equation} Here \(\beta\) holds the strengths of the species.
+\(\Theta\) is symmetric with a zero diagonal, and \(\theta_{ij}\) is the
+teammate term of species \(i\) and \(j\); each of the 15 pairs of
+teammates on a sheet adds its term once. \(\Delta\) is skew-symmetric,
+and \(\delta_{ij}\) is the matchup term of species \(i\) on the first
+sheet facing species \(j\) on the second, one term for each of the 36
+pairings across the two sheets. The pair terms describe how two species
+do together, or against each other, beyond what their strengths say.
+Pairs below the thresholds of Section~\ref{sec-data}, and all pairs with
+the pooled entry, have terms fixed at zero; we call the model with a
+term for every pair the complete model. The model is a logistic
+regression without an intercept, fitted like a Bradley--Terry model
+(\citeproc{ref-agresti2013}{Agresti 2013}); with \(\Theta = 0\) and
+\(\Delta = 0\) it is the additive team model of Huang et al.
+(\citeproc{ref-huang2008}{2008}). It gives \(\eta(b,a) = -\eta(a,b)\),
+so it has no first-player term, as Showdown orders each turn's actions
+without reference to either player (\citeproc{ref-showdown}{Pokémon
+Showdown contributors n.d.}); Section~\ref{sec-blocks} checks the data.
+
+\subsection{Identification and constraints}\label{sec-model-ident}
+
+In the complete model on sheets of six different species, for any
+\(u, v \in \mathbb{R}^S\) the shift
+\begin{equation}\phantomsection\label{eq-shift}{
+\theta_{ij} \to \theta_{ij} + u_i + u_j, \qquad \delta_{ij} \to \delta_{ij} + v_i - v_j, \qquad \beta_i \to \beta_i - 5u_i - 6v_i
+}\end{equation} leaves every six-against-six prediction unchanged: each
+member belongs to 5 of its team's 15 teammate pairs and faces all six
+opponents, so the change in the strengths cancels the change in the pair
+terms. No amount of data can separate ``species \(i\) pairs slightly
+better with everyone'' from ``species \(i\) is slightly stronger''; for
+\(S \ge 8\) exactly \(S(S-2)\) of the \(S^2\) raw parameters are
+identified (Supplementary Sections S1 and S2). We fix the parameters
+with the constraints
+\begin{equation}\phantomsection\label{eq-constraints}{
+\mathbf{1}^\top \beta = 0, \qquad \Theta \mathbf{1} = 0, \qquad \Delta \mathbf{1} = 0 ,
+}\end{equation} that is, the strengths and every row of \(\Theta\) and
+of \(\Delta\) sum to zero over the pairs that have a term. In the
+complete model they pick, from each family of parameter sets that
+predict alike, the one with the smallest pair terms, so that everything
+that can be expressed as a strength is in the strengths. A positive
+\(\theta_{ij}\) then means that \(i\) and \(j\) do better together than
+either does, on an unweighted average, with the other listed species;
+\(\Delta\) keeps only the cyclic part of the matchups, which no ranking
+of species could capture (\citeproc{ref-jiang2011}{Jiang et al. 2011});
+and \(\beta_a - \beta_b\) is the average effect of replacing \(b\) by
+\(a\) on a team whose other members and opponents are drawn uniformly at
+random (Supplementary Section S7).
+
+In the fitted model, pairs without a term cannot take part in the shift:
+without the constraints its training design has 7,338 columns and rank
+7,337, the missing direction being a common shift of all strengths,
+which cancels from any comparison of candidates. The constraints remove
+a further 422 directions and so are part of the specification. A refit
+with only the strengths' sum constrained, its penalties tuned again, had
+a test log-loss lower by 0.00017, about 3\% of the full model's
+advantage over the Firth strengths-only model of
+Section~\ref{sec-app-prediction}, and its pick values had rank
+correlations of 0.99 and 0.99 with ours in the two examples of
+Section~\ref{sec-app-examples} (Supplementary Section S5).
+
+\subsection{Estimation and uncertainty}\label{sec-model-estimation}
+
+We write each block's constrained parameters in an orthonormal basis of
+the space that satisfies Equation~\ref{eq-constraints} and estimate them
+by ridge-penalized logistic regression (\citeproc{ref-hoerl1970}{Hoerl
+and Kennard 1970}), with a penalty for each block:
+\begin{equation}\phantomsection\label{eq-ridge}{
+\hat c = \arg\min_c \; \frac1n \sum_{g=1}^{n} \ell\{y_g, \eta_g(c)\} + \frac12 \sum_{k \in \{\beta,\Theta,\Delta\}} \rho_k \lVert c_k \rVert^2 ,
+}\end{equation} where \(n\) is the number of training games, \(\ell\) is
+the log-loss and \(c_k\) holds the coordinates of block \(k\), so that
+\(\lVert c_k \rVert^2\) is the sum of squares of the block's strengths
+or pair terms. The penalties differ by block because every game informs
+the strengths, while most pairs appear in few games. As for regularized
+adjusted plus-minus ratings (\citeproc{ref-sill2010}{Sill 2010}), they
+are chosen by out-of-sample accuracy: by log-loss on the validation
+games, \(\rho_\beta\) from \(\{1, 3, 10, 30, 100\} \times 10^{-4}\) and
+\(\rho_\Theta\) and \(\rho_\Delta\) each from
+\(\{1, 3, 10, 30, 100, 300, 1000\} \times 10^{-4}\). The model is then
+refitted on the training and validation games and evaluated once on the
+test games.
+
+Multiplying Equation~\ref{eq-ridge} by \(n\) gives \[
+\sum_{g=1}^{n} \ell\{y_g, \eta_g(c)\} + \frac12 \sum_{k \in \{\beta,\Theta,\Delta\}} n\rho_k \lVert c_k \rVert^2 = -\log p(c \mid y) + \text{const},
+\] the negative logarithm of the posterior density of \(c\), up to an
+additive constant that does not depend on \(c\), when the coordinates of
+each \(c_k\) have independent \(N\{0, 1/(n\rho_k)\}\) priors: the summed
+log-loss is the negative log-likelihood, and the penalty is the negative
+log-prior apart from its normalizing constant. Neither the factor \(n\)
+nor the constant moves the minimizer, so \(\hat c\) is the posterior
+mode (\citeproc{ref-hastie2009}{Hastie et al. 2009};
+\citeproc{ref-wood2011}{Wood 2011}). We use the Laplace approximation to
+this posterior, the normal distribution centered at \(\hat c\) whose
+precision \(Q\) is the Hessian of the left-hand side at \(\hat c\): the
+prior precision plus the Fisher information of the training games.
+
+Every quantity that we give an interval for, whether a single term, a
+pick value (Definition~\ref{def-value}; its completions do not depend on
+\(c\)), a gap between two candidates or the gain from a change, is a
+linear function \(l^\top c\) of the coefficients. Under the
+approximation it is therefore exactly normal, and we report its 90\%
+credible interval in closed form,
+\(l^\top \hat c \pm 1.645\,(l^\top Q^{-1} l)^{1/2}\), and the posterior
+probability that it is positive as
+\(\Phi\{l^\top \hat c\,/\,(l^\top Q^{-1} l)^{1/2}\}\). Such intervals
+have close to nominal coverage when averaged over the fitted function
+(\citeproc{ref-marra2012}{Marra and Wood 2012}), which is no guarantee
+for any single pick (Section~\ref{sec-simulation}). Sampling is needed
+only for quantities that are not linear in \(c\): the probability that a
+candidate ranks first, or among the five best, depends on the joint
+order of hundreds of correlated values
+(Section~\ref{sec-pick-uncertainty}), and a win probability averaged
+over completions is an average of logistic functions. For these we draw
+\(N = 1{,}000\) coefficient vectors from the approximation once and
+reuse them, so that all such probabilities for one set of candidates
+come from the same joint draws; a probability estimated from them has a
+Monte Carlo standard error of at most \(0.5/\sqrt{N} \approx 0.016\). As
+a check, the draws agree with the closed form as closely as Monte Carlo
+error allows (Supplementary Section S5): their sample standard
+deviations of single terms average 1.000 times the exact ones, and the
+ends of 90\% intervals read from them for the gaps between the two
+leading candidates of three examples lie within 0.10 exact standard
+deviations of the closed-form ends, against a Monte Carlo standard error
+of about 0.07 for such an end (\citeproc{ref-vandervaart1998}{van der
+Vaart 1998}, ch.~21).
+
+\section{The value of a pick for an unfinished team}\label{sec-pick}
+
+\subsection{The naive pick score is not
+identified}\label{sec-pick-nonid}
+
+Let \(P\) be the species already on a team, with \(|P| = p \le 5\), and
+\(B\) the opposing species that are known, with \(|B| = m \le 6\)
+(possibly none). Reading the coefficients, the obvious value of adding a
+candidate \(c \notin P\) counts only what is known:
+\begin{equation}\phantomsection\label{eq-naive}{
+s(c; P, B) = \beta_c + \sum_{j \in P} \theta_{cj} + \sum_{k \in B} \delta_{ck} .
+}\end{equation}
+
+\begin{proposition}[Non-identification]\protect\hypertarget{prp-nonid}{}\label{prp-nonid}
+
+In the complete model on sheets of six different listed species, the
+shift in Equation~\ref{eq-shift} leaves every six-against-six prediction
+unchanged, while for any two candidates \(c\) and \(c'\) it changes the
+difference of their scores by \[
+(p-5)(u_c - u_{c'}) + (m-6)(v_c - v_{c'}) .
+\] With at least two candidates, the ranking by \(s\) is therefore
+invariant to every such shift if and only if \(p = 5\) and \(m = 6\).
+
+\end{proposition}
+
+\begin{proof}
+Under the shift, \(\beta_c\) changes by \(-5u_c - 6v_c\), the teammate
+sum by \(p\,u_c + \sum_{j \in P} u_j\) and the matchup sum by
+\(m\,v_c - \sum_{k \in B} v_k\), a total of \((p-5)u_c + (m-6)v_c\) plus
+terms that do not depend on \(c\). If \(p < 5\) or \(m < 6\), choosing
+\(u\) or \(v\) to differ enough between two candidates reverses their
+order; if \(p = 5\) and \(m = 6\) the change is the same for every
+candidate.
+\end{proof}
+
+Against the field (\(m = 0\)), then, the naive score is never
+identified. Figure~\ref{fig-identification} shows the size of the
+effect: two parameter sets for 12 species that agree on 2,000 random
+six-against-six games to within \(1.4 \times 10^{-14}\) rank the
+candidates for a two-member team against three known opponents with a
+Spearman correlation of only 0.62. In the fitted model the naive ranking
+is estimable, but only because some pairs have no term and because of
+the constraints, not because of any evidence about the open slots.
+
+\begin{figure}
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{manuscript_files/figure-pdf/fig-identification-1.png}}
+
+}
+
+\caption{\label{fig-identification}Two parameter sets that give
+identical predictions for every six-against-six game, compared on the
+candidates for a two-member team against three known opponents (12
+species, simulated). (A) The naive pick score of
+Equation~\ref{eq-naive}. (B) The completion-averaged value of
+Definition~\ref{def-value}, with uniform completions. Scores are
+centered over the candidates.}
+
+\end{figure}%
+
+\subsection{A completion-averaged value}\label{sec-pick-value}
+
+Reading coefficients takes a position on the open slots silently,
+through the constraints; we take it explicitly. Let
+\(\pi(\cdot \mid K)\) be a completion distribution over the six-member
+sheets that contain the species in \(K\) and that the tool allows
+(Section~\ref{sec-pick-completion}), and let \(F\) be the field, the
+distribution of team sheets in the reference period.
+
+\begin{definition}[Completion-averaged pick
+value]\protect\hypertarget{def-value}{}\label{def-value}
+
+For a candidate \(c\) that may join \(P\), let
+\(A_c \sim \pi(\cdot \mid P \cup \{c\})\) and, independently,
+\(\tilde B \sim F\) if \(B\) is empty and
+\(\tilde B \sim \pi(\cdot \mid B)\) otherwise. Let
+\(\mu(c) = \mathrm{E}\{\eta(A_c, \tilde B)\}\). The completion-averaged
+value of \(c\) is \begin{equation}\phantomsection\label{eq-value}{
+V(c; P, B) = \mu(c) - \sum_{c'} w_{c'}\, \mu(c') ,
+}\end{equation} the expected log-odds of the finished game relative to a
+usage-weighted reference pick, which we call a typical pick; the weights
+\(w_{c'}\) are the candidates' usage shares in the field, normalized to
+sum to one over the candidates.
+
+\end{definition}
+
+\begin{proposition}[Invariance]\protect\hypertarget{prp-identified}{}\label{prp-identified}
+
+\(V(c; P, B)\) depends on the parameters only through six-against-six
+predictions. In the complete model it is therefore unchanged by the
+shift in Equation~\ref{eq-shift}, for every \(u\) and \(v\) and every
+\(P\) and \(B\).
+
+\end{proposition}
+
+\begin{proof}
+\(\mu(c)\) is an average of \(\eta(A, \tilde B)\) over six-member sheets
+\(A\) and \(\tilde B\), and \(\pi\), \(F\) and \(w\) do not involve the
+parameters. In the complete model each \(\eta(A, \tilde B)\) is
+unchanged by Equation~\ref{eq-shift}.
+\end{proof}
+
+In Figure~\ref{fig-identification} the two parameter sets give
+completion-averaged values that agree to within \(8.9 \times 10^{-16}\).
+The proposition is an invariance to parameterization for fixed \(\pi\),
+\(F\) and \(w\); where \(\pi\) reaches teams that the data rarely
+contain, \(V\) is an extrapolation. Its price is that \(V\) depends on
+\(\pi\), which is the point: the assumption about the open slots is now
+stated, and its effect can be measured (Section~\ref{sec-discussion}).
+
+\subsection{Uniform completions and the constrained
+coefficients}\label{sec-pick-uniform}
+
+\begin{proposition}[Uniform
+completions]\protect\hypertarget{prp-uniform}{}\label{prp-uniform}
+
+Suppose \(S \ge 8\) and the parameters satisfy
+Equation~\ref{eq-constraints}, in the complete or the fitted model. Let
+the open slots of the candidate's team be filled uniformly at random,
+without replacement, from the \(S-p-1\) entries of the species list not
+already on it, and let the opposing sheet be \(B\) with its open slots
+filled in the same way from the \(S-m\) entries not in \(B\) (all
+six-member sets if \(B\) is empty), ignoring legality. Then
+\begin{equation}\phantomsection\label{eq-uniform}{
+\mu(c) = \text{const} + \kappa_\beta\,\beta_c + \kappa_\Theta \sum_{j \in P}\theta_{cj} + \kappa_\Delta \sum_{k \in B}\delta_{ck},
+}\end{equation} where the constant is the same for every candidate and
+\[
+\kappa_\beta = \frac{S-6}{S-p-1}, \qquad \kappa_\Theta = \frac{(S-6)(S-7)}{(S-p-1)(S-p-2)}, \qquad \kappa_\Delta = \frac{(S-6)^2}{(S-p-1)(S-m)} .
+\]
+
+\end{proposition}
+
+Supplementary Section S1 gives the proof, and an exact enumeration for
+\(S = 10\) confirms the result to within \(2.9 \times 10^{-15}\)
+(Supplementary Section S2). Under the constraints, then, the naive score
+of Equation~\ref{eq-naive} is the uniform-completion value with its
+three parts reweighted by factors that approach 1 as \(S\) grows: with
+the 70 species of the simulation in Section~\ref{sec-simulation}, a
+two-member team and three known opponents, they are 0.955, 0.912 and
+0.912. Reading the coefficients is therefore close to assuming that the
+open slots are filled uniformly at random, which no player does.
+
+\subsection{Completions, opponents and parts}\label{sec-pick-completion}
+
+The tool's default rule fills the open slots by usage. It orders all
+species by the keys \(\log w_s + G_s\), where \(w_s\) is the share of
+the field's sheets that include species \(s\) and the \(G_s\) are
+independent standard Gumbel variables (\citeproc{ref-kool2019}{Kool et
+al. 2019}), and adds, in that order, each species that may join the team
+until it has six members. A species may join if it has shared at least
+one training sheet with every member already on the team, and if the
+team stays within the regulation's limit on restricted Pokémon. This
+support filter keeps the tool from scoring pairs never seen together; it
+is a chosen policy, not a model of how players complete their teams
+(Section~\ref{sec-discussion}). The same 1,000 random orders, which are
+separate from the posterior draws of Section~\ref{sec-model-estimation},
+serve every candidate, so differences between candidates carry little
+Monte Carlo error.
+
+Against the field, the opponent is a training sheet drawn at random;
+against a full or partial opposing sheet, its open slots are completed
+from \(\pi\), and \(V\) becomes a counter-pick. The opponent enters only
+through its expected species counts, so the pick value counters the
+composition of the field rather than particular teams in it
+(Supplementary Section S7). Because Equation~\ref{eq-model} is linear in
+the parameters, \(V\) splits exactly into a strength, a synergy and a
+matchup part, one from each block; the parts explain a recommendation,
+but they depend on the constraints.
+
+\subsection{Uncertainty for decisions}\label{sec-pick-uncertainty}
+
+A player acts on a ranked list, so the uncertainty that matters is in
+the pick values and their order. We report a 90\% interval for each
+value, in closed form (Section~\ref{sec-model-estimation}), and the
+probability that a candidate is among the five best, from the posterior
+draws: each draw gives a value for every candidate, keeping the
+correlation between candidates that share parameters. We rank candidates
+by their estimated values, which under the Laplace approximation are
+posterior means, so the candidate ranked first minimizes the posterior
+expected loss in \(V\); the candidate that ranks first in the most draws
+instead maximizes the chance of naming the best one, and the two can
+differ (Section~\ref{sec-app-examples}). Choosing the largest of many
+noisy estimates overstates the winner's value on average
+(\citeproc{ref-smith2006}{Smith and Winkler 2006}), while shrinkage
+understates large effects; Section~\ref{sec-simulation} measures the net
+effect on the top pick. The tool applies the same draws to single
+changes to a finished team and to complete teams found by a beam search
+(Supplementary Section S7).
+
+\section{Simulation study}\label{sec-simulation}
+
+The simulation asks whether, when the truth is known, the pick values
+rank candidates correctly, the intervals cover the true values, and the
+value of the top pick is misstated. Each simulated world has 70 species,
+strengths drawn from \(N(0, \sigma_\beta^2)\), and 60 teammate and 60
+matchup terms drawn from \(N(0, \tau^2)\) among the 40 most popular
+species; all other pair terms are zero (Supplementary Section S3). There
+are three scenarios: strong pair effects (60,000 games,
+\(\sigma_\beta = 0.25\), \(\tau = 0.35\)), weak pair effects (150,000
+games, \(\sigma_\beta = \tau = 0.12\)) and no pair effects (150,000
+games, \(\sigma_\beta = 0.12\), \(\tau = 0\)). Each world is drawn once
+and held fixed; for each we drew six independent sets of games and ran
+the whole procedure on each, with the code and settings used for the
+real data. Each set yields 60 situations with 0 to 5 known teammates and
+0, 3 or 6 known opponents, in which the true value of every permitted
+candidate is computed from the true parameters. We compare the tool with
+a ranking by the estimated strengths \(\hat\beta\) of the same fit.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4414}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2244}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1671}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1671}}@{}}
+\caption{The tool against the planted truth. Each cell gives the mean
+over the six sets of games of a scenario, with its Monte Carlo standard
+error in parentheses (\textless0.005 and \textless0.0005 round to zero
+at the digits shown). Each set of games contributes 60 situations. The
+top pick's optimism is its estimated value minus its true value, and its
+regret is the true value of the best candidate minus that of the
+candidate ranked first, both in log-odds. Supplementary Section S3 gives
+further results.}\label{tbl-simulation}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Strong pair effects
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Weak pair effects
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+No pair effects
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Strong pair effects
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Weak pair effects
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+No pair effects
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Coverage of 90\% intervals, all candidates & 0.94 (\textless0.005) &
+0.93 (\textless0.005) & 0.96 (0.01) \\
+Coverage of 90\% interval, top pick & 0.72 (0.04) & 0.92 (0.02) & 1.00
+(\textless0.005) \\
+Optimism of top pick & \(-0.067\) (0.021) & 0.022 (0.009) & 0.020
+(0.010) \\
+Regret of top pick, tool & 0.080 (0.012) & 0.036 (0.004) & 0.038
+(0.008) \\
+Regret of top pick, strength ranking & 0.274 (0.014) & 0.056 (0.008) &
+0.038 (0.009) \\
+Rank correlation with truth, tool & 0.92 (\textless0.005) & 0.95
+(\textless0.005) & 0.97 (\textless0.005) \\
+Rank correlation with truth, strength ranking & 0.88 (\textless0.005) &
+0.93 (\textless0.005) & 0.97 (\textless0.005) \\
+\end{longtable}
+
+Table~\ref{tbl-simulation} gives means over the sets of games with Monte
+Carlo standard errors (\citeproc{ref-morris2019}{Morris et al. 2019}).
+With strong pair effects the tool's top pick lost 0.080 (0.012) log-odds
+on average, against 0.274 (0.014) for the strength ranking; the gain was
+smaller with weak pair effects, and with none the two rankings put the
+same candidate first in 97\% of the situations. Over all candidates the
+90\% intervals covered on average between 0.93 and 0.96 of the true
+values in each scenario, but with strong pair effects the top pick's
+interval covered its true value in only 0.72 (0.04) of situations. In
+the strong world its interval lay wholly below the true value in 89 of
+the 360 situations and wholly above it in 12 (Supplementary Section S3).
+Selection pushes the top pick's estimate up
+(\citeproc{ref-smith2006}{Smith and Winkler 2006}) and shrinkage pulls
+large effects down; the pattern fits shrinkage dominating with strong
+pair effects. A coarser penalty grid shrank the pair terms too far and
+lowered coverage (Supplementary Section S3), so the calibration slopes
+of the pair blocks (Section~\ref{sec-blocks}) are worth checking before
+the intervals are trusted.
+
+\section{Application: team building on Pokémon
+Showdown}\label{sec-application}
+
+The model, the penalties, the settings of the tool and the baselines
+were fixed before the test games were scored. The validation games
+selected penalties of \(10^{-3}\) on the strengths, \(3 \times 10^{-3}\)
+on the teammate block and \(3 \times 10^{-3}\) on the matchup block,
+none at an edge of its grid. The model fitted to the training games,
+with 335 strengths (334 species and the pooled entry), 3,072 teammate
+terms and 3,931 matchup terms, gives the examples of
+Section~\ref{sec-app-examples}; the refit on the training and validation
+games gives the predictions of Sections \ref{sec-app-prediction} and
+\ref{sec-blocks}. All computations used R 4.5.3 with the Matrix package
+1.7-6.
+
+\subsection{Prediction on held-out games}\label{sec-app-prediction}
+
+Table~\ref{tbl-prediction} compares the model with simpler predictors on
+the test games: the first player's training win rate (the side rate);
+logistic regressions on the two sheets' average training win rates of
+their species (the species win rate) and on an indicator for each
+species on each side (the bag of species); and Equation~\ref{eq-model}
+with \(\Theta = \Delta = 0\), fitted with the bias-reduced estimator of
+Firth (\citeproc{ref-firth1993}{1993}) and no ridge penalty (Firth
+strengths only). The calibration slope, the coefficient of a logistic
+regression of the outcome on the predicted log-odds, is 1 for a
+well-calibrated predictor (\citeproc{ref-cox1958}{Cox 1958}).
+
+The full model's log-loss was 0.0055 (standard error 0.0006, treating
+games as independent) lower than that of the Firth strengths-only model
+and 0.0068 (0.0007) lower than that of the bag of species. It predicted
+the winner in 55.7\% of the test games, against at most 54.1\% for the
+other predictors, and its calibration slope, 0.90, was the closest to 1
+(Supplementary Figure S3). Games within a best-of-three set share both
+players and usually both sheets; resampling whole sets gave 90\%
+intervals of 0.0045 to 0.0064 and 0.0057 to 0.0079 for these two
+differences. A ridge strengths-only model with its own tuned penalty had
+a test log-loss of 0.6864; the full model's advantage over it, 0.0041
+(90\% interval from resampling whole sets, 0.0033 to 0.0049), is about
+75\% of its advantage over the Firth model (Supplementary Section S5).
+The advantage over the Firth strengths-only model had a 90\% interval
+above zero in each of the 12 subsets of the test games that we examined,
+among them the two formats and the two halves of the test period
+(Supplementary Section S5). These follow-up comparisons describe the
+same test games rather than confirm the result on fresh ones.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.4264}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1322}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1047}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1521}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1845}}@{}}
+\caption{Prediction on the 35,558 test games, from the fits on the
+training and validation games. Accuracy is the share of games whose
+winner had a predicted probability above one half. The calibration slope
+is not defined for predictors that give every game the same
+probability.}\label{tbl-prediction}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Log-loss
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Brier score
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Calibration slope
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Log-loss
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Brier score
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Calibration slope
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Coin flip & 0.6931 & 0.2500 & -- & -- \\
+Side rate & 0.6931 & 0.2500 & 50.1\% & -- \\
+Species win rate & 0.6873 & 0.2471 & 54.1\% & 0.76 \\
+Bag of species & 0.6891 & 0.2478 & 54.1\% & 0.63 \\
+Firth strengths only & 0.6878 & 0.2473 & 54.0\% & 0.70 \\
+Strengths, teammates and matchups (this paper) & 0.6823 & 0.2446 &
+55.7\% & 0.90 \\
+\end{longtable}
+
+\subsection{Does each block earn its place?}\label{sec-blocks}
+
+The recommendations rest on the pair terms, so those terms must predict
+games that the model has not seen. Regressing the outcome on the
+strength, teammate and matchup parts of each game's fitted log-odds,
+with an intercept, gives each block its own calibration slope
+(\citeproc{ref-cox1958}{Cox 1958}): near 1 if the part is about as large
+out of sample as in the fit, between 0 and 1 if it is too large, and
+near 0 if it adds little. On the test games the slopes were 0.91 (90\%
+interval 0.84 to 0.98) for the strengths, 0.92 (0.84 to 1.01) for the
+teammate terms and 0.83 (0.70 to 0.95) for the matchup terms
+(Supplementary Figure S4). All three are well above 0, so each block
+adds to the prediction of later games; the strength and matchup parts
+are somewhat too large, and the teammate slope's interval includes 1.
+Adding the teammate part to the strength part lowered the test log-loss
+by 0.0043, adding the matchup part by 0.0012, and adding both by 0.0060.
+The intercept, an estimate of the first-player advantage that the model
+assumes away, was \(-0.003\) (90\% interval \(-0.021\) to 0.014).
+
+\subsection{What the model learned, and three questions a player
+asks}\label{sec-app-examples}
+
+The pair terms are small: the largest teammate and matchup terms in
+magnitude are \(-0.134\) and \(-0.100\), and for two evenly matched
+teams a change of 0.13 in log-odds moves the probability of winning by
+about 3 percentage points. The 90\% intervals of 74 teammate terms
+(2.4\%) and 52 matchup terms (1.3\%) exclude zero, pointwise and with no
+control of false discoveries (Supplementary Table S19 lists the
+largest).
+
+The examples use the most common pair of teammates in the training
+games, Incineroar and Urshifu-Rapid-Strike (72,733 training sheets), and
+the most common training sheet made up only of species with their own
+strengths, Flutter Mane, Incineroar, Ogerpon-Hearthflame, Raging Bolt,
+Rillaboom and Urshifu-Rapid-Strike. Values are in log-odds relative to a
+typical pick, with 90\% intervals.
+
+\textbf{Who should join this pair?} Against the field, the candidates
+with the highest estimated values for the third slot were Ursaluna
+(0.141, 90\% interval 0.089 to 0.192; probability 0.53 of being among
+the best five), Spectrier (0.127, 0.019 to 0.235; 0.41) and Iron Crown
+(0.117, 0.028 to 0.205; 0.33). Ursaluna leads because of its synergy
+part (Figure~\ref{fig-picks}, A), 0.146, which rests mainly on its
+teammate terms with Incineroar and Urshifu-Rapid-Strike, 0.105 and
+0.061. Spectrier owes most of its value to its strength part, 0.090, and
+had appeared with the pair's two members on only 384 and 302 training
+sheets, so its interval is more than twice as wide. The posterior
+probability that Ursaluna's value exceeds Spectrier's is 58\%, and their
+gap, 0.014, has a 90\% interval from \(-0.105\) to 0.134, so the
+posterior does not separate the two. Among all 316 candidates, Ursaluna
+ranked first in 7\% of the posterior draws and Spectrier in 15\%;
+Spectrier's wider interval puts it on top in more draws, although
+Ursaluna, with the higher estimated value, has the lower posterior
+expected loss (Section~\ref{sec-pick-uncertainty}).
+
+\textbf{Who should join this pair to face that sheet?} With the common
+sheet as the known opponent (Figure~\ref{fig-picks}, B), the candidates
+with the highest estimated values were Okidogi (0.205, 0.085 to 0.326;
+0.57), Glimmora (0.157, 0.037 to 0.277; 0.32) and Arcanine-Hisui (0.155,
+0.042 to 0.267; 0.29). Okidogi has a small positive term against each of
+the six, from 0.005 to 0.045, none with a 90\% interval that excludes
+zero: the model finds no single species on the sheet that Okidogi
+counters, but a small edge against each.
+
+\textbf{What single change helps the common sheet most?} Among all
+replacements of one member by a permitted candidate, the largest
+expected gain against the field came from Heatran for
+Urshifu-Rapid-Strike: 0.215 (0.086 to 0.344) in log-odds, with posterior
+probability 0.997 that it helps.
+
+\begin{figure}[t]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{manuscript_files/figure-pdf/fig-picks-1.png}}
+
+}
+
+\caption{\label{fig-picks}The eight picks with the highest estimated
+values for the third slot next to the most common pair of teammates,
+against the field (A) and against the most common sheet (B). Bars split
+each value into its strength, synergy and matchup parts, which sum to
+the value; positive and negative parts stack on opposite sides of zero,
+so the end of a bar need not meet the point. Points give the value with
+its 90\% interval.}
+
+\end{figure}%
+
+\subsection{The tool}\label{sec-app-tool}
+
+The tool, a web application written with Shiny, runs these computations
+on a refit of the model to all games, with the same thresholds and
+penalties; the refit has not been evaluated on held-out games. It stores
+1,000 posterior draws rather than the dense covariance matrix of all its
+coefficients, so that it can score any team a user enters, and it reads
+every interval from the draws, which differ from the closed form of
+Section~\ref{sec-model-estimation} only by Monte Carlo error. It is
+available at \textcolor{red}{FILL address}. It completes a partial team
+against the field or an open team sheet (Supplementary Figure S6),
+suggests complete teams, rates single changes and compares two sheets,
+each with an interval. It reads team sheets only: not items, moves or
+abilities, which four of the six a player will bring, or the player's
+skill. At Play! Pokémon events each player keeps the team list submitted
+by a deadline for the whole event, and opponents exchange lists only
+once both are connected for a match (\citeproc{ref-vgchandbook2026}{The
+Pokémon Company International 2026}, secs. 2.1, 2.5 and 4.3), so a
+counter-pick is advice for building against an expected opponent before
+registration, or for ladder play.
+
+\section{Discussion}\label{sec-discussion}
+
+The tool states how uncertain each answer is, but it does not show that
+players who follow its advice win more often; that would need an
+experiment, or at least a comparison of players who did and did not use
+it. Four further limits qualify the results.
+
+\textbf{Associations, not effects of choices.} Players choose their
+species, and stronger players may favor some species, so a species can
+look strong partly because of who uses it, as in regularized plus-minus
+ratings (\citeproc{ref-sill2010}{Sill 2010}). On the 28,535 test games
+with both players' ratings, the rating difference alone predicted about
+as well as the full model, and with it in both models the full model's
+advantage over the Firth strengths-only model went from 0.0042 to 0.0032
+but its 90\% interval from resampling whole sets stayed above zero
+(Supplementary Section S5); part of the advantage goes with the players'
+ratings, as it would if stronger players favored some pairs.
+
+\textbf{Dependent games.} The games of one best-of-three set share both
+players and usually both sheets, and a player contributes many games
+(\citeproc{ref-cattelan2012}{Cattelan 2012}), so our intervals may be
+too narrow. For the test comparisons, dyadic standard errors, which let
+any two test games that share a player be correlated
+(\citeproc{ref-aronow2015}{Aronow et al. 2015}), were 8\% to 16\% larger
+than those that treat games as independent, and the full model's
+advantage over each baseline lay 7.9 to 11.3 of them from zero
+(Supplementary Section S5). The intervals also treat the penalties, the
+pairs with terms and the completion distribution as known.
+
+\textbf{What a sheet does not show.} Each game is played with four of
+the six species on a sheet, so our teammate terms mix how a pair plays
+together with which four either player brings
+(\citeproc{ref-angliss2026}{Angliss et al. 2026}). Every recommendation
+means ``this species, as players typically ran it in the training
+period'', so the penalties and block slopes should be checked again as
+the metagame moves, and whether results from public Showdown replays
+carry over to official events is untested.
+
+\textbf{The completion distribution.} The pick value does not depend on
+the parameterization because it states how the open slots are filled,
+and the answer depends on that statement. Our usage rule with a support
+filter is a policy, not a model of how players complete their teams, and
+as a predictor of hidden members of test sheets it is no better than
+usage alone (Supplementary Section S5). In the two pick examples of
+Section~\ref{sec-app-examples}, filling the candidate's open slots
+uniformly instead of by usage left the top pick unchanged, Ursaluna and
+Okidogi, and kept three of the five best candidates in each. For a first
+pick onto an empty team, the two orders of all 334 candidates had a rank
+correlation of 0.94, but only three of the five best were the same, and
+the best first pick changed. The posterior does not settle which of the
+two first picks is better under either policy (Supplementary Section
+S5).
+
+Time-varying terms, low-rank pair terms as in Li et al.
+(\citeproc{ref-li2018}{2018}), a sparse prior for synergies that are few
+and large, and a model of team preview would extend the model; the
+argument of Section~\ref{sec-pick} carries over to all of them.
+
+\section{Conclusion}\label{sec-conclusion}
+
+Because the terms of a pair model fitted to finished six-against-six
+games are aliased, its coefficients cannot say on their own how much a
+species adds to an unfinished team; under the usual zero-sum
+constraints, reading them amounts to assuming that the open slots are
+filled uniformly at random. The completion-averaged pick value states
+that assumption, does not depend on the parameterization, and carries
+intervals that in simulation covered more than 90\% of true values for a
+typical candidate, but less often for the top pick when pair effects
+were strong. In the two picks of Section~\ref{sec-app-examples} and a
+first pick onto an empty team, the 90\% intervals of the gaps did not
+separate the first two candidates, and the top pick ranked first in 7\%
+to 20\% of the posterior draws (Supplementary Section S5), so a
+recommended pick is best read with its interval and its probability of
+ranking in the top five. On Showdown games, the teammate and matchup
+terms improved the prediction of later games beyond the strengths.
+
+\section*{Ethical and legal
+declarations}\label{ethical-and-legal-declarations}
+\addcontentsline{toc}{section}{Ethical and legal declarations}
+
+\textbf{Research ethics:} The data are public logs of games played on
+Pokémon Showdown, released with VGC-Bench
+(\citeproc{ref-angliss2026}{Angliss et al. 2026};
+\citeproc{ref-vgcdata}{Angliss 2026}). Player names are not reported.
+
+\textbf{Informed consent:} Not applicable.
+
+\textbf{Author contributions:} VP designed the modified Bradley--Terry
+framework and conducted the bulk of the analysis and evaluation. JY
+helped manage the data (parsing, cleaning and filtering) and helped
+guide the underlying mathematics. AF supervised the project as a mentor
+and advisor, helping review the statistical framework and reasoning.
+{[}To be confirmed once JY and AF review the manuscript:{]} All the
+authors have accepted responsibility for the entire content of this
+submitted manuscript and approved submission.
+
+\textbf{Use of large language models, AI and machine learning tools:} An
+AI assistant (Anthropic's Claude, largely Opus 5.5) was used in
+implementing the model code, creating the app interface, and writing the
+manuscript between September and December 2026, under the first author's
+direction. Another AI assistant (OpenAI's ChatGPT, largely GPT-6.2
+Astra) was used by the same author over the same period, mostly in the
+review process.
+
+The first author conceived the study and designed the research
+questions, the models and the evaluation framework. All decisions at
+every step were made by the first author, who drafted the manuscript
+himself, read, reviewed and approved the final version, and audited all
+revisions manually. All figures were produced by documented code, not by
+an LLM.
+
+\textbf{Conflict of interest:} None declared.
+
+\textbf{Research funding:} None declared.
+
+\textbf{Data availability:} The battle logs are available from Angliss
+(\citeproc{ref-vgcdata}{2026}). The code that fits the model, runs the
+simulations and checks, and builds every table and figure is provided as
+supplementary material. A file with one row per test game
+(\texttt{data/paper/followup/test\_games.csv}), with player names, times
+and the original battle and set identifiers removed and a pseudonymous
+grouping code for sets retained, gives the outcome, every model's
+prediction, the three parts of the full model, the format, the game of
+the set, whether the game ended in a forfeit, the half of the test
+period, whether the game was played after 31 March 2026, the players'
+rating difference and the set code, so that Table~\ref{tbl-prediction}
+and the intervals from resampling whole sets can be recomputed.
+
+\section*{References}\label{references}
+\addcontentsline{toc}{section}{References}
+
+\phantomsection\label{refs}
+\begin{CSLReferences}{1}{0}
+\bibitem[\citeproctext]{ref-agresti2013}
+Agresti, A. (2013). Categorical data analysis, 3rd ed. Wiley, Hoboken,
+NJ.
+
+\bibitem[\citeproctext]{ref-vgcdata}
+Angliss, C.L. (2026). {vgc-battle-logs-sv}. Revision
+dc95950317df207d1e2e118ef3dddd051a5d97d7. Hugging Face.
+\url{https://huggingface.co/datasets/cameronangliss/vgc-battle-logs-sv}.
+
+\bibitem[\citeproctext]{ref-angliss2026}
+Angliss, C.L., Cui, J., Hu, J., Rahman, A., and Stone, P. (2026).
+{VGC-Bench}: {towards} mastering diverse team strategies in competitive
+{Pok{é}mon}. In: Amato, C., Dennis, L., Mascardi, V., and Thangarajah,
+J. (Eds.). {Proceedings of the 25th International Conference on
+Autonomous Agents and Multiagent Systems (AAMAS 2026)}. IFAAMAS, pp.
+2299--2307.
+\url{https://www.ifaamas.org/Proceedings/aamas2026/pdfs/BOUG5148.pdf}
+
+\bibitem[\citeproctext]{ref-aronow2015}
+Aronow, P.M., Samii, C., and Assenova, V.A. (2015). Cluster-robust
+variance estimation for dyadic data. Political Analysis 23: 564--577,
+\url{https://doi.org/10.1093/pan/mpv018}
+
+\bibitem[\citeproctext]{ref-bradley1952}
+Bradley, R.A. and Terry, M.E. (1952). Rank analysis of incomplete block
+designs: {I}. {The} method of paired comparisons. Biometrika 39:
+324--345, \url{https://doi.org/10.2307/2334029}
+
+\bibitem[\citeproctext]{ref-cattelan2012}
+Cattelan, M. (2012). Models for paired comparison data: {a} review with
+emphasis on dependent data. Statistical Science 27: 412--433,
+\url{https://doi.org/10.1214/12-STS396}
+
+\bibitem[\citeproctext]{ref-chen2018}
+Chen, Z., Nguyen, T.-H.D., Xu, Y., Amato, C., Cooper, S., Sun, Y., and
+Seif El-Nasr, M. (2018). The art of drafting: {a} team-oriented hero
+recommendation system for multiplayer online battle arena games. In:
+{Proceedings of the 12th {ACM} Conference on Recommender Systems
+({RecSys} '18)}. ACM, pp. 200--208.
+\url{https://doi.org/10.1145/3240323.3240345}
+
+\bibitem[\citeproctext]{ref-clark2020}
+Clark, N., Macdonald, B., and Kloo, I. (2020). A {Bayesian} adjusted
+plus-minus analysis for the esport {Dota} 2. Journal of Quantitative
+Analysis in Sports 16: 325--341,
+\url{https://doi.org/10.1515/jqas-2019-0103}
+
+\bibitem[\citeproctext]{ref-cox1958}
+Cox, D.R. (1958). Two further applications of a model for binary
+regression. Biometrika 45: 562--565,
+\url{https://doi.org/10.1093/biomet/45.3-4.562}
+
+\bibitem[\citeproctext]{ref-firth1993}
+Firth, D. (1993). Bias reduction of maximum likelihood estimates.
+Biometrika 80: 27--38, \url{https://doi.org/10.2307/2336755}
+
+\bibitem[\citeproctext]{ref-gong2020}
+Gong, L., Feng, X., Ye, D., Li, H., Wu, R., Tao, J., Fan, C., and Cui,
+P. (2020). {OptMatch}: {optimized} matchmaking via modeling the
+high-order interactions on the arena. In: {Proceedings of the 26th {ACM}
+{SIGKDD} Conference on Knowledge Discovery and Data Mining ({KDD} '20)}.
+ACM, pp. 2300--2310. \url{https://doi.org/10.1145/3394486.3403279}
+
+\bibitem[\citeproctext]{ref-grassetti2026}
+Grassetti, L., Lambardi di San Miniato, M., and Mameli, V. (2026).
+Revisiting player contributions in regularized adjusted plus-minus
+models: {an} application on {NBA} historical data. Journal of
+Quantitative Analysis in Sports 22: 307--323,
+\url{https://doi.org/10.1515/jqas-2024-0138}
+
+\bibitem[\citeproctext]{ref-gu2021}
+Gu, Y., Liu, Q., Zhang, K., Huang, Z., Wu, R., and Tao, J. (2021).
+{NeuralAC}: {learning} cooperation and competition effects for match
+outcome prediction. In: {Proceedings of the Thirty-Fifth {AAAI}
+Conference on Artificial Intelligence ({AAAI-21})} 35, pp. 4072--4080.
+\url{https://doi.org/10.1609/aaai.v35i5.16528}
+
+\bibitem[\citeproctext]{ref-hastie2009}
+Hastie, T., Tibshirani, R., and Friedman, J. (2009). The elements of
+statistical learning, 2nd ed. Springer, New York.
+\url{https://doi.org/10.1007/978-0-387-84858-7}
+
+\bibitem[\citeproctext]{ref-hoerl1970}
+Hoerl, A.E. and Kennard, R.W. (1970). Ridge regression: {biased}
+estimation for nonorthogonal problems. Technometrics 12: 55--67,
+\url{https://doi.org/10.1080/00401706.1970.10488634}
+
+\bibitem[\citeproctext]{ref-huang2008}
+Huang, T.-K., Lin, C.-J., and Weng, R.C. (2008). Ranking individuals by
+group comparisons. Journal of Machine Learning Research 9: 2187--2216,
+\url{https://jmlr.org/papers/v9/huang08a.html}
+
+\bibitem[\citeproctext]{ref-jiang2011}
+Jiang, X., Lim, L.-H., Yao, Y., and Ye, Y. (2011). Statistical ranking
+and combinatorial {Hodge} theory. Mathematical Programming 127:
+203--244, \url{https://doi.org/10.1007/s10107-010-0419-x}
+
+\bibitem[\citeproctext]{ref-josephs2024}
+Josephs, N. and Upton, E. (2026). Hypergraph adjusted plus-minus.
+Journal of Quantitative Analysis in Sports 22: 1--16,
+\url{https://doi.org/10.1515/jqas-2024-0057}
+
+\bibitem[\citeproctext]{ref-kool2019}
+Kool, W., Hoof, H. van, and Welling, M. (2019). Stochastic beams and
+where to find them: {the} {Gumbel}-top-k trick for sampling sequences
+without replacement. In: {Proceedings of the 36th International
+Conference on Machine Learning}, {Proceedings of Machine Learning
+Research} 97, pp. 3499--3508.
+\url{https://proceedings.mlr.press/v97/kool19a.html}
+
+\bibitem[\citeproctext]{ref-lee2022}
+Lee, H., Hwang, D., Kim, H., Lee, B., and Choo, J. (2022). {DraftRec}:
+{personalized} draft recommendation for winning in multi-player online
+battle arena games. In: {Proceedings of the {ACM} Web Conference 2022
+({WWW} '22)}. ACM, pp. 3428--3439.
+\url{https://doi.org/10.1145/3485447.3512278}
+
+\bibitem[\citeproctext]{ref-li2018}
+Li, Y., Cheng, M., Fujii, K., Hsieh, F., and Hsieh, C.-J. (2018).
+Learning from group comparisons: {exploiting} higher order interactions.
+In: {Advances in Neural Information Processing Systems 31 ({NeurIPS}
+2018)}, pp. 4986--4995.
+\url{https://proceedings.nips.cc/paper_files/paper/2018/file/8208974663db80265e9bfe7b222dcb18-Paper.pdf}
+
+\bibitem[\citeproctext]{ref-marra2012}
+Marra, G. and Wood, S.N. (2012). Coverage properties of confidence
+intervals for generalized additive model components. Scandinavian
+Journal of Statistics 39: 53--74,
+\url{https://doi.org/10.1111/j.1467-9469.2011.00760.x}
+
+\bibitem[\citeproctext]{ref-melondonkey2022}
+melondonkey (2022). Pokemon analysis: {Moneyball} {VGC} featuring
+{Chef}, Available at:
+\url{https://pokemon-data-analysis.netlify.app/posts/2022-04-25-moneyball-vgc-featuring-chef}
+(Accessed 20 November 2026).
+
+\bibitem[\citeproctext]{ref-morris2019}
+Morris, T.P., White, I.R., and Crowther, M.J. (2019). Using simulation
+studies to evaluate statistical methods. Statistics in Medicine 38:
+2074--2102, \url{https://doi.org/10.1002/sim.8086}
+
+\bibitem[\citeproctext]{ref-showdown}
+Pokémon Showdown contributors (n.d.). {Pok{é}mon Showdown}, source files
+sim/battle.ts and sim/battle-queue.ts, Available at:
+\url{https://github.com/smogon/pokemon-showdown} (Accessed 26 November
+2026).
+
+\bibitem[\citeproctext]{ref-sill2010}
+Sill, J. (2010). Improved {NBA} adjusted +/- using regularization and
+out-of-sample testing. In: {MIT Sloan Sports Analytics Conference}.
+\url{https://www.sloansportsconference.com/research-papers/improved-nba-adjusted-using-regularization-and-out-of-sample-testing}
+
+\bibitem[\citeproctext]{ref-smith2006}
+Smith, J.E. and Winkler, R.L. (2006). The optimizer's curse:
+{skepticism} and postdecision surprise in decision analysis. Management
+Science 52: 311--322, \url{https://doi.org/10.1287/mnsc.1050.0451}
+
+\bibitem[\citeproctext]{ref-pokemonregf}
+The Pokémon Company (n.d.-a). Regulation {Set F}, Available at:
+\url{https://sv-news.pokemon.co.jp/en/page/166.html} (Accessed 26
+November 2026).
+
+\bibitem[\citeproctext]{ref-pokemon2025}
+The Pokémon Company (n.d.-b). Regulation {Set J}, Available at:
+\url{https://sv-news.pokemon.co.jp/en/page/382.html} (Accessed 26
+November 2026).
+
+\bibitem[\citeproctext]{ref-vgchandbook2026}
+The Pokémon Company International (2026). {Play! Pok{é}mon} {Video Game
+Championships} tournament handbook, Available at:
+\url{https://www.pokemon.com/static-assets/content-assets/cms2/pdf/play-pokemon/rules/play-pokemon-vgc-tournament-handbook-en.pdf}
+(Accessed 27 November 2026).
+
+\bibitem[\citeproctext]{ref-vandervaart1998}
+van der Vaart, A.W. (1998). Asymptotic statistics. Cambridge University
+Press, Cambridge. \url{https://doi.org/10.1017/CBO9780511802256}
+
+\bibitem[\citeproctext]{ref-victoryroad2026}
+Victory Road (n.d.). {Pok{é}mon Scarlet} \& {Violet}: {rules} \&
+regulations for {VGC}, Available at:
+\url{https://victoryroad.pro/sv-rules-regulations/} (Accessed 26
+November 2026).
+
+\bibitem[\citeproctext]{ref-wood2011}
+Wood, S.N. (2011). Fast stable restricted maximum likelihood and
+marginal likelihood estimation of semiparametric generalized linear
+models. Journal of the Royal Statistical Society: Series B 73: 3--36,
+\url{https://doi.org/10.1111/j.1467-9868.2010.00749.x}
+
+\end{CSLReferences}
+
+
+
+
+\end{document}

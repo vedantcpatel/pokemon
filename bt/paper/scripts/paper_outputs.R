@@ -35,10 +35,9 @@ root <- find_root()
 # The Bradley-Terry files live in bt/ (bt/model, bt/output, bt/paper, bt/app). A scratch copy of the old layout
 # without a bt/ folder (the simulations and the app checks build those) keeps everything at its root, as before.
 bt_dir <- if (dir.exists(file.path(root, "bt"))) file.path(root, "bt") else root
-model_qmd <- c(file.path(bt_dir, "model", "model.qmd"), file.path(root, "analysis", "model.qmd"),
-               file.path(root, "code", "roster", "model.qmd"))
+model_qmd <- c(file.path(bt_dir, "model", "model.qmd"), file.path(root, "analysis", "model.qmd"))
 model_qmd <- model_qmd[file.exists(model_qmd)][1]
-if (is.na(model_qmd)) stop("model.qmd not found under bt/model/, analysis/ or code/roster/; set model_qmd at the top of this script.")
+if (is.na(model_qmd)) stop("model.qmd not found under bt/model/ or analysis/; set model_qmd at the top of this script.")
 model_dir <- file.path(bt_dir, "output", "bt_model")
 roster_dir <- file.path(bt_dir, "output", "roster")
 processed_dir <- file.path(root, "data", "processed")
@@ -302,7 +301,7 @@ if (evaluate_test) {
     bt_firth(bt_rows(prepared, fit_rows)[, mb$main$rows], mb, y_all[fit_rows],
              if (is.null(main_only)) rep(0, length(mb$main$cols)) else main_only$gamma, label = "Firth, strengths only")
   eta_strength <- as.vector(D_test[, mb$main$rows] %*% (mb$main$H %*% so$gamma))
-  # baselines as in baseline.qmd, on exactly these games and this split
+  # the three logistic baselines (side rate, species win rate, bag of species), fitted on exactly these games and this split
   fit_games <- prepared$data[fit_rows, ]
   kept_sp <- basis$species[basis$species != "OTHER"]
   longify <- function(g) g |> mutate(r = row_number()) |> select(r, y, all_of(species_cols)) |>
@@ -366,6 +365,8 @@ tryCatch({
   dir.create(uniform_dir, recursive = TRUE, showWarnings = FALSE)
   if (file.exists(file.path(roster_dir, "posterior_draws.rds")))      # same draws: their key does not involve the fill
     file.copy(file.path(roster_dir, "posterior_draws.rds"), uniform_dir, overwrite = TRUE)
+  if (file.exists(file.path(roster_dir, "posterior_cov.rds")))        # Q^{-1} for the closed-form intervals (2026-12-13)
+    file.copy(file.path(roster_dir, "posterior_cov.rds"), uniform_dir, overwrite = TRUE)
   rcode <- tempfile(fileext = ".R")
   invisible(knitr::purl(roster_qmd, output = rcode, quiet = TRUE, documentation = 0))
   lines <- readLines(rcode)

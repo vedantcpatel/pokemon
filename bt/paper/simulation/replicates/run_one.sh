@@ -5,7 +5,6 @@
 set -e
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 REP="$(cd "$(dirname "$0")" && pwd)"; SIM="$(dirname "$REP")"
-if [ "$2" -gt 5 ]; then echo "$1 $2 skipped (5 new replicates per world)"; exit 0; fi
 scen=$1; r=$2
 case $scen in
   strong) n=60000;  seed=1; msd=0.25; psd=0.35;;
@@ -13,6 +12,7 @@ case $scen in
   null)   n=150000; seed=3; msd=0.12; psd=0;;
 esac
 gseed=$((1000 * seed + r))
+mkdir -p "$REP/results"
 fit_eval () {   # folder, model script, tag
   cd "$1/analysis"
   cp "$SIM/sim_strong_tuned/analysis/roster.qmd" roster.qmd

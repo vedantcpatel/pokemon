@@ -1,4 +1,6 @@
-# Numerical checks behind the explainer "The paper's five contributions" (contributions i-iv of code/paper/manuscript.qmd). Run 2026-11-24 with R 4.3.3; output is quoted on the page, section by section.
+# Numerical checks of the paper's contributions (seed 11), first written on 2026-11-24 (R 4.3.3) for an explainer of the
+# paper. appendix_checks.R sources this file and writes the values that the supplement quotes to
+# ../data/checks/appendix_values.csv.
 set.seed(11)
 eta <- function(b, Th, De, A, B) sum(b[A]) - sum(b[B]) + (sum(Th[A, A]) - sum(Th[B, B])) / 2 + sum(De[A, B])
 rand_params <- function(S) {

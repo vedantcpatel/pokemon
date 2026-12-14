@@ -27,7 +27,7 @@ placeholder_figure <- function(what, needs = "real data") {
     theme_void()
 }
 
-# Figure 2: the 12-species identification check (code/roster/checks/partial_roster_identification.R,
+# Figure 2: the 12-species identification check (simulation/partial_roster_identification.R,
 # reproduced here with the same seed and the same order of random draws). Two parameter sets that
 # give identical six-against-six predictions are compared on (A) the naive pick score and (B) the
 # completion-averaged pick value, for one partial team and partial opposing team.

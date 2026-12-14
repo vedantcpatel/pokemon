@@ -2,15 +2,15 @@
 # The main scenarios (strong_tuned, weak_tuned, null_tuned) use the 5 x 7 x 7 penalty grid of Section 4.4;
 # "strong_coarse_tuned" refits the strong scenario's games with the earlier 4 x 4 grid for the pair blocks (and the same
 # five strength penalties), to show what a pair grid that is too coarse does.
-# data/simulation/<scenario>/ is written by checks/simulation/collect.R from the outputs of
-# code/roster/checks (run_scenario.sh, truth_test_csv.R, team_rating_test.R, seed_test.R).
+# data/simulation/<scenario>/ is written by simulation/collect.R from the outputs of run_scenario.sh, truth_test_csv.R,
+# team_rating_test.R and seed_test.R (see simulation/README.md).
 
 suppressPackageStartupMessages({ library(ggplot2) })
 # small numbers in words; also defined in R/application.R, which the supplement does not source
 if (!exists("english")) english <- function(k) c("none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[k + 1]
 
-# `main_scen` and `extra` can name the earlier runs with the strength penalty fixed at 1e-4 (strong_fine, weak_fine,
-# null_fine and strong), which Section 6 compares with the paper's runs.
+# `main_scen` can name the runs with the strength penalty fixed at 1e-4 (strong_fine, weak_fine, null_fine), which
+# Section 6 compares with the paper's runs (with extra = NULL).
 simulation_summary <- function(dir, main_scen = c("strong_tuned", "weak_tuned", "null_tuned"), extra = "strong_coarse_tuned") {
   scen <- c(main_scen, extra)
   rd <- function(s, f) read.csv(file.path(dir, s, f))
@@ -123,8 +123,8 @@ rep_pen_cell <- function(rs, s, col) {
   else sprintf("%s (%d of %d each)", paste(paste(head(vals, -1), collapse = ", "), "and", tail(vals, 1)), max(tab), length(f))
 }
 # the top pick's interval: inside, wholly below the true value (truth above the upper end) or wholly above it.
-# The interval is the estimate plus quantiles of zero-mean normal draws, so the estimate lies inside it and the sign of
-# the error (optimism) gives the side of a miss.
+# The interval is the closed form, estimate +/- z sd, so the estimate lies inside it and the sign of the error
+# (optimism) gives the side of a miss.
 rep_miss <- function(rs) {
   x <- rs$sits; x$side <- ifelse(x$covered_top == 1, "inside", ifelse(x$optimism_top < 0, "below", "above"))
   per <- as.data.frame.matrix(table(paste(x$scenario, x$replicate), factor(x$side, c("inside", "below", "above"))))
@@ -252,9 +252,9 @@ check_replicates <- function(rs) {
     "searched-for teams: underrated with strong effects and the coarser grid, overrated with weak and none" =
       t("strong", "built_pred") < t("strong", "built_true") && t("strongcoarse", "built_pred") < t("strongcoarse", "built_true") &&
       t("weak", "built_pred") > t("weak", "built_true") && t("null", "built_pred") > t("null", "built_true"),
-    "the abstract's numbers: typical coverage 93% to 95%, top pick 74% with strong pair effects" =
-      identical(round(100 * range(rs$table$coverage[rs$table$scenario %in% c("strong", "weak", "null")])), c(93, 95)) &&
-      round(100 * t("strong", "covered_top")) == 74,
+    "the abstract's numbers: typical coverage 93% to 96%, top pick 72% with strong pair effects" =
+      identical(round(100 * range(rs$table$coverage[rs$table$scenario %in% c("strong", "weak", "null")])), c(93, 96)) &&
+      round(100 * t("strong", "covered_top")) == 72,
     "typical-candidate coverage above 0.90 in every set of games of the three main scenarios" =
       min(rs$fits$coverage[rs$fits$scenario %in% c("strong", "weak", "null")]) > 0.90,
     "the finer grid chose 3e-3 for both pair blocks in every strong set of games" =
