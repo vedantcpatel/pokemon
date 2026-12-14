@@ -32,7 +32,7 @@ restricted <- character(0)   # species the regulation limits per team (names exa
 max_restricted <- Inf        # how many of `restricted` one team may carry
 fill <- "usage"              # open slots are averaged over completions drawn by "usage" or "uniform"
 n_fill <- 1000               # completions averaged per recommendation
-n_draws <- 1000              # posterior draws behind every interval and probability
+n_draws <- 1000              # posterior draws behind the rank probabilities (prob_top) and rate_team()'s win-probability intervals
 level <- 0.90                # interval level
 field_split <- "train"       # whose team sheets define the field: "train" or "valid" (rosters only, never outcomes)
 refit <- FALSE               # TRUE recomputes the saved posterior draws
@@ -94,13 +94,21 @@ sheet_index <- function(data, s) {      # n x 6 species indices; species outside
 
 # ---- uncertainty: Laplace approximation to the posterior of the ridge fit ----
 # The ridge penalty rho (on mean log-loss) is a N(0, 1 / (n rho)) prior on each coordinate, so the posterior
-# precision is T'D'WDT + n rho. Draws of the coefficients around the ridge estimate carry every interval below.
+# precision is T'D'WDT + n rho. Any quantity linear in the coefficients, l'coef, is then exactly normal with variance
+# g' Q^{-1} g, g = T'l, so its interval is closed form (lin_sd() below, from post_cov = Q^{-1}). Draws of the coefficients
+# around the ridge estimate are kept only for quantities that are not linear: ranks among the candidates (prob_top) and
+# win probabilities averaged over completions (rate_team).
 post_key <- list(ridge = ridge_ck$key, n_draws = n_draws)
 post_path <- file.path(out_dir, "posterior_draws.rds")
+cov_path <- file.path(out_dir, "posterior_cov.rds")
 saved <- if (!refit && file.exists(post_path)) readRDS(post_path)
-if (!is.null(saved) && identical(saved$key, post_key)) {
-  coef_dev <- saved$value
-} else {
+saved_cov <- if (!refit && file.exists(cov_path)) readRDS(cov_path)
+have_draws <- !is.null(saved) && identical(saved$key, post_key)
+have_cov <- !is.null(saved_cov) && identical(saved_cov$key, ridge_ck$key)
+if (have_draws) coef_dev <- saved$value
+if (have_cov) post_cov <- saved_cov$value
+rm(saved_cov)
+if (!have_draws || !have_cov) {
   D_train <- D_rows(tr)
   pr <- plogis(as.vector(D_train %*% coef))
   info_raw <- as.matrix(crossprod(D_train, Diagonal(x = pr * (1 - pr)) %*% D_train))
@@ -113,15 +121,38 @@ if (!is.null(saved) && identical(saved$key, post_key)) {
   diag(info) <- diag(info) + length(tr) * tuning$selected_penalties[basis$coord_block]
   R <- chol(info)
   rm(info)
-  set.seed(20261113)
-  gamma_dev <- backsolve(R, matrix(rnorm(ncol(Tmat) * n_draws), ncol(Tmat)))
-  coef_dev <- matrix(0, nrow(Tmat), n_draws)        # coefficient draws minus the estimate: features x draws
-  for (bk in blocks) coef_dev[bk$rows, ] <- bk$H %*% gamma_dev[bk$cols, , drop = FALSE]
-  rm(R, gamma_dev, D_train)
-  saveRDS(list(key = post_key, value = coef_dev), post_path, compress = FALSE)
+  if (!have_cov) {
+    post_cov <- chol2inv(R)                           # Q^{-1}: covariance of the coordinates under the Laplace approximation
+    saveRDS(list(key = ridge_ck$key, value = post_cov), cov_path, compress = FALSE)
+  }
+  if (!have_draws) {                                # the same seed and the same draws as before this change
+    set.seed(20261113)
+    gamma_dev <- backsolve(R, matrix(rnorm(ncol(Tmat) * n_draws), ncol(Tmat)))
+    coef_dev <- matrix(0, nrow(Tmat), n_draws)      # coefficient draws minus the estimate: features x draws
+    for (bk in blocks) coef_dev[bk$rows, ] <- bk$H %*% gamma_dev[bk$cols, , drop = FALSE]
+    rm(gamma_dev)
+    saveRDS(list(key = post_key, value = coef_dev), post_path, compress = FALSE)
+  }
+  rm(R, D_train)
 }
 rm(saved)
 q_lo <- (1 - level) / 2; q_hi <- 1 - q_lo
+z_hi <- qnorm(q_hi)                                 # closed-form intervals: estimate +/- z_hi * sd
+
+# Exact Laplace standard deviations of linear quantities. lin_sd(G): G holds one quantity per row on the coordinates
+# (G = L %*% Tmat for a map L on the features); term_sd(rows): single coefficients (feature rows), block by block.
+lin_sd <- function(G) { G <- as.matrix(G); sqrt(pmax(rowSums((G %*% post_cov) * G), 0)) }
+term_sd <- function(rows) {
+  out <- numeric(length(rows))
+  for (bk in blocks) {
+    i <- which(rows %in% bk$rows); if (!length(i)) next
+    H <- as.matrix(Tmat[rows[i], bk$cols, drop = FALSE])
+    out[i] <- sqrt(pmax(rowSums((H %*% post_cov[bk$cols, bk$cols, drop = FALSE]) * H), 0))
+  }
+  out
+}
+# posterior probability that a linear quantity is positive; a quantity held at zero (sd 0) is not positive
+prob_pos <- function(est, sd) ifelse(sd > 0, pnorm(est / pmax(sd, .Machine$double.xmin)), as.numeric(est > 0))
 ```
 
 ```{r}
@@ -270,8 +301,9 @@ support <- function(n, cand, others) {
 }
 
 # Picks for the next slot. `score` is the log-odds gained over a typical pick (the usage-weighted average
-# candidate) for the finished team; strength + synergy + matchup = score. prob_top is the posterior
-# probability that the pick is among the best `top_k` candidates.
+# candidate) for the finished team; strength + synergy + matchup = score. lower and upper are the closed-form Laplace
+# interval of the score; prob_top is the posterior probability that the pick is among the best `top_k` candidates,
+# from the draws (a rank is not linear in the coefficients).
 suggest_picks <- function(team = character(0), opponent = character(0), n = 15, top_k = 5, seed = 1) {
   known <- ids(team); opp <- ids(opponent)
   if (length(known) >= 6L) stop("the team is full; use suggest_swaps().")
@@ -281,9 +313,10 @@ suggest_picks <- function(team = character(0), opponent = character(0), n = 15, 
   centre <- function(x) sweep(x, 2, colSums(x * w))
   est <- centre(cbind(total = as.vector(sc$L %*% coef), block_parts(sc$L)))
   draws <- est[, "total"] + centre(as.matrix(sc$L %*% coef_dev))
+  sd_v <- lin_sd(centre(as.matrix(sc$L %*% Tmat)))
   tibble(species = species[cand],
          score = est[, "total"],
-         lower = apply(draws, 1, quantile, q_lo), upper = apply(draws, 1, quantile, q_hi),
+         lower = est[, "total"] - z_hi * sd_v, upper = est[, "total"] + z_hi * sd_v,
          prob_top = rowMeans(apply(-draws, 2, rank) <= top_k),
          strength = est[, "main"], synergy = est[, "within"], matchup = est[, "cross"],
          win_prob = sc$win_prob,
@@ -305,8 +338,8 @@ rate_team <- function(team, opponent = character(0), seed = 1) {
          log_odds = sum(parts), strength = parts[1, "main"], synergy = parts[1, "within"], matchup = parts[1, "cross"])
 }
 
-# Single replacements on a finished team, best first. gain is the change in log-odds; prob_better is the
-# posterior probability that the swap helps at all.
+# Single replacements on a finished team, best first. gain is the change in log-odds, with its closed-form interval;
+# prob_better is the posterior probability that the swap helps at all, pnorm(gain / sd).
 suggest_swaps <- function(team, opponent = character(0), n = 15, seed = 1) {
   known <- ids(team); opp <- ids(opponent)
   if (length(known) != 6L) stop("suggest_swaps() needs a full team of six.")
@@ -314,11 +347,12 @@ suggest_swaps <- function(team, opponent = character(0), n = 15, seed = 1) {
     cand <- c(known[i], candidates(known[-i]))          # row 1 is the current member
     sc <- score_rosters(known[-i], cand, opp, seed)
     est <- as.vector(sc$L %*% coef)
-    dev <- as.matrix(sc$L %*% coef_dev)
-    draws <- (est - est[1]) + sweep(dev, 2, dev[1, ])
-    tibble(out = team[i], `in` = species[cand], gain = est - est[1],
-           lower = apply(draws, 1, quantile, q_lo), upper = apply(draws, 1, quantile, q_hi),
-           prob_better = rowMeans(draws > 0),
+    G <- as.matrix(sc$L %*% Tmat)
+    sd_g <- lin_sd(sweep(G, 2, G[1, ]))                # the change from the current member (row 1)
+    gain <- est - est[1]
+    tibble(out = team[i], `in` = species[cand], gain = gain,
+           lower = gain - z_hi * sd_g, upper = gain + z_hi * sd_g,
+           prob_better = prob_pos(gain, sd_g),
            win_prob_change = sc$win_prob - sc$win_prob[1],
            seen_with_team = support(together_n, cand, known[-i]))[-1, ]
   }) |>
@@ -367,9 +401,9 @@ explain_pick <- function(pick, team = character(0), opponent = character(0)) {
   term <- function(j, row, value, n, kind) {
     r <- row[p, j]
     sign <- if (kind == "matchup") ifelse(p < j, 1, -1) else rep(1, length(j))
-    dev <- matrix(0, length(j), ncol(coef_dev)); dev[r > 0, ] <- coef_dev[r[r > 0], , drop = FALSE] * sign[r > 0]
+    sd_t <- numeric(length(j)); sd_t[r > 0] <- term_sd(r[r > 0])     # the sign does not change the sd
     tibble(kind = kind, with = species[j], estimate = value[p, j],
-           lower = estimate + apply(dev, 1, quantile, q_lo), upper = estimate + apply(dev, 1, quantile, q_hi),
+           lower = estimate - z_hi * sd_t, upper = estimate + z_hi * sd_t,
            times_seen = n[p, j], in_model = r > 0)
   }
   bind_rows(if (length(known)) term(known, theta_row, Theta, together_n, "synergy"),
@@ -426,10 +460,10 @@ save_table(block_loss, "block_log_loss")
 #| echo: FALSE
 
 pair_table <- function(bk, ij, n) {
-  dev <- coef_dev[bk$rows, , drop = FALSE]
+  sd_t <- term_sd(bk$rows)
   tibble(species_i = species[ij[, 1]], species_j = species[ij[, 2]], estimate = coef[bk$rows],
-         lower = estimate + apply(dev, 1, quantile, q_lo), upper = estimate + apply(dev, 1, quantile, q_hi),
-         prob_positive = rowMeans(estimate + dev > 0), times_seen = n[ij])
+         lower = estimate - z_hi * sd_t, upper = estimate + z_hi * sd_t,
+         prob_positive = prob_pos(estimate, sd_t), times_seen = n[ij])
 }
 # partners: positive = the two do better on one team than their own strengths imply
 partners <- pair_table(blocks$within, w_ij, together_n) |> arrange(desc(estimate))
